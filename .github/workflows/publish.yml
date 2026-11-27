@@ -1,0 +1,27 @@
+name: Publish
+
+# Публикация npm-пака без токена: Trusted Publishing.
+# GitHub отдаёт короткоживущий OIDC-токен, npm-реестр доверяет этому
+# репозиторию и воркфлоу (привязка настраивается на странице пакета
+# в npmjs.com: Settings → Trusted publishing — owner, repo, имя файла,
+# environment пустой). Токены в секретах не нужны.
+on:
+  workflow_dispatch:
+
+jobs:
+  npm:
+    name: "Публикация в npm"
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # В npm >= 11.5 публикация по OIDC без токена; в node 24 npm может
+      # быть чуть старее — обновляем до актуального
+      - run: npm install -g npm@latest
+      - run: npm publish --tag latest --provenance

@@ -1,0 +1,45 @@
+/**
+ * @file src/theme/tw4.css
+ * skob-ui: тема для Tailwind CSS 4.
+ *
+ * Nuxt-модуль подключает файл сам: вколачивает `@import "skob-ui/theme.css"`
+ * сразу после `@import "tailwindcss"` в css потребителя и добавляет @source
+ * на исходники пака (поиск классов). Ручное подключение (без модуля):
+ * добавить импорт после `@import "tailwindcss"`.
+ *
+ * Значения объявлены литерально: TW4 сам генерирует из них CSS-переменные
+ * на :root. Перекрасить пак под себя — те же переменные в своём @theme
+ * ниже по файлу: позднее объявление побеждает.
+ */
+@source "../runtime";
+
+@theme {
+  /* Шрифт */
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  /* Поверхности: от глубокого фона к мягкому */
+  --color-base-deep: #0f1115;
+  --color-base-mid: #161a20;
+  --color-base-soft: #1c2128;
+  --color-graphite: #2a2e35;
+  --color-graphite-soft: #3d424a;
+
+  /* Текст */
+  --color-slate-warm: #6b7280;
+  --color-slate-light: #9ca3af;
+  --color-silver: #b0b8c4;
+  --color-ivory: #e5e7eb;
+  --color-ivory-muted: #c9cdd4;
+
+  /* Стеклянные панели */
+  --color-panel: rgb(22 26 32 / 0.55);
+  --color-panel-border: rgb(156 163 175 / 0.08);
+
+  /* Функциональные цвета severity-оси */
+  --color-success: #4ade80;
+  --color-error: #f87171;
+  --color-warn: #fbbf24;
+
+  /* Переходы пака */
+  --ease-silk: cubic-bezier(0.16, 1, 0.3, 1);
+}

@@ -1,0 +1,42 @@
+/**
+ * skob-ui: дефолтная тема — дизайн-токены как обычные CSS-переменные.
+ *
+ * Значения — дефолтный скин пака (тот, что на сайте-доке). Имена токенов —
+ * это API: классы (bg-silver, text-base-deep, border-panel-border) завязаны
+ * на имена; значения меняйте свободно.
+ *
+ * Tailwind 3: модуль подключает файл сам (в начало css проекта — чтобы
+ * ваши переопределения в своём css всегда побеждали). Tailwind 4:
+ * переменные приносит theme.css (@theme), файл нужен только при
+ * ручном подключении без модуля.
+ */
+:root {
+  /* Шрифт */
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  /* Поверхности: от глубокого фона к мягкому */
+  --color-base-deep: #0f1115;
+  --color-base-mid: #161a20;
+  --color-base-soft: #1c2128;
+  --color-graphite: #2a2e35;
+  --color-graphite-soft: #3d424a;
+
+  /* Текст: тёплый серый для второстепенного, светлый для акцентов */
+  --color-slate-warm: #6b7280;
+  --color-slate-light: #9ca3af;
+  --color-silver: #b0b8c4;
+  --color-ivory: #e5e7eb;
+  --color-ivory-muted: #c9cdd4;
+
+  /* Стеклянные панели */
+  --color-panel: rgb(22 26 32 / 0.55);
+  --color-panel-border: rgb(156 163 175 / 0.08);
+
+  /* Функциональные цвета severity-оси */
+  --color-success: #4ade80;
+  --color-error: #f87171;
+  --color-warn: #fbbf24;
+
+  /* Переходы пака */
+  --ease-silk: cubic-bezier(0.16, 1, 0.3, 1);
+}
