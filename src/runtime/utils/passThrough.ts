@@ -688,40 +688,64 @@ export interface SkTablePt {
 
 /**
  * Пресет таблицы: нативный &lt;table&gt; в обёртке overflow-x-auto, липкая
- * шапка опционально (stickyHeader). Сортировка — только стрелка-индикатор в
- * заголовке (состояние держит сам SkTable: активный столбец + направление).
- * Строка — отдельный компонент SkTableItem (паттерн 05: table.vue + item.vue).
+ * шапка опционально (stickyHeader), липкие колонки (stickyColumns) и липкие
+ * строки (stickyRows). Таблица собрана на border-separate: при collapse
+ * Chrome игнорирует position: sticky на ячейках, а границы на tr в
+ * separated-модели не рисуются — разделители переехали на ячейки (border-b
+ * в headCell и cell). Сортировка — стрелка-индикатор в заголовке (состояние
+ * держит сам SkTable: активная колонка + направление). Строка — отдельный
+ * компонент SkTableItem (паттерн 05: table.vue + item.vue).
  */
 export const tablePreset = {
   root: {
     base: 'overflow-x-auto',
     sticky: 'overflow-y-auto',
   },
-  table: 'w-full text-left border-collapse',
+  table: 'w-full text-left border-separate border-spacing-0',
   head: 'bg-[rgba(15,17,21,0.8)]',
-  headRow: 'border-b border-panel-border',
+  headRow: '',
   headCell: {
-    base: 'py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-warm select-none',
+    base: 'py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-warm select-none border-b border-panel-border',
     sortable: 'cursor-pointer hover:text-ivory',
     sortedAsc: 'text-ivory',
     sortedDesc: 'text-ivory',
+    sticky: 'sticky top-0 z-20 bg-[#0f1115]',
+    stickyCorner: 'z-30',
+    edge: 'border-r border-panel-border',
   },
-  body: 'divide-y divide-panel-border/50',
+  body: '',
   row: 'hover:bg-[rgba(156,163,175,0.04)] transition-colors duration-150',
-  cell: 'py-3 px-4 text-sm text-ivory align-top',
+  cell: {
+    base: 'py-3 px-4 text-sm text-ivory align-top border-b border-panel-border/50',
+    stickyColumn: 'sticky z-10 bg-[#0f1115]',
+    stickyRow: 'sticky z-10 bg-[#0f1115]',
+    stickyCorner: 'z-15',
+    edge: 'border-r border-panel-border',
+  },
   empty: 'py-8 text-center text-sm text-slate-warm',
-  stickyCell: 'sticky top-0 z-20 bg-[rgba(15,17,21,0.95)]',
 }
 
 /**
  * Таблица: композиция пресета (обёртка + нативная таблица + липкая шапка +
- * состояние сортировки столбца) + тема уровня 2 + pt-секции.
+ * состояние сортировки колонки + sticky-состояния ячеек) + тема уровня 2 +
+ * pt-секции. headCell и cell резолвятся per-ячейка: корень вызывает resolve
+ * на каждую колонку шапки, SkTableItem — на каждую ячейку строки.
  * Возвращает классы для корня, таблицы, шапки, строки заголовка, ячейки
- * заголовка (с учётом sortable/сортированного состояния), тела, строки,
- * ячейки, пустого состояния и пагинации.
+ * заголовка (sortable/сортировка/sticky), тела, строки, ячейки
+ * (sticky-колонка/строка/угол/граница), пустого состояния и пагинации.
  */
 export function resolveTablePt(
-  state: { sortable?: boolean; sorted?: SkTableSortDirection; stickyHeader?: boolean },
+  state: {
+    sortable?: boolean
+    sorted?: SkTableSortDirection
+    stickyHeader?: boolean
+    /** Ячейка принадлежит закреплённой колонке (считая слева) */
+    stickyColumn?: boolean
+    /** Последняя закреплённая колонка — граница после неё */
+    stickyEdge?: boolean
+    /** Строка закреплена сверху (stickyRows) */
+    stickyRow?: boolean
+  },
   pt?: SkTablePt,
 ): {
   root: { class: string; style?: Record<string, string> }
@@ -766,6 +790,9 @@ export function resolveTablePt(
           preset.headCell.base,
           state.sortable ? preset.headCell.sortable : '',
           isSorted ? (sorted === 'asc' ? preset.headCell.sortedAsc : preset.headCell.sortedDesc) : '',
+          (state.stickyHeader || state.stickyColumn) ? preset.headCell.sticky : '',
+          state.stickyHeader && state.stickyColumn ? preset.headCell.stickyCorner : '',
+          state.stickyEdge ? preset.headCell.edge : '',
         ].filter(Boolean).join(' '),
         theme?.headCell,
         pt?.headCell?.class,
@@ -781,7 +808,17 @@ export function resolveTablePt(
       style: pt?.row?.style,
     },
     cell: {
-      class: twMerge(preset.cell, theme?.cell, pt?.cell?.class),
+      class: twMerge(
+        [
+          preset.cell.base,
+          state.stickyColumn ? preset.cell.stickyColumn : '',
+          state.stickyRow ? preset.cell.stickyRow : '',
+          state.stickyColumn && state.stickyRow ? preset.cell.stickyCorner : '',
+          state.stickyEdge ? preset.cell.edge : '',
+        ].filter(Boolean).join(' '),
+        theme?.cell,
+        pt?.cell?.class,
+      ),
       style: pt?.cell?.style,
     },
     empty: {

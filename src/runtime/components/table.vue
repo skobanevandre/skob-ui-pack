@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { SkTableColumn, SkTablePt, SkTableSortDirection } from '../utils/passThrough'
 import { resolveTablePt } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
@@ -15,6 +15,12 @@ import SkTableItem from './tableItem.vue'
  *
  * Клик по sortable-заголовку циклирует направление: asc → desc → '' (нет).
  * Стрелка-индикатор — SkIcon (arrowDown повёрнут на 180° для asc).
+ *
+ * Sticky: stickyColumns закрепляет первые N колонок слева, stickyRows —
+ * первые N строк текущей страницы (нужен вертикальный скролл через
+ * stickyHeader + maxHeight). Смещения left/top корень меряет по готовому DOM
+ * (offsetWidth/offsetHeight) на клиенте и раздаёт ячейкам inline-стилями;
+ * SSR рисует sticky-классы со смещениями по умолчанию (0).
  */
 defineOptions({ inheritAttrs: false })
 
@@ -31,6 +37,10 @@ interface Props {
   maxHeight?: string
   /** Размер страницы пагинации; 0 — пагинацию не показывать */
   pageSize?: number
+  /** Закрепить первые N колонок слева (видно при горизонтальном скролле) */
+  stickyColumns?: number
+  /** Закрепить первые N строк текущей страницы; нужен вертикальный скролл */
+  stickyRows?: number
   /** PassThrough-секции поверх пресета */
   pt?: SkTablePt
 }
@@ -40,6 +50,8 @@ const props = withDefaults(defineProps<Props>(), {
   stickyHeader: false,
   maxHeight: undefined,
   pageSize: 0,
+  stickyColumns: 0,
+  stickyRows: 0,
   pt: undefined,
 })
 
@@ -97,6 +109,64 @@ const prevPage = () => goToPage(currentPage.value - 1)
 const nextPage = () => goToPage(currentPage.value + 1)
 
 const isEmpty = computed(() => sortedRows.value.length === 0)
+
+/* ── Sticky: закреплённые колонки и строки ── */
+const stickyCols = computed(() => Math.max(0, Math.min(props.stickyColumns, props.columns.length)))
+const stickyRowsCount = computed(() => Math.max(0, props.stickyRows))
+
+/* Ячейка шапки своей колонки: sortable/сортировка/sticky резолвятся per-колонка */
+const headCellFor = (index: number) => resolveTablePt(
+  {
+    sortable: props.columns[index]?.sortable ?? false,
+    sorted: sortKey.value === props.columns[index]?.key ? sortDirection.value : '',
+    stickyHeader: props.stickyHeader,
+    stickyColumn: index < stickyCols.value,
+    stickyEdge: stickyCols.value > 0 && index === stickyCols.value - 1,
+  },
+  props.pt,
+).headCell
+
+/* Смещения закреплённых ячеек: замер по готовому DOM, только на клиенте */
+const tableEl = ref<HTMLTableElement | null>(null)
+const columnOffsets = ref<number[]>([])
+const rowTops = ref<number[]>([])
+
+const measure = () => {
+  const el = tableEl.value
+  if (!el) return
+  let acc = 0
+  columnOffsets.value = Array.from(el.querySelectorAll<HTMLTableCellElement>('thead th')).map((cell) => {
+    const left = acc
+    acc += cell.offsetWidth
+    return left
+  })
+  let top = el.querySelector('thead tr')?.offsetHeight ?? 0
+  rowTops.value = Array.from(el.querySelectorAll<HTMLTableRowElement>('tbody tr')).map((rowEl) => {
+    const rowTop = top
+    top += rowEl.offsetHeight
+    return rowTop
+  })
+}
+
+let resizeObserver: ResizeObserver | undefined
+onMounted(() => {
+  nextTick(measure)
+  if (typeof ResizeObserver !== 'undefined' && tableEl.value) {
+    resizeObserver = new ResizeObserver(measure)
+    resizeObserver.observe(tableEl.value)
+  }
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
+
+watch(
+  [() => props.rows, () => props.columns, () => props.pageSize, () => props.stickyColumns, () => props.stickyRows, sortKey, sortDirection, currentPage],
+  () => nextTick(measure),
+)
+
+/* Inline left/top закреплённых th/td: позиция — состояние, а не скин */
+const stickyLeftStyle = (index: number) => (
+  index < stickyCols.value ? { left: `${columnOffsets.value[index] ?? 0}px` } : undefined
+)
 </script>
 
 <template>
@@ -104,15 +174,15 @@ const isEmpty = computed(() => sortedRows.value.length === 0)
     :class="resolved.root.class"
     :style="[resolved.root.style, stickyHeader && maxHeight ? { maxHeight } : undefined]"
   >
-    <table :class="resolved.table.class" :style="resolved.table.style">
+    <table ref="tableEl" :class="resolved.table.class" :style="resolved.table.style">
       <thead :class="resolved.head.class" :style="resolved.head.style">
         <tr :class="resolved.headRow.class" :style="resolved.headRow.style">
           <th
-            v-for="column in columns"
+            v-for="(column, index) in columns"
             :key="column.key"
             scope="col"
-            :class="resolved.headCell.class"
-            :style="resolved.headCell.style"
+            :class="headCellFor(index).class"
+            :style="[headCellFor(index).style, stickyLeftStyle(index)]"
             @click="toggleSort(column)"
           >
             <span>{{ column.label }}</span>
@@ -130,6 +200,10 @@ const isEmpty = computed(() => sortedRows.value.length === 0)
           :key="rowKey ? row[rowKey] : index"
           :row="row"
           :columns="columns"
+          :sticky-columns="stickyCols"
+          :column-offsets="columnOffsets"
+          :sticky="index < stickyRowsCount"
+          :sticky-top="index < stickyRowsCount ? rowTops[index] : undefined"
           :pt="pt"
         />
         <tr v-if="isEmpty">

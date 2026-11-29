@@ -231,6 +231,34 @@ describe('resolveTablePt', () => {
     expect(themed.headCell.class).toContain('text-lg')
     expect(themed.headCell.class).toContain('font-bold')
   })
+
+  it('sticky: шапка, угол, колонка, строка, граница и border-separate', () => {
+    const table = resolveTablePt({})
+    expect(table.table.class).toContain('border-separate')
+    expect(table.table.class).not.toContain('border-collapse')
+
+    const head = resolveTablePt({ stickyHeader: true })
+    expect(head.headCell.class).toContain('sticky')
+    expect(head.headCell.class).toContain('top-0')
+    expect(head.headCell.class).toContain('z-20')
+
+    const corner = resolveTablePt({ stickyHeader: true, stickyColumn: true })
+    expect(corner.headCell.class).toContain('z-30')
+
+    const columnOnly = resolveTablePt({ stickyColumn: true, stickyEdge: true })
+    expect(columnOnly.headCell.class).toContain('sticky')
+    expect(columnOnly.cell.class).toContain('sticky')
+    expect(columnOnly.cell.class).toContain('z-10')
+    expect(columnOnly.cell.class).toContain('border-r')
+
+    const pinnedRow = resolveTablePt({ stickyRow: true })
+    expect(pinnedRow.cell.class).toContain('sticky')
+    expect(pinnedRow.cell.class).toContain('z-10')
+
+    const cellCorner = resolveTablePt({ stickyColumn: true, stickyRow: true, stickyEdge: true })
+    expect(cellCorner.cell.class).toContain('z-15')
+    expect(cellCorner.cell.class).not.toContain('z-10')
+  })
 })
 
 describe('resolveTabsPt', () => {
