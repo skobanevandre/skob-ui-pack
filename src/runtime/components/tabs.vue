@@ -133,7 +133,7 @@ onMounted(() => nextTick(updateScrollState))
       <button
         v-if="canScrollLeft"
         type="button"
-        class="tabs-arrow absolute left-0 top-0 bottom-0 px-1 bg-gradient-to-r from-[rgba(15,17,21,0.9)] via-[rgba(15,17,21,0.9)] to-transparent text-slate-warm hover:text-ivory transition-colors z-10"
+        class="tabs-arrow absolute left-0 top-0 bottom-0 px-1 bg-gradient-to-r from-panel-overlay via-panel-overlay to-transparent text-slate-warm hover:text-ivory transition-colors z-10"
         @click="scrollTabsBy(-1)"
       >
         <SkIcon name="arrowLeft" class="text-[12px]" />
@@ -141,7 +141,7 @@ onMounted(() => nextTick(updateScrollState))
       <button
         v-if="canScrollRight"
         type="button"
-        class="tabs-arrow absolute right-0 top-0 bottom-0 px-1 bg-gradient-to-l from-[rgba(15,17,21,0.9)] via-[rgba(15,17,21,0.9)] to-transparent text-slate-warm hover:text-ivory transition-colors z-10"
+        class="tabs-arrow absolute right-0 top-0 bottom-0 px-1 bg-gradient-to-l from-panel-overlay via-panel-overlay to-transparent text-slate-warm hover:text-ivory transition-colors z-10"
         @click="scrollTabsBy(1)"
       >
         <SkIcon name="arrowRight" class="text-[12px]" />

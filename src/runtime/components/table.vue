@@ -249,7 +249,7 @@ th[scope='col']:focus-visible,
   padding: 6px 12px;
   border-radius: 8px;
   border: 1px solid var(--color-panel-border);
-  background: rgb(22 26 32 / 0.55);
+  background: var(--color-panel);
   color: var(--color-ivory-muted);
   font-size: 12px;
   cursor: pointer;
@@ -258,7 +258,7 @@ th[scope='col']:focus-visible,
 
 .pagination-btn:hover:not(:disabled) {
   color: var(--color-ivory);
-  background: rgb(156 163 175 / 0.08);
+  background: var(--color-wash);
 }
 
 .pagination-btn:disabled {

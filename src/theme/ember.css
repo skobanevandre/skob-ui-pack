@@ -1,0 +1,66 @@
+/**
+ * @file src/theme/ember.css
+ * skob-ui: тёмная тема «ember» — тёплый уголь, угли под пеплом.
+ *
+ * Отличается от дефолта не только цветом: скругления чуть крупнее
+ * (контролы 12px, карточки 16px), подложки и severity — тёплые,
+ * тени мягкие с коричневым подтоном.
+ *
+ * Селектор `:root[data-theme='ember']` старше по специфичности, чем :root
+ * из tokens.css/theme.css, поэтому файл подключается один раз рядом с
+ * дефолтной темой, а переключение — атрибутом на <html> в рантайме:
+ *
+ *   document.documentElement.dataset.theme = 'ember' // или убрать атрибут
+ *
+ * Подключение: `@import "skob-ui/theme.ember.css"` (модуль уже принёс
+ * theme.css — этого достаточно). Имена переменных — API, значения
+ * перекрашивают весь пак целиком: компонентов с вторыми наборами классов нет.
+ */
+:root[data-theme='ember'] {
+  /* Скругления: средне-крупные, кнопки — мягкие прямоугольники */
+  --radius-check: 5px;
+  --radius-item: 8px;
+  --radius-control: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 10px;
+
+  /* Поверхности: тёплый коричневатый уголь */
+  --color-base-deep: #16110c;
+  --color-base-mid: #1d1710;
+  --color-base-soft: #241c14;
+  --color-graphite: #32281c;
+  --color-graphite-soft: #48392a;
+
+  /* Текст: тёплый песочный */
+  --color-slate-warm: #8a7862;
+  --color-slate-light: #b5a289;
+  --color-silver: #cdbca6;
+  --color-ivory: #f2e8db;
+  --color-ivory-muted: #dccfb9;
+  --color-ivory-faint: rgb(181 162 137 / 0.4);
+
+  /* Стеклянные панели: тёплое стекло */
+  --color-panel: rgb(29 23 16 / 0.6);
+  --color-panel-border: rgb(181 162 137 / 0.09);
+  --color-panel-border-strong: rgb(181 162 137 / 0.22);
+  --color-panel-raised: rgb(22 17 12 / 0.85);
+  --color-panel-overlay: rgb(22 17 12 / 0.95);
+
+  /* Затемнение под диалогами */
+  --color-backdrop: rgb(10 7 4 / 0.6);
+
+  /* Подложки hover/фокуса/выделения — тёплые */
+  --color-wash-soft: rgb(205 188 166 / 0.05);
+  --color-wash: rgb(205 188 166 / 0.08);
+  --color-wash-strong: rgb(205 188 166 / 0.14);
+  --color-wash-heavy: rgb(205 188 166 / 0.22);
+
+  /* Тени мягкие, с тёплым подтоном */
+  --color-shadow: rgb(10 6 2 / 0.4);
+  --color-shadow-strong: rgb(10 6 2 / 0.5);
+
+  /* Severity-ось: тёплые оттенки */
+  --color-success: #8bc98d;
+  --color-error: #e8836b;
+  --color-warn: #f0b568;
+}

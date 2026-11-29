@@ -17,6 +17,13 @@
   /* Шрифт */
   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 
+  /* Скругления пака: чекбокс → мелкие элементы → контролы → карточки → таблетки */
+  --radius-check: 5px;
+  --radius-item: 8px;
+  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-pill: 9999px;
+
   /* Поверхности: от глубокого фона к мягкому */
   --color-base-deep: #0f1115;
   --color-base-mid: #161a20;
@@ -30,10 +37,27 @@
   --color-silver: #b0b8c4;
   --color-ivory: #e5e7eb;
   --color-ivory-muted: #c9cdd4;
+  --color-ivory-faint: rgb(156 163 175 / 0.4);
 
-  /* Стеклянные панели */
+  /* Стеклянные панели: полупрозрачная, рамки, плотные поверхности */
   --color-panel: rgb(22 26 32 / 0.55);
   --color-panel-border: rgb(156 163 175 / 0.08);
+  --color-panel-border-strong: rgb(156 163 175 / 0.2);
+  --color-panel-raised: rgb(15 17 21 / 0.85);
+  --color-panel-overlay: rgb(15 17 21 / 0.95);
+
+  /* Затемнение под диалогами */
+  --color-backdrop: rgb(8 10 13 / 0.6);
+
+  /* Подложки hover/фокуса/выделения — нарастающая шкала */
+  --color-wash-soft: rgb(176 184 196 / 0.05);
+  --color-wash: rgb(176 184 196 / 0.08);
+  --color-wash-strong: rgb(176 184 196 / 0.14);
+  --color-wash-heavy: rgb(176 184 196 / 0.22);
+
+  /* Тени панелей и диалогов */
+  --color-shadow: rgb(0 0 0 / 0.35);
+  --color-shadow-strong: rgb(0 0 0 / 0.45);
 
   /* Функциональные цвета severity-оси */
   --color-success: #4ade80;

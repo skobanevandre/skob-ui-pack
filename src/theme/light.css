@@ -1,0 +1,56 @@
+/**
+ * @file src/theme/light.css
+ * skob-ui: светлая тема — те же имена токенов, светлые значения.
+ *
+ * Селектор `:root[data-theme='light']` старше по специфичности, чем :root
+ * из tokens.css/theme.css, поэтому файл подключается один раз рядом с
+ * дефолтной темой, а переключение — атрибутом на <html> в рантайме:
+ *
+ *   document.documentElement.dataset.theme = 'light' // или убрать атрибут
+ *
+ * Подключение: импорт рядом с дефолтной темой (модуль уже принёс theme.css
+ * — этого достаточно), либо вручную после `@import "skob-ui/theme.css"`.
+ * Имена переменных — API, значения перекрашивают весь пак целиком:
+ * компоненты ссылаются только на переменные, никаких вторых наборов классов.
+ */
+:root[data-theme='light'] {
+  /* Поверхности: светло-серые, «глубина» инвертирована */
+  --color-base-deep: #eef0f4;
+  --color-base-mid: #f3f5f8;
+  --color-base-soft: #f8fafc;
+  --color-graphite: #e2e6ec;
+  --color-graphite-soft: #cbd2dc;
+
+  /* Текст: тёмный на светлом; акцент серебра стал графитовым */
+  --color-slate-warm: #8a919d;
+  --color-slate-light: #5d6470;
+  --color-silver: #3e4450;
+  --color-ivory: #171a20;
+  --color-ivory-muted: #3d434e;
+  --color-ivory-faint: rgb(23 26 32 / 0.45);
+
+  /* Стеклянные панели: белое стекло, рамки — тёмные альфы */
+  --color-panel: rgb(255 255 255 / 0.65);
+  --color-panel-border: rgb(23 26 32 / 0.09);
+  --color-panel-border-strong: rgb(23 26 32 / 0.2);
+  --color-panel-raised: rgb(255 255 255 / 0.88);
+  --color-panel-overlay: rgb(255 255 255 / 0.97);
+
+  /* Затемнение под диалогами */
+  --color-backdrop: rgb(23 26 32 / 0.45);
+
+  /* Подложки hover/фокуса/выделения — тёмные альфы */
+  --color-wash-soft: rgb(23 26 32 / 0.04);
+  --color-wash: rgb(23 26 32 / 0.07);
+  --color-wash-strong: rgb(23 26 32 / 0.1);
+  --color-wash-heavy: rgb(23 26 32 / 0.16);
+
+  /* Тени мягче, чем на тёмном фоне */
+  --color-shadow: rgb(23 26 32 / 0.12);
+  --color-shadow-strong: rgb(23 26 32 / 0.18);
+
+  /* Функциональные цвета severity-оси — приглушённее для светлого фона */
+  --color-success: #15803d;
+  --color-error: #dc2626;
+  --color-warn: #b45309;
+}

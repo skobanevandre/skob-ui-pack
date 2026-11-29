@@ -36,7 +36,7 @@ describe('resolveButtonPt', () => {
     __setSkobUiTheme({ button: { root: 'rounded-none px-2', icon: 'text-red-500' } })
     const r = resolveButtonPt('default', 'default', { icon: { class: 'opacity-50' } })
     expect(r.root.class).toContain('rounded-none')
-    expect(r.root.class).not.toContain('rounded-full')
+    expect(r.root.class).not.toContain('rounded-pill')
     expect(r.root.class).not.toContain('px-5')
     expect(r.icon.class).toBe('text-red-500 opacity-50')
   })
@@ -182,7 +182,7 @@ describe('resolvePopoverPt', () => {
     const r = resolvePopoverPt({ position: 'bottom' }, { panel: { class: 'rounded-none' }, arrow: { class: 'border-silver' } })
     expect(r.root.class).toContain('inline-flex')
     expect(r.panel.class).toContain('rounded-none')
-    expect(r.panel.class).not.toContain('rounded-[10px]')
+    expect(r.panel.class).not.toContain('rounded-control')
     expect(r.panel.class).not.toContain('max-w-[360px]')
     expect(r.content.class).toContain('text-lg')
     expect(r.arrow.class).toContain('border-silver')
@@ -284,7 +284,7 @@ describe('resolvePaginationPt', () => {
     const r = resolvePaginationPt({ current: true })
     expect(r.current.class).toContain('bg-silver')
     expect(r.current.class).toContain('h-9')
-    expect(r.prev.class).toContain('rounded-lg')
+    expect(r.prev.class).toContain('rounded-item')
     expect(r.dots.class).toContain('select-none')
   })
 
@@ -299,7 +299,7 @@ describe('resolvePaginationPt', () => {
 describe('resolveBadgePt', () => {
   it('severity красит root: default — градиент silver, success — bg-success', () => {
     const plain = resolveBadgePt('default')
-    expect(plain.root.class).toContain('rounded-full')
+    expect(plain.root.class).toContain('rounded-pill')
     expect(plain.root.class).toContain('bg-[linear-gradient')
     expect(plain.root.class).toContain('text-base-deep')
     const success = resolveBadgePt('success')
@@ -334,7 +334,7 @@ describe('resolveAlertPt', () => {
 describe('resolveCardPt', () => {
   it('пресет корня и секций без состояния', () => {
     const r = resolveCardPt()
-    expect(r.root.class).toContain('rounded-[14px]')
+    expect(r.root.class).toContain('rounded-panel')
     expect(r.header.class).toContain('border-b')
     expect(r.footer.class).toContain('border-t')
     expect(r.body.class).toContain('text-sm')
@@ -344,7 +344,7 @@ describe('resolveCardPt', () => {
     __setSkobUiTheme({ card: { root: 'rounded-none' } })
     const r = resolveCardPt({ root: { class: 'p-4' } })
     expect(r.root.class).toContain('rounded-none')
-    expect(r.root.class).not.toContain('rounded-[14px]')
+    expect(r.root.class).not.toContain('rounded-panel')
     expect(r.root.class).toContain('p-4')
     expect(r.root.class).not.toContain('p-6')
   })

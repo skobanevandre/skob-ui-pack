@@ -1,0 +1,66 @@
+/**
+ * @file src/theme/paper.css
+ * skob-ui: светлая тема «paper» — тёплая бумага, крафт.
+ *
+ * Отличается от light не только цветом: скругления крупные
+ * (контролы 14px, карточки 22px), панели кремовые почти белые,
+ * тени мягкие с тёплым подтоном.
+ *
+ * Селектор `:root[data-theme='paper']` старше по специфичности, чем :root
+ * из tokens.css/theme.css, поэтому файл подключается один раз рядом с
+ * дефолтной темой, а переключение — атрибутом на <html> в рантайме:
+ *
+ *   document.documentElement.dataset.theme = 'paper' // или убрать атрибут
+ *
+ * Подключение: `@import "skob-ui/theme.paper.css"` (модуль уже принёс
+ * theme.css — этого достаточно). Имена переменных — API, значения
+ * перекрашивают весь пак целиком: компонентов с вторыми наборами классов нет.
+ */
+:root[data-theme='paper'] {
+  /* Скругления: крупные, бумага с мягкими углами; кнопки — таблетки */
+  --radius-check: 6px;
+  --radius-item: 10px;
+  --radius-control: 14px;
+  --radius-panel: 22px;
+  --radius-pill: 9999px;
+
+  /* Поверхности: кремовые, «глубина» инвертирована */
+  --color-base-deep: #efe9df;
+  --color-base-mid: #f5f0e8;
+  --color-base-soft: #faf6ef;
+  --color-graphite: #e7dfd2;
+  --color-graphite-soft: #d6c9b6;
+
+  /* Текст: тёмный коричневатый */
+  --color-slate-warm: #9c9080;
+  --color-slate-light: #6f6557;
+  --color-silver: #4e463b;
+  --color-ivory: #26211a;
+  --color-ivory-muted: #4a4237;
+  --color-ivory-faint: rgb(38 33 26 / 0.45);
+
+  /* Панели: кремовое стекло */
+  --color-panel: rgb(255 252 246 / 0.72);
+  --color-panel-border: rgb(38 33 26 / 0.1);
+  --color-panel-border-strong: rgb(38 33 26 / 0.22);
+  --color-panel-raised: rgb(255 253 248 / 0.9);
+  --color-panel-overlay: rgb(255 254 250 / 0.98);
+
+  /* Затемнение под диалогами */
+  --color-backdrop: rgb(38 33 26 / 0.45);
+
+  /* Подложки hover/фокуса/выделения — тёплые тёмные альфы */
+  --color-wash-soft: rgb(78 70 59 / 0.04);
+  --color-wash: rgb(78 70 59 / 0.07);
+  --color-wash-strong: rgb(78 70 59 / 0.1);
+  --color-wash-heavy: rgb(78 70 59 / 0.16);
+
+  /* Тени мягкие, тёплые */
+  --color-shadow: rgb(58 48 35 / 0.12);
+  --color-shadow-strong: rgb(58 48 35 / 0.18);
+
+  /* Severity-ось: приглушённые, с тёплым сдвигом ошибки */
+  --color-success: #15803d;
+  --color-error: #c2410c;
+  --color-warn: #b45309;
+}

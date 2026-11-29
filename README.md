@@ -57,6 +57,7 @@ export default defineNuxtConfig({
 | `prefix` | `'Sk'` | Префикс имён компонентов: `SkButton`, `SkInput`… |
 | `tokens` | `true` | Подключает токены темы (CSS-переменные) для Tailwind 3. Tailwind 4 получает их из `theme.css` всегда. |
 | `theme` | `{}` | Глобальная тема (см. «Тема» ниже) |
+| `themeFile` | — | Файл глобальной темы: `export default { ... } satisfies SkThemeConfig`, путь от корня проекта. Классы из `theme` (если задан) перекрывают файловые, по компоненту целиком. |
 
 ## Tailwind 3 и 4
 
@@ -96,6 +97,32 @@ skobUi: {
 }
 ```
 
+Ту же тему можно вынести в отдельный файл — опция `themeFile`, путь от корня
+проекта:
+
+```ts
+// app/skob.theme.ts
+import type { SkThemeConfig } from 'skob-ui/theme'
+
+export default {
+  button: { root: 'bg-none bg-red-500' },
+} satisfies SkThemeConfig
+```
+
+```ts
+// nuxt.config.ts
+skobUi: {
+  themeFile: './app/skob.theme.ts',
+}
+```
+
+В файле тема типизирована (`SkThemeConfig` из `skob-ui/theme`): опечатку в имени
+компонента ловит и компилятор, и сам модуль — незнакомое имя в файле роняет
+сборку с ошибкой и перечнем известных компонентов, в инлайн-теме `theme` —
+предупреждением в консоли. Можно задать и файл, и `theme` одновременно:
+классы из `theme` перекроют файловые, по компоненту целиком. Правка файла темы
+перезапускает dev-сервер, как правка nuxt.config.
+
 ```vue
 <!-- Уровень 3: одна кнопка с полной шириной -->
 <SkButton :pt="{ root: { class: 'w-full' } }">Отправить</SkButton>
@@ -120,27 +147,78 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
 
 ## Токены
 
-Все цвета темы — обычные CSS-переменные на `:root`. Перекраска пака = правка
+Вся тема пака — обычные CSS-переменные на `:root`. Перекраска пака = правка
 переменных, без пересборки. Имена токенов — это API: значения меняйте свободно.
 
-| Переменная | Значение | Утилита |
-|---|---|---|
-| `--color-base-deep` | `#0f1115` | `bg-base-deep`, `text-base-deep` |
-| `--color-base-mid` | `#161a20` | `bg-base-mid` |
-| `--color-base-soft` | `#1c2128` | `bg-base-soft` |
-| `--color-graphite` | `#2a2e35` | `bg-graphite` |
-| `--color-graphite-soft` | `#3d424a` | `bg-graphite-soft` |
-| `--color-slate-warm` | `#6b7280` | `text-slate-warm` |
-| `--color-slate-light` | `#9ca3af` | `bg-slate-light` |
-| `--color-silver` | `#b0b8c4` | `bg-silver`, `border-silver` |
-| `--color-ivory` | `#e5e7eb` | `text-ivory` |
-| `--color-ivory-muted` | `#c9cdd4` | `text-ivory-muted` |
-| `--color-panel` | `rgb(22 26 32 / 0.55)` | `bg-panel` |
-| `--color-panel-border` | `rgb(156 163 175 / 0.08)` | `border-panel-border` |
-| `--color-success` | `#4ade80` | `bg-success` |
-| `--color-error` | `#f87171` | `bg-error` |
-| `--color-warn` | `#fbbf24` | `bg-warn` |
-| `--ease-silk` | `cubic-bezier(0.16, 1, 0.3, 1)` | `ease-silk` |
+Ниже все 33 токена дефолтной темы, сгруппированные по работе. Утилита — класс,
+который Tailwind строит из переменной; роль — что именно токен красит или задаёт.
+
+### Фон и текст
+
+| Переменная | Значение | Утилита | Роль |
+|---|---|---|---|
+| `--color-base-deep` | `#0f1115` | `bg-base-deep`, `text-base-deep` | Самая тёмная ступень фона; им же покрашен текст на заливных кнопках |
+| `--color-base-mid` | `#161a20` | `bg-base-mid` | Ступень над base-deep — основной фон поверхности, где лежат компоненты |
+| `--color-base-soft` | `#1c2128` | `bg-base-soft` | Ступень над base-mid — приподнятые поверхности |
+| `--color-graphite` | `#2a2e35` | `bg-graphite` | Ступень шкалы фонов над base-soft |
+| `--color-graphite-soft` | `#3d424a` | `bg-graphite-soft` | Самая светлая ступень шкалы фонов |
+| `--color-slate-warm` | `#6b7280` | `text-slate-warm` | Второстепенный текст: placeholder, подписи, серые дни |
+| `--color-slate-light` | `#9ca3af` | `bg-slate-light` | Второй конец градиента основной кнопки |
+| `--color-silver` | `#b0b8c4` | `bg-silver`, `border-silver`, `text-silver` | Акцент: градиент основной кнопки, чипы, контур фокуса |
+| `--color-ivory` | `#e5e7eb` | `text-ivory`, `bg-ivory` | Основной текст; из него же детали на тёмных поверхностях |
+| `--color-ivory-muted` | `#c9cdd4` | `text-ivory-muted` | Приглушённый текст: подписи, иконки |
+| `--color-ivory-faint` | `rgb(156 163 175 / 0.4)` | `text-ivory-faint` | Совсем блёклый текст: дни соседних месяцев в календаре |
+
+### Панели и рамки
+
+| Переменная | Значение | Утилита | Роль |
+|---|---|---|---|
+| `--color-panel` | `rgb(22 26 32 / 0.55)` | `bg-panel` | Полупрозрачная подложка контролов: поля, триггер Select, чекбокс, тумблер, липкая шапка таблицы |
+| `--color-panel-raised` | `rgb(15 17 21 / 0.85)` | `bg-panel-raised` | Плотнее panel — карточки |
+| `--color-panel-overlay` | `rgb(15 17 21 / 0.95)` | `bg-panel-overlay`, `from-panel-overlay` | Почти непрозрачная — всплывающие панели Select, диалоги, градиенты стрелок табов |
+| `--color-panel-border` | `rgb(156 163 175 / 0.08)` | `border-panel-border` | Основная рамка панелей и контролов |
+| `--color-panel-border-strong` | `rgb(156 163 175 / 0.2)` | `border-panel-border-strong` | Рамка при наведении |
+| `--color-backdrop` | `rgb(8 10 13 / 0.6)` | `bg-backdrop` | Затемнение с блюром под открытым ConfirmDialog |
+
+### Hover-подложки (washes)
+
+| Переменная | Значение | Утилита | Роль |
+|---|---|---|---|
+| `--color-wash-soft` | `rgb(176 184 196 / 0.05)` | `bg-wash-soft` | Едва заметный hover: text-кнопки, строки таблицы, кнопка secondary |
+| `--color-wash` | `rgb(176 184 196 / 0.08)` | `bg-wash` | Обычный hover: опции Select, полоса колеса времени |
+| `--color-wash-strong` | `rgb(176 184 196 / 0.14)` | `bg-wash-strong` | Выделение: сегодня в календаре, выбранные чипы, фокус опций |
+| `--color-wash-heavy` | `rgb(176 184 196 / 0.22)` | `bg-wash-heavy` | Hover на выделенном: сегодня в календаре |
+
+### Тени
+
+| Переменная | Значение | Утилита | Роль |
+|---|---|---|---|
+| `--color-shadow` | `rgb(0 0 0 / 0.35)` | `shadow-[0_8px_30px_var(--color-shadow)]` | Обычная тень панелей и карточек |
+| `--color-shadow-strong` | `rgb(0 0 0 / 0.45)` | `shadow-[0_24px_80px_var(--color-shadow-strong)]` | Тень открытого диалога |
+
+### Статусы (severity)
+
+| Переменная | Значение | Утилита | Роль |
+|---|---|---|---|
+| `--color-success` | `#4ade80` | `bg-success`, `text-success` | Позитив: кнопки, алерты, галочка чекбокса |
+| `--color-error` | `#f87171` | `bg-error`, `text-error` | Ошибка и деструктивные действия |
+| `--color-warn` | `#fbbf24` | `bg-warn`, `text-warn` | Предупреждение |
+
+### Форма и движение
+
+| Переменная | Значение | Утилита | Роль |
+|---|---|---|---|
+| `--radius-check` | `5px` | `rounded-check` | Чекбокс |
+| `--radius-item` | `8px` | `rounded-item` | Мелкие элементы: тултип, клетки календаря, кнопки пагинации |
+| `--radius-control` | `10px` | `rounded-control` | Контролы: поля, кнопки-триггеры, панели Select |
+| `--radius-panel` | `14px` | `rounded-panel` | Крупные поверхности: карточки, диалоги |
+| `--radius-pill` | `9999px` | `rounded-pill` | Таблетки: кнопки, тумблер, Badge, чипы. Значение ≤12px читается как прямые углы |
+| `--font-sans` | `"Montserrat", ui-sans-serif, system-ui, sans-serif` | `font-sans` | Шрифт всех компонентов пака |
+| `--ease-silk` | `cubic-bezier(0.16, 1, 0.3, 1)` | `ease-silk` | Кривая всех переходов и анимаций |
+
+Токены `--color-ivory-faint`, `--color-wash-heavy` и `--color-shadow-strong` придут
+в компоненты пака с переносом календарей и диалога (0.5.0); сайт-дока уже красит
+ими календарь и диалог.
 
 Перекрасить пак целиком можно в css своего проекта — объявите те же
 переменные с новыми значениями:
@@ -161,9 +239,9 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
 {
   "base": "inline-flex items-center justify-center gap-2 leading-none select-none font-semibold uppercase tracking-[0.12em] text-[11px] cursor-pointer transition-[transform,box-shadow,background-color,border-color,color] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.02] disabled:opacity-45 disabled:cursor-not-allowed",
   "geometry": {
-    "default": "px-5 py-2.5 border rounded-full border-transparent",
-    "icon": "w-9 h-9 p-0 border rounded-full border-transparent",
-    "text": "px-3 py-1.5 border border-transparent rounded-full"
+    "default": "px-5 py-2.5 border rounded-pill border-transparent",
+    "icon": "w-9 h-9 p-0 border rounded-pill border-transparent",
+    "text": "px-3 py-1.5 border border-transparent rounded-pill"
   },
   "severities": {
     "default": {
@@ -174,7 +252,7 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
       },
       "text": {
         "text": "text-ivory",
-        "hoverBg": "hover:bg-[rgba(156,163,175,0.06)]"
+        "hoverBg": "hover:bg-wash-soft"
       }
     },
     "secondary": {
@@ -182,12 +260,12 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
         "bg": "",
         "text": "text-ivory-muted",
         "border": "border-panel-border",
-        "hoverBorder": "hover:border-[rgba(156,163,175,0.2)]",
-        "hoverBg": "hover:bg-[rgba(156,163,175,0.04)]"
+        "hoverBorder": "hover:border-panel-border-strong",
+        "hoverBg": "hover:bg-wash-soft"
       },
       "text": {
         "text": "text-ivory-muted",
-        "hoverBg": "hover:bg-[rgba(156,163,175,0.06)]"
+        "hoverBg": "hover:bg-wash-soft"
       }
     },
     "success": {
@@ -277,6 +355,13 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
 |---|---|
 | `skob-ui` | Nuxt-модуль |
 | `skob-ui/theme.css` | тема для Tailwind 4 (`@theme`) — подключается модулем автоматически |
+| `skob-ui/theme.light.css` | светлая тема — те же имена токенов, светлые значения |
+| `skob-ui/theme.midnight.css` | тёмная тема с крупными скруглениями и стеклянными панелями |
+| `skob-ui/theme.carbon.css` | тёмная плоская тема без полупрозрачности, с острыми углами |
+| `skob-ui/theme.ember.css` | тёмная тёплая тема с коричневатыми оттенками |
+| `skob-ui/theme.paper.css` | светлая кремовая тема с крупными скруглениями |
+| `skob-ui/theme.mist.css` | светлая голубоватая тема с белым стеклом |
+| `skob-ui/theme.crisp.css` | светлая деловая тема: плотные панели, малые скругления |
 | `skob-ui/tokens.css` | токены темы (CSS-переменные) для Tailwind 3 и ручного подключения |
 | `skob-ui/tw3-plugin` | TW3-плагин для ручного подключения вне Nuxt |
 | `skob-ui/utils` | пресеты, типы и resolve-функции (`buttonPreset`, `resolveInputPt`, `bundlePreset`…) |
@@ -284,6 +369,46 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
 Пресеты и resolve-функции пак также автоимпортируются в Nuxt-проекте
 (`resolveButtonPt`, `bundlePreset` — без импорта), а `useSkTheme()` читает
 глобальную тему в своём коде.
+
+## Готовые темы
+
+Кроме дефолтной тёмной темы в паке восемь готовых: две базовые и шесть с
+характером — у каждой свои цвета, скругления, плотность панелей и тени.
+Компоненты ссылаются только на CSS-переменные, поэтому тема — это один css-файл
+с теми же именами токенов. Подключите файлы рядом с дефолтной темой (модуль
+уже принёс `theme.css`, больше ничего не нужно):
+
+```css
+/* в своём css после @import "tailwindcss" */
+@import "skob-ui/theme.light.css";
+@import "skob-ui/theme.midnight.css";
+```
+
+Переключение — атрибут на `<html>`, в рантайме, без перезагрузки:
+
+```ts
+document.documentElement.dataset.theme = 'midnight' // тема midnight
+document.documentElement.dataset.theme = 'light'    // светлая
+delete document.documentElement.dataset.theme       // тёмная (дефолтная)
+```
+
+Селекторы тем `:root[data-theme='…']` старше по специфичности, чем `:root`
+дефолтной темы, поэтому порядок импортов не важен. Чтобы не мигало при
+загрузке страницы, атрибут ставьте инлайн-скриптом в `<head>` до гидрации.
+
+| Тема | Характер | Скругления (чекбокс/мелкое/поле/карточка/кнопка) |
+|---|---|---|
+| `light` | светлая базовая — прохладные серые, стекло как у дефолта | 5 / 8 / 10 / 14 / таблетки |
+| `midnight` | тёмная — сине-чёрная полночь, прозрачные панели, глубокие тени, кнопки — мягкие прямоугольники | 6 / 10 / 14 / 20 / 12 px |
+| `carbon` | тёмная — нейтральный графит, плотные панели, без теней, всё прямоугольное | 3 / 4 / 6 / 8 / 6 px |
+| `ember` | тёмная — тёплый уголь, тёплые подложки и severity | 5 / 8 / 12 / 16 / 10 px |
+| `mist` | светлая — голубоватый туман, белое стекло, кнопки — мягкие прямоугольники | 5 / 9 / 12 / 18 / 12 px |
+| `paper` | светлая — кремовая бумага, крупные скругления, мягкие тени, кнопки-таблетки | 6 / 10 / 14 / 22 / таблетки |
+| `crisp` | светлая — деловая, плотные панели с заметной рамкой, почти без теней | 3 / 5 / 8 / 10 / 8 px |
+
+Как выглядят темы — на страницах
+[themes](https://ui.skobanev.ru/themes/default) сайта-доки: у каждой живое
+превью и таблица переменных.
 
 ## Лицензия
 

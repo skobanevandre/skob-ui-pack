@@ -1,0 +1,65 @@
+/**
+ * @file src/theme/crisp.css
+ * skob-ui: светлая тема «crisp» — деловая, чёткая, без лишнего.
+ *
+ * Отличается от light формой: скругления малые (контролы 8px, карточки
+ * 10px), панели плотные белые с заметной рамкой, тени почти нет.
+ *
+ * Селектор `:root[data-theme='crisp']` старше по специфичности, чем :root
+ * из tokens.css/theme.css, поэтому файл подключается один раз рядом с
+ * дефолтной темой, а переключение — атрибутом на <html> в рантайме:
+ *
+ *   document.documentElement.dataset.theme = 'crisp' // или убрать атрибут
+ *
+ * Подключение: `@import "skob-ui/theme.crisp.css"` (модуль уже принёс
+ * theme.css — этого достаточно). Имена переменных — API, значения
+ * перекрашивают весь пак целиком: компонентов с вторыми наборами классов нет.
+ */
+:root[data-theme='crisp'] {
+  /* Скругления: малые, кнопки почти прямоугольные */
+  --radius-check: 3px;
+  --radius-item: 5px;
+  --radius-control: 8px;
+  --radius-panel: 10px;
+  --radius-pill: 8px;
+
+  /* Поверхности: нейтральный светлый серый */
+  --color-base-deep: #f2f3f5;
+  --color-base-mid: #f7f8f9;
+  --color-base-soft: #fbfcfc;
+  --color-graphite: #e6e8ea;
+  --color-graphite-soft: #d2d5d9;
+
+  /* Текст: контрастный нейтральный */
+  --color-slate-warm: #9aa1a9;
+  --color-slate-light: #646b73;
+  --color-silver: #41474e;
+  --color-ivory: #12161a;
+  --color-ivory-muted: #3d444b;
+  --color-ivory-faint: rgb(18 22 26 / 0.45);
+
+  /* Панели: плотные белые, рамка заметнее — без теней глубину дают они */
+  --color-panel: rgb(255 255 255 / 0.92);
+  --color-panel-border: rgb(18 22 26 / 0.14);
+  --color-panel-border-strong: rgb(18 22 26 / 0.3);
+  --color-panel-raised: rgb(255 255 255 / 1);
+  --color-panel-overlay: rgb(255 255 255 / 1);
+
+  /* Затемнение под диалогами */
+  --color-backdrop: rgb(18 22 26 / 0.5);
+
+  /* Подложки hover/фокуса/выделения — нейтральные альфы */
+  --color-wash-soft: rgb(18 22 26 / 0.04);
+  --color-wash: rgb(18 22 26 / 0.07);
+  --color-wash-strong: rgb(18 22 26 / 0.1);
+  --color-wash-heavy: rgb(18 22 26 / 0.16);
+
+  /* Тени почти нет */
+  --color-shadow: rgb(18 22 26 / 0.05);
+  --color-shadow-strong: rgb(18 22 26 / 0.08);
+
+  /* Severity-ось — светлые дефолтные */
+  --color-success: #15803d;
+  --color-error: #dc2626;
+  --color-warn: #b45309;
+}

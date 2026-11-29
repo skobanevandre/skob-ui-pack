@@ -7,12 +7,21 @@
  *    классы секций по компонентам;
  * 3. точечное переопределение в месте вызова — pt: секции { class, style }.
  * Конфликты классов решает tailwind-merge ('p-2' вытесняет 'px-5 py-2.5').
- * Произвольные значения — arbitrary-классами: 'bg-[#C96A5A]', 'rounded-[10px]'.
+ * Произвольные значения — arbitrary-классами: 'bg-[#C96A5A]', 'max-w-[360px]'.
  */
-import { twMerge } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
 import { useSkTheme } from '../composables/useSkTheme'
 import type { SkToastPosition, SkToastType } from '../composables/useSkToast'
 import type { SkThemeConfig } from '../../theme/types'
+
+/**
+ * tailwind-merge знает только дефолтную шкалу скруглений: без расширения
+ * rounded-check/item/control/panel не конфликтуют с rounded-none и не
+ * вытесняются pt-переопределением.
+ */
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { rounded: [{ rounded: ['check', 'item', 'control', 'panel', 'pill'] }] } },
+})
 
 /**
  * Глобальная тема потребителя (уровень 2). Вне Nuxt-контекста (вызов
@@ -59,9 +68,9 @@ const base: string = [
 
 /** Геометрия варианта: форма и отступы — описаны один раз, без цветов */
 const variantGeometry: Record<SkVariant, string> = {
-  default: 'px-5 py-2.5 border rounded-full border-transparent',
-  icon: 'w-9 h-9 p-0 border rounded-full border-transparent',
-  text: 'px-3 py-1.5 border border-transparent rounded-full',
+  default: 'px-5 py-2.5 border rounded-pill border-transparent',
+  icon: 'w-9 h-9 p-0 border rounded-pill border-transparent',
+  text: 'px-3 py-1.5 border border-transparent rounded-pill',
 }
 
 /** Цветовая схема severity: заливная и текстовая ипостаси */
@@ -91,17 +100,17 @@ export const severitySchemes: Record<SkSeverity, SkSeverityScheme> = {
       text: 'text-base-deep',
       hoverShadow: 'hover:shadow-[0_8px_30px_rgba(176,184,196,0.18)]',
     },
-    text: { text: 'text-ivory', hoverBg: 'hover:bg-[rgba(156,163,175,0.06)]' },
+    text: { text: 'text-ivory', hoverBg: 'hover:bg-wash-soft' },
   },
   secondary: {
     filled: {
       bg: '',
       text: 'text-ivory-muted',
       border: 'border-panel-border',
-      hoverBorder: 'hover:border-[rgba(156,163,175,0.2)]',
-      hoverBg: 'hover:bg-[rgba(156,163,175,0.04)]',
+      hoverBorder: 'hover:border-panel-border-strong',
+      hoverBg: 'hover:bg-wash-soft',
     },
-    text: { text: 'text-ivory-muted', hoverBg: 'hover:bg-[rgba(156,163,175,0.06)]' },
+    text: { text: 'text-ivory-muted', hoverBg: 'hover:bg-wash-soft' },
   },
   success: {
     filled: {
@@ -159,7 +168,7 @@ export interface SkInputPt {
  */
 export const inputPreset = {
   root: {
-    base: 'relative flex w-full items-center gap-2 rounded-[10px] border bg-[rgba(22,26,32,0.55)] px-3.5 py-2.5 transition-colors duration-200',
+    base: 'relative flex w-full items-center gap-2 rounded-control border bg-panel px-3.5 py-2.5 transition-colors duration-200',
     normal: 'border-panel-border focus-within:border-silver',
     error: 'border-error focus-within:border-error',
     disabled: 'opacity-45 cursor-not-allowed',
@@ -236,8 +245,8 @@ export type SkLabelPosition = 'left' | 'right' | 'top' | 'bottom'
 export const checkboxPreset = {
   root: 'inline-flex gap-2 cursor-pointer select-none',
   box: {
-    base: 'relative flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-silver',
-    idle: 'border-panel-border bg-[rgba(22,26,32,0.55)]',
+    base: 'relative flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-check border transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-silver',
+    idle: 'border-panel-border bg-panel',
     checked: 'border-silver bg-silver',
   },
   check: 'text-[12px] text-base-deep',
@@ -323,12 +332,12 @@ export interface SkTogglePt {
 export const togglePreset = {
   root: 'inline-flex items-center gap-2 cursor-pointer select-none',
   track: {
-    base: 'relative flex h-6 w-[44px] shrink-0 rounded-full border transition-[background-color,border-color] duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-silver',
-    idle: 'border-panel-border bg-[rgba(22,26,32,0.55)]',
+    base: 'relative flex h-6 w-[44px] shrink-0 rounded-pill border transition-[background-color,border-color] duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-silver',
+    idle: 'border-panel-border bg-panel',
     checked: 'border-silver bg-silver',
   },
   thumb: {
-    base: 'absolute left-[3px] top-1/2 -translate-y-1/2 h-[18px] w-[18px] rounded-full transition-[left,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
+    base: 'absolute left-[3px] top-1/2 -translate-y-1/2 h-[18px] w-[18px] rounded-pill transition-[left,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
     idle: 'bg-ivory',
     checked: 'left-[calc(100%-21px)] bg-base-deep',
   },
@@ -448,9 +457,9 @@ export const selectPreset = {
   },
   trigger: {
     /* Блок данных и блок иконок — два флекс-ребёнка: пересечься не могут, никаких абсолютов и отрицательных отступов */
-    base: 'flex min-h-10 w-full items-center gap-1.5 rounded-[10px] border px-4 text-sm transition-colors duration-200 focus:outline-none',
-    idle: 'border-panel-border bg-[rgba(22,26,32,0.55)] text-ivory focus:border-silver',
-    open: 'border-silver bg-[rgba(22,26,32,0.55)] text-ivory',
+    base: 'flex min-h-10 w-full items-center gap-1.5 rounded-control border px-4 text-sm transition-colors duration-200 focus:outline-none',
+    idle: 'border-panel-border bg-panel text-ivory focus:border-silver',
+    open: 'border-silver bg-panel text-ivory',
     placeholder: 'text-slate-warm',
     /* Мульти-режим: чипсы переносятся, триггер дышит по вертикали */
     multiple: 'py-1.5',
@@ -462,15 +471,15 @@ export const selectPreset = {
   clear: 'flex h-6 w-6 cursor-pointer items-center justify-center text-base text-slate-warm transition-colors duration-200 hover:text-ivory',
   tagsRow: 'flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-left',
   tag: {
-    base: 'inline-flex items-center gap-1 rounded-full bg-[rgba(176,184,196,0.14)] py-0.5 pl-3 pr-2 text-xs text-ivory',
+    base: 'inline-flex items-center gap-1 rounded-pill bg-wash-strong py-0.5 pl-3 pr-2 text-xs text-ivory',
     clear: 'flex cursor-pointer items-center text-slate-warm transition-colors duration-150 hover:text-ivory',
   },
-  panel: 'fixed z-[110] rounded-[10px] border border-panel-border bg-[rgba(15,17,21,0.95)] py-1 max-h-60 overflow-auto shadow-[0_8px_30px_rgba(0,0,0,0.35)]',
+  panel: 'fixed z-[110] rounded-control border border-panel-border bg-panel-overlay py-1 max-h-60 overflow-auto shadow-[0_8px_30px_var(--color-shadow)]',
   option: {
     base: 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors duration-150 cursor-pointer focus:outline-none',
     check: 'flex h-4 w-4 shrink-0 items-center justify-center text-xs',
     text: 'min-w-0 flex-1 truncate',
-    idle: 'text-ivory hover:bg-[rgba(176,184,196,0.08)] focus:bg-[rgba(176,184,196,0.12)]',
+    idle: 'text-ivory hover:bg-wash focus:bg-wash-strong',
     selected: 'bg-silver text-base-deep',
   },
   label: 'text-sm text-ivory',
@@ -702,23 +711,23 @@ export const tablePreset = {
     sticky: 'overflow-y-auto',
   },
   table: 'w-full text-left border-separate border-spacing-0',
-  head: 'bg-[rgba(15,17,21,0.8)]',
+  head: 'bg-panel-raised',
   headRow: '',
   headCell: {
     base: 'py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-warm select-none border-b border-panel-border',
     sortable: 'cursor-pointer hover:text-ivory',
     sortedAsc: 'text-ivory',
     sortedDesc: 'text-ivory',
-    sticky: 'sticky top-0 z-20 bg-[#0f1115]',
+    sticky: 'sticky top-0 z-20 bg-base-deep',
     stickyCorner: 'z-30',
     edge: 'border-r border-panel-border',
   },
   body: '',
-  row: 'hover:bg-[rgba(156,163,175,0.04)] transition-colors duration-150',
+  row: 'hover:bg-wash-soft transition-colors duration-150',
   cell: {
     base: 'py-3 px-4 text-sm text-ivory align-top border-b border-panel-border/50',
-    stickyColumn: 'sticky z-10 bg-[#0f1115]',
-    stickyRow: 'sticky z-10 bg-[#0f1115]',
+    stickyColumn: 'sticky z-10 bg-base-deep',
+    stickyRow: 'sticky z-10 bg-base-deep',
     stickyCorner: 'z-15',
     edge: 'border-r border-panel-border',
   },
@@ -852,7 +861,7 @@ export interface SkCardPt {
  * состояния нет: классы собираются одинаково при каждом вызове.
  */
 export const cardPreset = {
-  root: 'rounded-[14px] border border-panel-border bg-[rgba(15,17,21,0.85)] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.35)]',
+  root: 'rounded-panel border border-panel-border bg-panel-raised p-6 shadow-[0_8px_30px_var(--color-shadow)]',
   header: 'flex items-center justify-between gap-3 mb-4 pb-4 border-b border-panel-border/60',
   headerTitle: 'text-base font-semibold text-ivory',
   headerAction: 'shrink-0',
@@ -910,7 +919,7 @@ export interface SkAlertPt {
  */
 export const alertPreset = {
   root: [
-    'flex items-start gap-3 rounded-[10px] border p-4',
+    'flex items-start gap-3 rounded-control border p-4',
     'bg-[linear-gradient(135deg,var(--color-silver),var(--color-slate-light))]',
     'text-base-deep',
   ].join(' '),
@@ -942,7 +951,7 @@ export function resolveAlertPt(
   return {
     root: {
       class: twMerge(
-        ['flex items-start gap-3 rounded-[10px] border p-4', bg, 'text-base-deep'].filter(Boolean).join(' '),
+        ['flex items-start gap-3 rounded-control border p-4', bg, 'text-base-deep'].filter(Boolean).join(' '),
         theme?.root,
         pt?.root?.class,
       ),
@@ -963,14 +972,14 @@ export interface SkBadgePt {
 
 /**
  * Пресет бейджа: маленький inline-span с цветовыми схемами severity.
- * Геометрия одна (px-2 py-0.5, rounded-full, text-[11px], font-semibold,
+ * Геометрия одна (px-2 py-0.5, rounded-pill, text-[11px], font-semibold,
  * uppercase, tracking-wide), цвет — из severitySchemes (та же шкала, что у
  * кнопки: заливная ипостась — фон-градиент + text-base-deep, text — только
  * цвет текста без заливки). У бейджа variant нет — только severity.
  */
 export const badgePreset = {
   base: [
-    'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full',
+    'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-pill',
     'text-[11px] font-semibold uppercase tracking-[0.1em]',
     'select-none whitespace-nowrap',
   ].join(' '),
@@ -1025,12 +1034,12 @@ export interface SkPaginationPt {
 export const paginationPreset = {
   root: 'flex items-center justify-between gap-3',
   info: 'text-xs text-slate-warm',
-  prev: 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-[color,background-color,border-color] duration-150 border-panel-border bg-[rgba(22,26,32,0.55)] text-ivory-muted cursor-pointer hover:bg-[rgba(156,163,175,0.08)] hover:text-ivory',
-  next: 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-[color,background-color,border-color] duration-150 border-panel-border bg-[rgba(22,26,32,0.55)] text-ivory-muted cursor-pointer hover:bg-[rgba(156,163,175,0.08)] hover:text-ivory',
+  prev: 'inline-flex items-center gap-1.5 px-3 py-2 rounded-item border text-sm font-medium transition-[color,background-color,border-color] duration-150 border-panel-border bg-panel text-ivory-muted cursor-pointer hover:bg-wash hover:text-ivory',
+  next: 'inline-flex items-center gap-1.5 px-3 py-2 rounded-item border text-sm font-medium transition-[color,background-color,border-color] duration-150 border-panel-border bg-panel text-ivory-muted cursor-pointer hover:bg-wash hover:text-ivory',
   page: [
-    'inline-flex items-center justify-center h-9 w-9 rounded-lg border text-sm font-medium transition-[color,background-color,border-color] duration-150',
-    'border-panel-border bg-[rgba(22,26,32,0.55)] text-ivory-muted cursor-pointer',
-    'hover:bg-[rgba(156,163,175,0.08)] hover:text-ivory hover:border-[rgba(156,163,175,0.2)]',
+    'inline-flex items-center justify-center h-9 w-9 rounded-item border text-sm font-medium transition-[color,background-color,border-color] duration-150',
+    'border-panel-border bg-panel text-ivory-muted cursor-pointer',
+    'hover:bg-wash hover:text-ivory hover:border-panel-border-strong',
   ].join(' '),
   current: 'border-silver bg-silver text-base-deep hover:bg-silver hover:text-base-deep',
   dots: 'inline-flex items-center justify-center h-9 w-9 text-sm text-slate-warm select-none',
@@ -1179,7 +1188,7 @@ export interface SkPopoverPt {
  */
 export const popoverPreset = {
   root: 'relative inline-flex max-w-full',
-  panel: 'fixed z-[9985] flex w-fit min-w-[200px] max-w-[360px] flex-col rounded-[10px] border border-panel-border bg-base-deep p-4 pointer-events-auto shadow-[0_8px_30px_rgba(0,0,0,0.35)]',
+  panel: 'fixed z-[9985] flex w-fit min-w-[200px] max-w-[360px] flex-col rounded-control border border-panel-border bg-base-deep p-4 pointer-events-auto shadow-[0_8px_30px_var(--color-shadow)]',
   content: 'min-w-0 text-sm text-ivory',
   arrow: {
     base: 'absolute w-2 h-2 rotate-45 border border-panel-border bg-base-deep',
@@ -1256,7 +1265,7 @@ export const toasterPreset = {
       'bottom-left': 'bottom-4 left-4',
     },
   },
-  toast: 'pointer-events-auto flex items-start gap-3 rounded-[10px] border border-panel-border bg-base-deep p-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.35)]',
+  toast: 'pointer-events-auto flex items-start gap-3 rounded-control border border-panel-border bg-base-deep p-3.5 shadow-[0_8px_30px_var(--color-shadow)]',
   icon: 'shrink-0 text-lg leading-none',
   severities: {
     info: 'text-silver',
@@ -1382,9 +1391,9 @@ export interface SkConfirmDialogPt {
  * карточки и пр.).
  */
 export const confirmDialogPreset = {
-  backdrop: 'fixed inset-0 z-[7990] bg-[rgba(8,10,13,0.6)] backdrop-blur-[2px]',
+  backdrop: 'fixed inset-0 z-[7990] bg-backdrop backdrop-blur-[2px]',
   panelWrapper: 'pointer-events-none fixed inset-0 z-[8000] flex items-center justify-center p-4',
-  panel: 'pointer-events-auto relative w-full max-w-md rounded-[14px] border border-panel-border bg-[rgba(15,17,21,0.95)] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.45)]',
+  panel: 'pointer-events-auto relative w-full max-w-md rounded-panel border border-panel-border bg-panel-overlay p-6 shadow-[0_24px_80px_var(--color-shadow-strong)]',
   title: 'pr-8 text-base font-semibold text-ivory',
   message: 'mt-2 text-sm leading-snug text-ivory-muted',
   footer: 'mt-6 flex items-center justify-end gap-3',
@@ -1495,7 +1504,7 @@ export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
  */
 export const tooltipPreset = {
   root: 'relative inline-flex max-w-full',
-  panel: 'fixed z-[9980] flex max-w-[240px] items-center gap-2 rounded-[8px] border border-panel-border bg-base-deep px-3 py-1.5 text-xs pointer-events-none shadow-[0_8px_30px_rgba(0,0,0,0.35)]',
+  panel: 'fixed z-[9980] flex max-w-[240px] items-center gap-2 rounded-item border border-panel-border bg-base-deep px-3 py-1.5 text-xs pointer-events-none shadow-[0_8px_30px_var(--color-shadow)]',
   message: 'min-w-0 flex-1 leading-snug text-ivory',
   arrow: {
     base: 'absolute w-2 h-2 rotate-45 border border-panel-border bg-base-deep',

@@ -1,0 +1,66 @@
+/**
+ * @file src/theme/mist.css
+ * skob-ui: светлая тема «mist» — прохладный туман, воздушное стекло.
+ *
+ * Отличается от light не только цветом: фон голубоватый, панели —
+ * полупрозрачное белое стекло, скругления крупнее (контролы 12px,
+ * карточки 18px).
+ *
+ * Селектор `:root[data-theme='mist']` старше по специфичности, чем :root
+ * из tokens.css/theme.css, поэтому файл подключается один раз рядом с
+ * дефолтной темой, а переключение — атрибутом на <html> в рантайме:
+ *
+ *   document.documentElement.dataset.theme = 'mist' // или убрать атрибут
+ *
+ * Подключение: `@import "skob-ui/theme.mist.css"` (модуль уже принёс
+ * theme.css — этого достаточно). Имена переменных — API, значения
+ * перекрашивают весь пак целиком: компонентов с вторыми наборами классов нет.
+ */
+:root[data-theme='mist'] {
+  /* Скругления: воздушные, кнопки — мягкие прямоугольники */
+  --radius-check: 5px;
+  --radius-item: 9px;
+  --radius-control: 12px;
+  --radius-panel: 18px;
+  --radius-pill: 12px;
+
+  /* Поверхности: холодные голубоватые */
+  --color-base-deep: #e7edf5;
+  --color-base-mid: #edf2f9;
+  --color-base-soft: #f3f7fb;
+  --color-graphite: #dde6f0;
+  --color-graphite-soft: #c5d2e4;
+
+  /* Текст: сине-серый */
+  --color-slate-warm: #8595b0;
+  --color-slate-light: #5c6c8c;
+  --color-silver: #41506b;
+  --color-ivory: #18202f;
+  --color-ivory-muted: #3a4560;
+  --color-ivory-faint: rgb(24 32 47 / 0.45);
+
+  /* Панели: белое стекло на голубоватом */
+  --color-panel: rgb(255 255 255 / 0.55);
+  --color-panel-border: rgb(24 32 47 / 0.09);
+  --color-panel-border-strong: rgb(24 32 47 / 0.2);
+  --color-panel-raised: rgb(255 255 255 / 0.85);
+  --color-panel-overlay: rgb(255 255 255 / 0.96);
+
+  /* Затемнение под диалогами */
+  --color-backdrop: rgb(24 32 47 / 0.45);
+
+  /* Подложки hover/фокуса/выделения — сине-серые альфы */
+  --color-wash-soft: rgb(65 80 107 / 0.04);
+  --color-wash: rgb(65 80 107 / 0.07);
+  --color-wash-strong: rgb(65 80 107 / 0.1);
+  --color-wash-heavy: rgb(65 80 107 / 0.16);
+
+  /* Тени лёгкие, холодные */
+  --color-shadow: rgb(24 32 47 / 0.1);
+  --color-shadow-strong: rgb(24 32 47 / 0.16);
+
+  /* Severity-ось — светлые дефолтные */
+  --color-success: #15803d;
+  --color-error: #dc2626;
+  --color-warn: #b45309;
+}

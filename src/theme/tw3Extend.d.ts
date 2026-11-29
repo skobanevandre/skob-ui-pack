@@ -15,11 +15,29 @@ export declare const skTw3Extend: {
     readonly silver: string
     readonly ivory: string
     readonly 'ivory-muted': string
+    readonly 'ivory-faint': string
     readonly panel: string
     readonly 'panel-border': string
+    readonly 'panel-border-strong': string
+    readonly 'panel-raised': string
+    readonly 'panel-overlay': string
+    readonly backdrop: string
+    readonly 'wash-soft': string
+    readonly wash: string
+    readonly 'wash-strong': string
+    readonly 'wash-heavy': string
+    readonly shadow: string
+    readonly 'shadow-strong': string
     readonly success: string
     readonly error: string
     readonly warn: string
+  }
+  readonly borderRadius: {
+    readonly check: string
+    readonly item: string
+    readonly control: string
+    readonly panel: string
+    readonly pill: string
   }
   readonly transitionTimingFunction: {
     readonly silk: string
