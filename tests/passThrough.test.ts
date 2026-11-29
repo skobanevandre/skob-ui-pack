@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  resolveAlertPt,
+  resolveBadgePt,
   resolveButtonPt,
+  resolveCardPt,
   resolveCheckboxPt,
   resolveConfirmDialogPt,
   resolveInputPt,
+  resolvePaginationPt,
   resolvePopoverPt,
+  resolveTablePt,
+  resolveTabsPt,
   resolveToastIcon,
   resolveToasterPt,
 } from '../src/runtime/utils/passThrough'
@@ -198,5 +204,120 @@ describe('useSkToast', () => {
     toast.remove(id)
     expect(toast.toasts.value).toHaveLength(1)
     expect(toast.toasts.value[0]!.message).toBe('ок')
+  })
+})
+
+describe('resolveTablePt', () => {
+  it('без состояния отдаёт пресет; sortable и stickyHeader добавляют свои классы', () => {
+    const plain = resolveTablePt({})
+    expect(plain.root.class).toContain('overflow-x-auto')
+    expect(plain.root.class).not.toContain('overflow-y-auto')
+    expect(plain.headCell.class).not.toContain('cursor-pointer')
+    expect(plain.row.class).toContain('hover:')
+
+    const sticky = resolveTablePt({ sortable: true, stickyHeader: true })
+    expect(sticky.root.class).toContain('overflow-y-auto')
+    expect(sticky.headCell.class).toContain('cursor-pointer')
+  })
+
+  it('sorted красит ячейку заголовка, пустой sorted — нет; pt сильнее темы', () => {
+    const asc = resolveTablePt({ sortable: true, sorted: 'asc' })
+    expect(asc.headCell.class).toContain(' text-ivory')
+    const none = resolveTablePt({ sortable: true, sorted: '' })
+    expect(none.headCell.class).not.toContain(' text-ivory')
+
+    __setSkobUiTheme({ table: { headCell: 'text-lg' } })
+    const themed = resolveTablePt({}, { headCell: { class: 'font-bold' } })
+    expect(themed.headCell.class).toContain('text-lg')
+    expect(themed.headCell.class).toContain('font-bold')
+  })
+})
+
+describe('resolveTabsPt', () => {
+  it('пресет бара, вкладки и disabled-класс без темы и pt', () => {
+    const r = resolveTabsPt()
+    expect(r.bar.class).toContain('border-b')
+    expect(r.tab.class).toContain('px-4')
+    expect(r.tabActive.class).toContain('border-silver')
+    expect(r.disabled.class).toContain('pointer-events-none')
+  })
+
+  it('тема и pt на вкладку: конфликт решает tailwind-merge', () => {
+    __setSkobUiTheme({ tabs: { tab: 'px-2' } })
+    const r = resolveTabsPt({ tab: { class: 'font-bold' } })
+    expect(r.tab.class).toContain('px-2')
+    expect(r.tab.class).not.toContain('px-4')
+    expect(r.tab.class).toContain('font-bold')
+  })
+})
+
+describe('resolvePaginationPt', () => {
+  it('current собирается поверх геометрии page', () => {
+    const r = resolvePaginationPt({ current: true })
+    expect(r.current.class).toContain('bg-silver')
+    expect(r.current.class).toContain('h-9')
+    expect(r.prev.class).toContain('rounded-lg')
+    expect(r.dots.class).toContain('select-none')
+  })
+
+  it('тема на счётчике, pt на корне', () => {
+    __setSkobUiTheme({ pagination: { info: 'text-sm' } })
+    const r = resolvePaginationPt({}, { root: { class: 'gap-4' } })
+    expect(r.info.class).toContain('text-sm')
+    expect(r.root.class).toContain('gap-4')
+  })
+})
+
+describe('resolveBadgePt', () => {
+  it('severity красит root: default — градиент silver, success — bg-success', () => {
+    const plain = resolveBadgePt('default')
+    expect(plain.root.class).toContain('rounded-full')
+    expect(plain.root.class).toContain('bg-[linear-gradient')
+    expect(plain.root.class).toContain('text-base-deep')
+    const success = resolveBadgePt('success')
+    expect(success.root.class).toContain('bg-success')
+  })
+
+  it('pt перекрашивает поверх severity', () => {
+    const r = resolveBadgePt('default', { root: { class: 'bg-none bg-blue-500' } })
+    expect(r.root.class).toContain('bg-blue-500')
+    expect(r.root.class).not.toContain('bg-[linear-gradient')
+  })
+})
+
+describe('resolveAlertPt', () => {
+  it('severity красит фон заливной ипостасью, рамка и геометрия общие', () => {
+    const error = resolveAlertPt('error')
+    expect(error.root.class).toContain('bg-error')
+    expect(error.root.class).toContain('border')
+    expect(error.icon.class).toContain('text-base-deep')
+    const plain = resolveAlertPt('default')
+    expect(plain.root.class).toContain('bg-[linear-gradient')
+  })
+
+  it('тема и pt на message', () => {
+    __setSkobUiTheme({ alert: { message: 'text-base' } })
+    const r = resolveAlertPt('warn', { message: { class: 'font-medium' } })
+    expect(r.message.class).toContain('text-base')
+    expect(r.message.class).toContain('font-medium')
+  })
+})
+
+describe('resolveCardPt', () => {
+  it('пресет корня и секций без состояния', () => {
+    const r = resolveCardPt()
+    expect(r.root.class).toContain('rounded-[14px]')
+    expect(r.header.class).toContain('border-b')
+    expect(r.footer.class).toContain('border-t')
+    expect(r.body.class).toContain('text-sm')
+  })
+
+  it('тема и pt: конфликт решает tailwind-merge', () => {
+    __setSkobUiTheme({ card: { root: 'rounded-none' } })
+    const r = resolveCardPt({ root: { class: 'p-4' } })
+    expect(r.root.class).toContain('rounded-none')
+    expect(r.root.class).not.toContain('rounded-[14px]')
+    expect(r.root.class).toContain('p-4')
+    expect(r.root.class).not.toContain('p-6')
   })
 })

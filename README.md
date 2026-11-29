@@ -6,8 +6,9 @@ UI-компоненты для Nuxt: компоненты `Sk*`, стили на
 
 Документация и живые примеры — [ui.skobanev.ru](https://ui.skobanev.ru).
 
-> v0.3.0-alpha. В паке: Button, Input, EmailInput, PhoneInput, Checkbox,
-> Toggle, Select, ConfirmDialog, Popover, Tooltip, Toaster, Icon.
+> v0.4.0-alpha. В паке: Button, Input, EmailInput, PhoneInput, Checkbox,
+> Toggle, Select, ConfirmDialog, Popover, Tooltip, Toaster, Icon,
+> Table (+TableItem), Tabs (+TabPanel), Pagination, Badge, Alert, Card.
 
 ## Установка
 

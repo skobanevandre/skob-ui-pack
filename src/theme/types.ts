@@ -10,12 +10,18 @@
  */
 
 import type {
+  SkAlertPt,
+  SkBadgePt,
   SkButtonPt,
+  SkCardPt,
   SkCheckboxPt,
   SkConfirmDialogPt,
   SkInputPt,
+  SkPaginationPt,
   SkPopoverPt,
   SkSelectPt,
+  SkTablePt,
+  SkTabsPt,
   SkToasterPt,
   SkTooltipPt,
   SkTogglePt,
@@ -48,4 +54,16 @@ export interface SkThemeConfig {
   tooltip?: SkComponentTheme<SkTooltipPt>
   /** Popover: секции root, panel, content, arrow */
   popover?: SkComponentTheme<SkPopoverPt>
+  /** Table: секции root, table, head, headRow, headCell, body, row, cell, empty, pagination */
+  table?: SkComponentTheme<SkTablePt>
+  /** Tabs: секции root, bar, tabList, tab, tabActive, indicator, panels, panel */
+  tabs?: SkComponentTheme<SkTabsPt>
+  /** Pagination: секции root, prev, next, page, current, dots, info */
+  pagination?: SkComponentTheme<SkPaginationPt>
+  /** Badge: секция root (цвет — severitySchemes, не pt) */
+  badge?: SkComponentTheme<SkBadgePt>
+  /** Alert: секции root, icon, message, close */
+  alert?: SkComponentTheme<SkAlertPt>
+  /** Card: секции root, header, headerTitle, headerAction, body, footer */
+  card?: SkComponentTheme<SkCardPt>
 }

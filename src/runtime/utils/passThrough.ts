@@ -647,6 +647,475 @@ export interface SkTooltipPt {
   message?: SkPtSection
 }
 
+/* ─────────────── SkTable ─────────────── */
+
+/** Направление сортировки столбца; пустая строка — столбец не сортируется */
+export type SkTableSortDirection = 'asc' | 'desc' | ''
+
+export interface SkTableColumn<T = Record<string, unknown>> {
+  /** Ключ поля в строке данных */
+  key: string
+  /** Заголовок столбца */
+  label: string
+  /** Можно ли сортировать по этому столбцу */
+  sortable?: boolean
+  /** Кастомный рендер ячейки (возвращает строку или vnode-совместимое значение) */
+  render?: (row: T) => unknown
+}
+
+export interface SkTablePt {
+  /** Внешняя обёртка с overflow-x-auto и опциональной липкой шапкой */
+  root?: SkPtSection
+  /** Нативный &lt;table&gt; */
+  table?: SkPtSection
+  /** Шапка &lt;thead&gt; */
+  head?: SkPtSection
+  /** Строка заголовка &lt;tr&gt; */
+  headRow?: SkPtSection
+  /** Ячейка заголовка &lt;th&gt; */
+  headCell?: SkPtSection
+  /** Тело &lt;tbody&gt; */
+  body?: SkPtSection
+  /** Строка данных &lt;tr&gt; (компонент SkTableItem) */
+  row?: SkPtSection
+  /** Ячейка данных &lt;td&gt; */
+  cell?: SkPtSection
+  /** Пустое состояние (нет строк) */
+  empty?: SkPtSection
+  /** Контейнер пагинации под таблицей */
+  pagination?: SkPtSection
+}
+
+/**
+ * Пресет таблицы: нативный &lt;table&gt; в обёртке overflow-x-auto, липкая
+ * шапка опционально (stickyHeader). Сортировка — только стрелка-индикатор в
+ * заголовке (состояние держит сам SkTable: активный столбец + направление).
+ * Строка — отдельный компонент SkTableItem (паттерн 05: table.vue + item.vue).
+ */
+export const tablePreset = {
+  root: {
+    base: 'overflow-x-auto',
+    sticky: 'overflow-y-auto',
+  },
+  table: 'w-full text-left border-collapse',
+  head: 'bg-[rgba(15,17,21,0.8)]',
+  headRow: 'border-b border-panel-border',
+  headCell: {
+    base: 'py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-warm select-none',
+    sortable: 'cursor-pointer hover:text-ivory',
+    sortedAsc: 'text-ivory',
+    sortedDesc: 'text-ivory',
+  },
+  body: 'divide-y divide-panel-border/50',
+  row: 'hover:bg-[rgba(156,163,175,0.04)] transition-colors duration-150',
+  cell: 'py-3 px-4 text-sm text-ivory align-top',
+  empty: 'py-8 text-center text-sm text-slate-warm',
+  stickyCell: 'sticky top-0 z-20 bg-[rgba(15,17,21,0.95)]',
+}
+
+/**
+ * Таблица: композиция пресета (обёртка + нативная таблица + липкая шапка +
+ * состояние сортировки столбца) + тема уровня 2 + pt-секции.
+ * Возвращает классы для корня, таблицы, шапки, строки заголовка, ячейки
+ * заголовка (с учётом sortable/сортированного состояния), тела, строки,
+ * ячейки, пустого состояния и пагинации.
+ */
+export function resolveTablePt(
+  state: { sortable?: boolean; sorted?: SkTableSortDirection; stickyHeader?: boolean },
+  pt?: SkTablePt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  table: { class: string; style?: Record<string, string> }
+  head: { class: string; style?: Record<string, string> }
+  headRow: { class: string; style?: Record<string, string> }
+  headCell: { class: string; style?: Record<string, string> }
+  body: { class: string; style?: Record<string, string> }
+  row: { class: string; style?: Record<string, string> }
+  cell: { class: string; style?: Record<string, string> }
+  empty: { class: string; style?: Record<string, string> }
+  pagination: { class: string; style?: Record<string, string> }
+} {
+  const preset = tablePreset
+  const theme = skTheme().table
+  const sorted = state.sorted ?? ''
+  const isSorted = sorted !== ''
+  return {
+    root: {
+      class: twMerge(
+        [preset.root.base, state.stickyHeader ? preset.root.sticky : ''].filter(Boolean).join(' '),
+        theme?.root,
+        pt?.root?.class,
+      ),
+      style: pt?.root?.style,
+    },
+    table: {
+      class: twMerge(preset.table, theme?.table, pt?.table?.class),
+      style: pt?.table?.style,
+    },
+    head: {
+      class: twMerge(preset.head, theme?.head, pt?.head?.class),
+      style: pt?.head?.style,
+    },
+    headRow: {
+      class: twMerge(preset.headRow, theme?.headRow, pt?.headRow?.class),
+      style: pt?.headRow?.style,
+    },
+    headCell: {
+      class: twMerge(
+        [
+          preset.headCell.base,
+          state.sortable ? preset.headCell.sortable : '',
+          isSorted ? (sorted === 'asc' ? preset.headCell.sortedAsc : preset.headCell.sortedDesc) : '',
+        ].filter(Boolean).join(' '),
+        theme?.headCell,
+        pt?.headCell?.class,
+      ),
+      style: pt?.headCell?.style,
+    },
+    body: {
+      class: twMerge(preset.body, theme?.body, pt?.body?.class),
+      style: pt?.body?.style,
+    },
+    row: {
+      class: twMerge(preset.row, theme?.row, pt?.row?.class),
+      style: pt?.row?.style,
+    },
+    cell: {
+      class: twMerge(preset.cell, theme?.cell, pt?.cell?.class),
+      style: pt?.cell?.style,
+    },
+    empty: {
+      class: twMerge(preset.empty, theme?.empty, pt?.empty?.class),
+      style: pt?.empty?.style,
+    },
+    pagination: {
+      class: twMerge(theme?.pagination, pt?.pagination?.class),
+      style: pt?.pagination?.style,
+    },
+  }
+}
+
+/* ─────────────── SkCard ─────────────── */
+
+export interface SkCardPt {
+  /** Карточка-контейнер (корневой &lt;div&gt;) */
+  root?: SkPtSection
+  /** Заголовок карточки (если передан title) */
+  header?: SkPtSection
+  /** Тело карточки (слот по умолчанию) */
+  body?: SkPtSection
+  /** Нижний колонтитул (слот footer) */
+  footer?: SkPtSection
+}
+
+/**
+ * Пресет карточки: стеклянная панель-контейнер (НЕ диалог, НЕ телепорт —
+ * потоковый блок, как секция док-страницы). Заголовок и колонтитул —
+ * опциональные слоты (header/footer), тело — слот по умолчанию. Активного
+ * состояния нет: классы собираются одинаково при каждом вызове.
+ */
+export const cardPreset = {
+  root: 'rounded-[14px] border border-panel-border bg-[rgba(15,17,21,0.85)] p-6 shadow-[0_8px_30px_rgba(0,0,0,0.35)]',
+  header: 'flex items-center justify-between gap-3 mb-4 pb-4 border-b border-panel-border/60',
+  headerTitle: 'text-base font-semibold text-ivory',
+  headerAction: 'shrink-0',
+  body: 'min-w-0 text-sm text-ivory',
+  footer: 'mt-6 flex items-center justify-end gap-3 pt-4 border-t border-panel-border/60',
+}
+
+/**
+ * Карточка: композиция пресета (корень + опциональные header/body/footer) +
+ * тема уровня 2 + pt-секции. Состояния нет — секции собираются одинаково
+ * при каждом вызове (заголовок/тело/колонтитул — по наличию слотов в
+ * шаблоне, не через resolve).
+ */
+export function resolveCardPt(pt?: SkCardPt): {
+  root: { class: string; style?: Record<string, string> }
+  header: { class: string; style?: Record<string, string> }
+  headerTitle: { class: string; style?: Record<string, string> }
+  headerAction: { class: string; style?: Record<string, string> }
+  body: { class: string; style?: Record<string, string> }
+  footer: { class: string; style?: Record<string, string> }
+} {
+  const preset = cardPreset
+  const theme = skTheme().card
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    header: { class: twMerge(preset.header, theme?.header, pt?.header?.class), style: pt?.header?.style },
+    headerTitle: { class: twMerge(preset.headerTitle, theme?.headerTitle, pt?.headerTitle?.class), style: pt?.headerTitle?.style },
+    headerAction: { class: twMerge(preset.headerAction, theme?.headerAction, pt?.headerAction?.class), style: pt?.headerAction?.style },
+    body: { class: twMerge(preset.body, theme?.body, pt?.body?.class), style: pt?.body?.style },
+    footer: { class: twMerge(preset.footer, theme?.footer, pt?.footer?.class), style: pt?.footer?.style },
+  }
+}
+
+/* ─────────────── SkAlert ─────────────── */
+
+export interface SkAlertPt {
+  /** Карточка предупреждения (корневой &lt;div&gt;) */
+  root?: SkPtSection
+  /** Иконка слева (SkIcon) */
+  icon?: SkPtSection
+  /** Текст сообщения */
+  message?: SkPtSection
+  /** Крестик закрытия */
+  close?: SkPtSection
+}
+
+/**
+ * Пресет алерта: inline-панель (не диалог, не телепорт) с цветовой схемой
+ * severity. Фон — заливная ипостась severitySchemes (градиент silver для
+ * default), рамка panel-border, иконка слева по умолчанию (смысловая иконка
+ * severity из реестра SkIcon), текст — text-ivory-muted. Крестик закрытия —
+ * опциональный (проп closable): маленький button в правом углу, emit
+ * 'dismiss', не закрывает сам — решение о снятии за вызывающим кодом (как
+ * confirm у SkConfirmDialog).
+ */
+export const alertPreset = {
+  root: [
+    'flex items-start gap-3 rounded-[10px] border p-4',
+    'bg-[linear-gradient(135deg,var(--color-silver),var(--color-slate-light))]',
+    'text-base-deep',
+  ].join(' '),
+  icon: 'shrink-0 text-base-deep mt-0.5',
+  message: 'min-w-0 flex-1 text-sm leading-snug text-base-deep',
+  close: 'shrink-0 flex h-6 w-6 cursor-pointer items-center justify-center text-base-deep transition-colors duration-150 hover:text-ivory',
+  severities: severitySchemes,
+}
+
+/**
+ * Алерт: композиция пресета (база severity из severitySchemes + рамка +
+ * иконка + текст + крестик) + тема уровня 2 + pt-секции. Состояния нет —
+ * severity и closable передаются в пресет-функцию, классы собираются
+ * одинаково при каждом вызове.
+ */
+export function resolveAlertPt(
+  severity: SkSeverity,
+  pt?: SkAlertPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  icon: { class: string; style?: Record<string, string> }
+  message: { class: string; style?: Record<string, string> }
+  close: { class: string; style?: Record<string, string> }
+} {
+  const preset = alertPreset
+  const theme = skTheme().alert
+  const scheme = severitySchemes[severity]
+  const bg = scheme.filled.bg ?? ''
+  return {
+    root: {
+      class: twMerge(
+        ['flex items-start gap-3 rounded-[10px] border p-4', bg, 'text-base-deep'].filter(Boolean).join(' '),
+        theme?.root,
+        pt?.root?.class,
+      ),
+      style: pt?.root?.style,
+    },
+    icon: { class: twMerge(preset.icon, theme?.icon, pt?.icon?.class), style: pt?.icon?.style },
+    message: { class: twMerge(preset.message, theme?.message, pt?.message?.class), style: pt?.message?.style },
+    close: { class: twMerge(preset.close, theme?.close, pt?.close?.class), style: pt?.close?.style },
+  }
+}
+
+/* ─────────────── SkBadge ─────────────── */
+
+export interface SkBadgePt {
+  /** Сам бейдж &lt;span&gt; */
+  root?: SkPtSection
+}
+
+/**
+ * Пресет бейджа: маленький inline-span с цветовыми схемами severity.
+ * Геометрия одна (px-2 py-0.5, rounded-full, text-[11px], font-semibold,
+ * uppercase, tracking-wide), цвет — из severitySchemes (та же шкала, что у
+ * кнопки: заливная ипостась — фон-градиент + text-base-deep, text — только
+ * цвет текста без заливки). У бейджа variant нет — только severity.
+ */
+export const badgePreset = {
+  base: [
+    'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full',
+    'text-[11px] font-semibold uppercase tracking-[0.1em]',
+    'select-none whitespace-nowrap',
+  ].join(' '),
+  severities: severitySchemes,
+}
+
+/**
+ * Бейдж: композиция пресета (база + цветовая схема severity) + тема уровня 2
+ * + pt-секция root. Активного состояния нет — классы собираются одинаково
+ * при каждом вызове (состояние severity передаётся в resolve, не в DOM).
+ */
+export function resolveBadgePt(severity: SkSeverity, pt?: SkBadgePt): {
+  root: { class: string; style?: Record<string, string> }
+} {
+  const preset = badgePreset
+  const theme = skTheme().badge
+  const scheme = severitySchemes[severity]
+  const colors = [scheme.filled.bg, scheme.filled.text, scheme.filled.hoverShadow].filter(Boolean)
+  return {
+    root: {
+      class: twMerge([preset.base, ...colors].filter(Boolean).join(' '), theme?.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+  }
+}
+
+/* ─────────────── SkPagination ─────────────── */
+
+export interface SkPaginationPt {
+  /** Корневой контейнер (flex-ряд со счётчиком и кнопками) */
+  root?: SkPtSection
+  /** Кнопка «назад» */
+  prev?: SkPtSection
+  /** Кнопка «вперёд» */
+  next?: SkPtSection
+  /** Кнопка страницы (не текущая) */
+  page?: SkPtSection
+  /** Текущая страница (доп. классы поверх page) */
+  current?: SkPtSection
+  /** Многоточие-разделитель */
+  dots?: SkPtSection
+  /** Счётчик «3 / 7 · 42 строк» */
+  info?: SkPtSection
+}
+
+/**
+ * Пресет пагинации: корневой flex-ряд, нативные кнопки-страницы с видимым
+ * фокусом, disabled-состояния у стрелок на краях, многоточие между крайними
+ * страницами и текущей. Логику (offset/limit, какие страницы показывать)
+ * держит SkPagination — пресет только красит.
+ */
+export const paginationPreset = {
+  root: 'flex items-center justify-between gap-3',
+  info: 'text-xs text-slate-warm',
+  prev: 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-[color,background-color,border-color] duration-150 border-panel-border bg-[rgba(22,26,32,0.55)] text-ivory-muted cursor-pointer hover:bg-[rgba(156,163,175,0.08)] hover:text-ivory',
+  next: 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-[color,background-color,border-color] duration-150 border-panel-border bg-[rgba(22,26,32,0.55)] text-ivory-muted cursor-pointer hover:bg-[rgba(156,163,175,0.08)] hover:text-ivory',
+  page: [
+    'inline-flex items-center justify-center h-9 w-9 rounded-lg border text-sm font-medium transition-[color,background-color,border-color] duration-150',
+    'border-panel-border bg-[rgba(22,26,32,0.55)] text-ivory-muted cursor-pointer',
+    'hover:bg-[rgba(156,163,175,0.08)] hover:text-ivory hover:border-[rgba(156,163,175,0.2)]',
+  ].join(' '),
+  current: 'border-silver bg-silver text-base-deep hover:bg-silver hover:text-base-deep',
+  dots: 'inline-flex items-center justify-center h-9 w-9 text-sm text-slate-warm select-none',
+  disabledPrev: 'opacity-45 cursor-not-allowed pointer-events-none',
+  disabledNext: 'opacity-45 cursor-not-allowed pointer-events-none',
+}
+
+/**
+ * Пагинация: композиция пресета (корень + кнопки + текущая + многоточие +
+ * счётчик) + тема уровня 2 + pt-секции. Состояния disabled применяются в
+ * шаблоне по краям (первая/последняя страница), current — по совпадению
+ * страницы: кнопки страниц собираются в SkPagination циклом по массиву
+ * видимых страниц (числа + '…' как многоточие).
+ */
+export function resolvePaginationPt(
+  state: { current?: boolean; disabled?: boolean },
+  pt?: SkPaginationPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  prev: { class: string; style?: Record<string, string> }
+  next: { class: string; style?: Record<string, string> }
+  page: { class: string; style?: Record<string, string> }
+  current: { class: string; style?: Record<string, string> }
+  dots: { class: string; style?: Record<string, string> }
+  info: { class: string; style?: Record<string, string> }
+} {
+  const preset = paginationPreset
+  const theme = skTheme().pagination
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    prev: { class: twMerge(preset.prev, theme?.prev, pt?.prev?.class), style: pt?.prev?.style },
+    next: { class: twMerge(preset.next, theme?.next, pt?.next?.class), style: pt?.next?.style },
+    page: { class: twMerge(preset.page, theme?.page, pt?.page?.class), style: pt?.page?.style },
+    current: { class: twMerge(preset.page, preset.current, theme?.current, pt?.current?.class), style: pt?.current?.style },
+    dots: { class: twMerge(preset.dots, theme?.dots, pt?.dots?.class), style: pt?.dots?.style },
+    info: { class: twMerge(preset.info, theme?.info, pt?.info?.class), style: pt?.info?.style },
+  }
+}
+
+/** Описание одной вкладки */
+export interface SkTabItem {
+  /** Текст на кнопке вкладки */
+  label: string
+  /** Уникальное значение вкладки */
+  value: string
+  /** Вкладка недоступна (клик и фокус отключены) */
+  disabled?: boolean
+}
+
+export interface SkTabsPt {
+  /** Корневой контейнер (вертикальный стек: бар + панели) */
+  root?: SkPtSection
+  /** Обёртка таб-бара (sticky-опционально, relative для стрелок) */
+  bar?: SkPtSection
+  /** Контейнер прокрутки вкладок (overflow-x-auto) */
+  tabList?: SkPtSection
+  /** Кнопка-вкладка &lt;button&gt; */
+  tab?: SkPtSection
+  /** Активная вкладка (дополнительные классы поверх tab) */
+  tabActive?: SkPtSection
+  /** Индикатор активной вкладки (нижняя линия) */
+  indicator?: SkPtSection
+  /** Контейнер панелей содержимого */
+  panels?: SkPtSection
+  /** Одна панель содержимого */
+  panel?: SkPtSection
+}
+
+/**
+ * Пресет табов: горизонтальный бар с кнопками-вкладками, нижняя граница бара,
+ * активная вкладка выделена (нижняя линия-индикатор не нужен — цвет текста +
+ * жирность, как в существующих пресетах). Автоскролл к активному табу и стрелки
+ * переполнения — поведение SkTabs, не пресет. Панели — стек под баром.
+ */
+export const tabsPreset = {
+  root: 'flex flex-col',
+  bar: 'relative border-b border-panel-border',
+  tabList: 'flex items-center gap-1 overflow-x-auto overflow-y-hidden scrollbar-none',
+  tab: [
+    'flex-shrink-0 px-4 py-2.5 text-sm font-medium transition-colors duration-150',
+    'border-b-2 -mb-px whitespace-nowrap select-none cursor-pointer',
+    'text-slate-warm border-transparent hover:text-ivory',
+  ].join(' '),
+  tabActive: 'text-ivory border-silver',
+  indicator: 'absolute bottom-0 left-0 h-px w-full bg-silver',
+  panels: 'mt-4 min-h-0',
+  panel: 'outline-none',
+  disabled: 'opacity-45 cursor-not-allowed pointer-events-none',
+}
+
+/**
+ * Табы: композиция пресета (корень + бар + список + вкладка + активная +
+ * индикатор + панели + панель) + тема уровня 2 + pt-секции.
+ * Динамических состояний у самих секций нет — активность вкладки держит
+ * SkTabs (modelValue), tabActive применяется в шаблоне по условию.
+ */
+export function resolveTabsPt(pt?: SkTabsPt): {
+  root: { class: string; style?: Record<string, string> }
+  bar: { class: string; style?: Record<string, string> }
+  tabList: { class: string; style?: Record<string, string> }
+  tab: { class: string; style?: Record<string, string> }
+  tabActive: { class: string; style?: Record<string, string> }
+  indicator: { class: string; style?: Record<string, string> }
+  panels: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = tabsPreset
+  const theme = skTheme().tabs
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    bar: { class: twMerge(preset.bar, theme?.bar, pt?.bar?.class), style: pt?.bar?.style },
+    tabList: { class: twMerge(preset.tabList, theme?.tabList, pt?.tabList?.class), style: pt?.tabList?.style },
+    tab: { class: twMerge(preset.tab, theme?.tab, pt?.tab?.class), style: pt?.tab?.style },
+    tabActive: { class: twMerge(preset.tabActive, theme?.tabActive, pt?.tabActive?.class), style: pt?.tabActive?.style },
+    indicator: { class: twMerge(preset.indicator, theme?.indicator, pt?.indicator?.class), style: pt?.indicator?.style },
+    panels: { class: twMerge(preset.panels, theme?.panels, pt?.panels?.class), style: pt?.panels?.style },
+    panel: { class: twMerge(preset.panel, theme?.panel, pt?.panel?.class), style: pt?.panel?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
 /* ─────────────── SkPopover ─────────────── */
 
 /** Позиция панели поповера относительно триггера (та же шкала, что у тултипа) */
@@ -1010,7 +1479,7 @@ export const tooltipPreset = {
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, tooltip: tooltipPreset, popover: popoverPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset }
 
 /**
  * Тултип: композиция пресета (позиция → сторона стрелки и анимация)

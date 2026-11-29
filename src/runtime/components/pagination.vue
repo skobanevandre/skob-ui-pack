@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { SkPaginationPt } from '../utils/passThrough'
+import { paginationPreset, resolvePaginationPt } from '../utils/passThrough'
+// Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
+import SkIcon from './icon.vue'
+
+/**
+ * SkPagination — нативные кнопки страниц с живой логикой.
+ * Корень оркестрирует состояние (текущая страница через v-model:modelValue,
+ * total/pageSize, массив видимых страниц с многоточиями) и рендерит кнопки.
+ * Сетевых запросов нет — offset/limit держит вызывающий код; здесь только
+ * номера страниц и disabled-состояния на краях (паттерн 06: состояние в
+ * useState-композабле вызывающего, у компонента своё локальное — только
+ * для рендера, без утечки между запросами).
+ *
+ * Кнопка «назад» disabled на первой странице, «вперёд» — на последней.
+ * Видимые страницы: первая, последняя, текущая и соседние (окно 1 вокруг
+ * текущей); между несмежными — многоточие '…'. Клик по странице эмитит
+ * update:modelValue. У текущей страницы — стили current поверх пресета.
+ */
+defineOptions({ inheritAttrs: false })
+
+interface Props {
+  /** Текущая страница (1-based), v-model:modelValue */
+  modelValue?: number
+  /** Всего строк (для счётчика и числа страниц) */
+  total: number
+  /** Размер страницы; 0 — спрятать пагинацию (нет страниц) */
+  pageSize?: number
+  /** PassThrough-секции поверх пресета */
+  pt?: SkPaginationPt
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: 1,
+  pageSize: 10,
+  pt: undefined,
+})
+
+const emit = defineEmits<{
+  /** Смена текущей страницы */
+  (e: 'update:modelValue', value: number): void
+}>()
+
+const resolved = computed(() => resolvePaginationPt({}, props.pt))
+
+const currentPage = computed(() => Math.max(1, props.modelValue))
+const totalPages = computed(() => Math.max(1, Math.ceil(props.total / (props.pageSize ?? 10))))
+const clampedPage = computed(() => Math.min(currentPage.value, totalPages.value))
+const visiblePages = computed(() => {
+  const total = totalPages.value
+  const current = clampedPage.value
+  const window = 1
+  const pages = new Set<number | string>()
+  pages.add(1)
+  if (total > 1) pages.add(total)
+  for (let i = Math.max(2, current - window); i <= Math.min(total - 1, current + window); i++) {
+    pages.add(i)
+  }
+  const sorted = [...pages].filter((p) => typeof p === 'number') as number[]
+  const out: (number | string)[] = []
+  for (let i = 0; i < sorted.length; i++) {
+    const prev = sorted[i - 1]
+    if (i > 0 && (sorted[i] as number) - (prev as number) > 1) out.push('…')
+    out.push(sorted[i] as number)
+  }
+  return out
+})
+
+const setPage = (page: number | string) => {
+  if (typeof page !== 'number') return
+  if (page < 1 || page > totalPages.value || page === clampedPage.value) return
+  emit('update:modelValue', page)
+}
+
+const prevPage = () => { if (clampedPage.value > 1) emit('update:modelValue', clampedPage.value - 1) }
+const nextPage = () => { if (clampedPage.value < totalPages.value) emit('update:modelValue', clampedPage.value + 1) }
+
+const isFirst = computed(() => clampedPage.value <= 1)
+const isLast = computed(() => clampedPage.value >= totalPages.value)
+const infoText = computed(() => `${clampedPage.value} / ${totalPages.value} · ${props.total} строк`)
+</script>
+
+<template>
+  <div v-if="totalPages > 1" :class="resolved.root.class" :style="resolved.root.style">
+    <span :class="resolved.info.class" :style="resolved.info.style">{{ infoText }}</span>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        :disabled="isFirst"
+        :class="[resolved.prev.class, isFirst ? paginationPreset.disabledPrev : '']"
+        :style="resolved.prev.style"
+        @click="prevPage"
+      >
+        <SkIcon name="arrowLeft" class="text-[11px]" /> Назад
+      </button>
+
+      <button
+        v-for="page in visiblePages"
+        :key="String(page)"
+        type="button"
+        :disabled="typeof page !== 'number'"
+        :class="[resolved.page.class, typeof page === 'number' && page === clampedPage.value ? resolved.current.class : '', typeof page !== 'number' ? resolved.dots.class : '']"
+        :style="typeof page === 'number' ? resolved.page.style : resolved.dots.style"
+        @click="setPage(page)"
+      >
+        {{ page }}
+      </button>
+
+      <button
+        type="button"
+        :disabled="isLast"
+        :class="[resolved.next.class, isLast ? paginationPreset.disabledNext : '']"
+        :style="resolved.next.style"
+        @click="nextPage"
+      >
+        Вперёд <SkIcon name="arrowRight" class="text-[11px]" />
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+button:focus-visible {
+  outline: 2px solid var(--color-silver);
+  outline-offset: 2px;
+}
+</style>
