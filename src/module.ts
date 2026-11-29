@@ -11,8 +11,8 @@
  * 4. TW4 (@tailwindcss/vite): вколачивает `@import "skob-ui/theme.css"` + `@source`
  *    в css потребителя сразу после `@import "tailwindcss"` — из него же приходят
  *    CSS-переменные темы;
- * 5. передаёт глобальную тему (опция `theme`) в runtimeConfig — useSkTheme();
- *    компоненты учитывают её сами.
+ * 5. передаёт глобальную тему (опция `theme` или файл `themeFile`) в
+ *    runtimeConfig — useSkTheme(); компоненты учитывают её сами.
  */
 import { readdirSync, existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -26,7 +26,8 @@ import {
 } from '@nuxt/kit'
 import type { Nuxt } from '@nuxt/schema'
 import { skTw3Extend } from './theme/tw3Extend'
-import type { SkThemeConfig } from './theme/types'
+import { loadThemeFile, mergeTheme } from './theme/loader'
+import { skThemeComponents, type SkThemeConfig } from './theme/types'
 
 export interface ModuleOptions {
   /** Префикс имён компонентов: `SkButton` при `Sk`. */
@@ -35,6 +36,8 @@ export interface ModuleOptions {
   tokens?: boolean
   /** Глобальная тема (уровень 2): классы секций поверх пресетов, по компонентам. */
   theme?: SkThemeConfig
+  /** Файл глобальной темы (`export default { ... } satisfies SkThemeConfig`), путь от корня проекта. Инлайн `theme` поверх файла. */
+  themeFile?: string
 }
 
 declare module '@nuxt/schema' {
@@ -52,6 +55,11 @@ interface Tw3HookConfig {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Ключ компонента из SkThemeConfig? (проверка глобальной темы на опечатки) */
+function isKnownComponent(key: string): key is (typeof skThemeComponents)[number] {
+  return (skThemeComponents as readonly string[]).includes(key)
 }
 
 /**
@@ -192,12 +200,34 @@ export default defineNuxtModule<ModuleOptions>({
     tokens: true,
     theme: {}
   },
-  setup(options, nuxt) {
+  async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url)
     const prefix = options.prefix || 'Sk'
     const runtimeDir = resolver.resolve('./runtime')
     const componentsDir = resolver.resolve('./runtime/components')
-    const themeClasses = themeClassList(options.theme ?? {})
+
+    // Глобальная тема (уровень 2): файл темы + инлайн поверх него.
+    // Грузится в setup, а не в рантайме: классы темы должны попасть
+    // в safelist TW3 и @source inline TW4 до сборки CSS.
+    let theme: SkThemeConfig = options.theme ?? {}
+    if (options.themeFile) {
+      const filePath = resolve(nuxt.options.rootDir, options.themeFile)
+      theme = mergeTheme(theme, await loadThemeFile(filePath, nuxt.options.rootDir))
+      // правка файла перезапускает dev-сервер, как правка nuxt.config
+      nuxt.options.watch.push(filePath)
+    }
+    // опечатка в ключе компонента должна кричать, а не молча ничего не делать
+    const unknownComponents = Object.keys(theme).filter((key) => !isKnownComponent(key))
+    if (unknownComponents.length) {
+      logger.warn(
+        `skob-ui: глобальная тема содержит неизвестные компоненты: ${unknownComponents.join(', ')} — пропущены. ` +
+        `Известные: ${skThemeComponents.join(', ')}`
+      )
+    }
+    const knownTheme = Object.fromEntries(
+      Object.entries(theme).filter(([key]) => isKnownComponent(key))
+    ) as SkThemeConfig
+    const themeClasses = themeClassList(knownTheme)
 
     // 1. Компоненты: регистрация с префиксом (SkButton, SkSelect…)
     const components = walkComponents(componentsDir)
@@ -223,7 +253,7 @@ export default defineNuxtModule<ModuleOptions>({
     const publicConfig = nuxt.options.runtimeConfig.public as Record<string, unknown>
     publicConfig.skobUi = {
       ...(publicConfig.skobUi as Record<string, unknown> | undefined),
-      theme: { ...(options.theme ?? {}) }
+      theme: { ...knownTheme }
     }
 
     // 5. TW3: content-пути пака + theme.extend (только сериализуемые строки)
@@ -267,7 +297,8 @@ export default defineNuxtModule<ModuleOptions>({
 
     logger.info(
       `skob-ui: префикс «${prefix}», компонентов: ${components.length}, ` +
-      `токены: ${options.tokens !== false ? 'да' : 'нет'}`
+      `токены: ${options.tokens !== false ? 'да' : 'нет'}, ` +
+      `тема: ${options.themeFile ? `файл ${options.themeFile}` : 'nuxt.config'}`
     )
   }
 })

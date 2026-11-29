@@ -67,3 +67,26 @@ export interface SkThemeConfig {
   /** Card: секции root, header, headerTitle, headerAction, body, footer */
   card?: SkComponentTheme<SkCardPt>
 }
+
+/**
+ * Компоненты, темизируемые через SkThemeConfig. Модуль проверяет ключи
+ * глобальной темы (инлайн и themeFile) по этому списку: опечатка в файле
+ * темы должна кричать предупреждением, а не молча ничего не делать.
+ */
+export const skThemeComponents = [
+  'button',
+  'input',
+  'checkbox',
+  'toggle',
+  'select',
+  'toaster',
+  'confirmDialog',
+  'tooltip',
+  'popover',
+  'table',
+  'tabs',
+  'pagination',
+  'badge',
+  'alert',
+  'card',
+] as const satisfies readonly (keyof SkThemeConfig)[]

@@ -24,7 +24,15 @@
   "types": "./src/module.ts",
   "exports": {
     ".": "./src/module.ts",
+    "./theme": "./src/theme/types.ts",
     "./theme.css": "./src/theme/tw4.css",
+    "./theme.light.css": "./src/theme/light.css",
+    "./theme.midnight.css": "./src/theme/midnight.css",
+    "./theme.carbon.css": "./src/theme/carbon.css",
+    "./theme.ember.css": "./src/theme/ember.css",
+    "./theme.paper.css": "./src/theme/paper.css",
+    "./theme.mist.css": "./src/theme/mist.css",
+    "./theme.crisp.css": "./src/theme/crisp.css",
     "./tokens.css": "./src/theme/tokens.css",
     "./tw3-plugin": "./src/theme/tw3Plugin.js",
     "./utils": "./src/utils.ts"
@@ -36,6 +44,7 @@
   ],
   "dependencies": {
     "@nuxt/kit": "^4.6.4",
+    "jiti": "^2.7.0",
     "tailwind-merge": "^3.7.0"
   },
   "peerDependencies": {
