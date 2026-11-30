@@ -5,14 +5,23 @@ import {
   resolveButtonPt,
   resolveCardPt,
   resolveCheckboxPt,
+  resolveColorPickerPt,
   resolveConfirmDialogPt,
+  resolveDatePickerDay,
+  resolveDatePickerPt,
+  resolveDialogPt,
   resolveInputPt,
+  resolveLabelPt,
   resolvePaginationPt,
   resolvePopoverPt,
   resolveTablePt,
   resolveTabsPt,
+  resolveTimePickerPt,
+  resolveTimePickerRow,
   resolveToastIcon,
   resolveToasterPt,
+  resolveWorkCalendarDay,
+  resolveWorkCalendarPt,
 } from '../src/runtime/utils/passThrough'
 import { useSkToast } from '../src/runtime/composables/useSkToast'
 import { __resetStates, __setNoNuxtContext, __setSkobUiTheme } from './stubs/imports'
@@ -347,5 +356,153 @@ describe('resolveCardPt', () => {
     expect(r.root.class).not.toContain('rounded-panel')
     expect(r.root.class).toContain('p-4')
     expect(r.root.class).not.toContain('p-6')
+  })
+})
+
+describe('resolveLabelPt', () => {
+  it('пресет метки без темы и pt', () => {
+    const r = resolveLabelPt()
+    expect(r.root.class).toContain('text-xs')
+    expect(r.root.class).toContain('mb-1.5')
+  })
+
+  it('тема и pt: конфликт решает tailwind-merge', () => {
+    __setSkobUiTheme({ label: { root: 'text-sm' } })
+    const r = resolveLabelPt({ root: { class: 'mb-0' } })
+    expect(r.root.class).toContain('text-sm')
+    expect(r.root.class).not.toContain('text-xs')
+    expect(r.root.class).toContain('mb-0')
+    expect(r.root.class).not.toContain('mb-1.5')
+  })
+})
+
+describe('resolveColorPickerPt', () => {
+  it('свотч в геометрии поля ввода, значение — mono-текстом', () => {
+    const r = resolveColorPickerPt()
+    expect(r.swatch.class).toContain('rounded-control')
+    expect(r.swatch.class).toContain('border-panel-border')
+    expect(r.value.class).toContain('font-mono')
+  })
+
+  it('тема и pt перекрашивают секции', () => {
+    __setSkobUiTheme({ colorPicker: { swatch: 'h-12' } })
+    const r = resolveColorPickerPt({ swatch: { class: 'w-20' } })
+    expect(r.swatch.class).toContain('h-12')
+    expect(r.swatch.class).not.toContain('h-9')
+    expect(r.swatch.class).toContain('w-20')
+    expect(r.swatch.class).not.toContain('w-16')
+  })
+})
+
+describe('resolveDialogPt', () => {
+  it('слои поверх страницы: затемнение 7990, обёртка 8000 — под тостером (9990)', () => {
+    const r = resolveDialogPt()
+    expect(r.backdrop.class).toContain('z-[7990]')
+    expect(r.wrapper.class).toContain('z-[8000]')
+    expect(r.panel.class).toContain('max-w-2xl')
+  })
+
+  it('maxWidth заменяет пресетную ширину, тема и pt перебивают maxWidth', () => {
+    const narrow = resolveDialogPt(undefined, 'max-w-md')
+    expect(narrow.panel.class).toContain('max-w-md')
+    expect(narrow.panel.class).not.toContain('max-w-2xl')
+
+    __setSkobUiTheme({ dialog: { panel: 'max-w-lg' } })
+    const themed = resolveDialogPt({ panel: { class: 'max-w-xl' } }, 'max-w-md')
+    expect(themed.panel.class).toContain('max-w-xl')
+    expect(themed.panel.class).not.toContain('max-w-lg')
+    expect(themed.panel.class).not.toContain('max-w-md')
+  })
+
+  it('контент скроллится по вертикали и подрезан по горизонтали, панель — transform без фейда', () => {
+    const r = resolveDialogPt()
+    expect(r.content.class).toContain('overflow-y-auto')
+    expect(r.content.class).toContain('overflow-x-clip')
+    expect(r.transition.panel.enterFrom).toContain('scale-95')
+    expect(r.transition.panel.enterFrom).not.toContain('opacity-0')
+    expect(r.transition.backdrop.enterFrom).toContain('opacity-0')
+  })
+})
+
+describe('resolveDatePickerPt', () => {
+  it('панель — слой z-[110] как у select; disabled красит рамку поля', () => {
+    const r = resolveDatePickerPt({})
+    expect(r.panel.class).toContain('z-[110]')
+    expect(r.field.class).toContain('focus-within:border-silver')
+
+    const off = resolveDatePickerPt({ disabled: true })
+    expect(off.field.class).toContain('cursor-not-allowed')
+    expect(off.field.class).toContain('opacity-45')
+    expect(off.field.class).not.toContain('focus-within:border-silver')
+  })
+
+  it('день: selected сильнее today, оба сильнее muted; тема и pt на дне', () => {
+    expect(resolveDatePickerDay({ selected: true, today: true }).class).toContain('bg-silver')
+    const today = resolveDatePickerDay({ today: true })
+    expect(today.class).toContain('bg-wash-strong')
+    expect(today.class).not.toContain('bg-silver')
+    const muted = resolveDatePickerDay({ muted: true })
+    expect(muted.class).toContain('text-ivory-faint')
+
+    __setSkobUiTheme({ datePicker: { day: 'rounded-none' } })
+    const themed = resolveDatePickerDay({}, { day: { class: 'h-8' } })
+    expect(themed.class).toContain('rounded-none')
+    expect(themed.class).toContain('h-8')
+    expect(themed.class).not.toContain('h-7')
+  })
+})
+
+describe('resolveTimePickerPt', () => {
+  it('панель — слой z-[110]; полоса выделения и разделитель из пресета', () => {
+    const r = resolveTimePickerPt({})
+    expect(r.panel.class).toContain('z-[110]')
+    expect(r.band.class).toContain('bg-wash')
+    expect(r.separator.class).toContain('text-slate-warm')
+    expect(r.field.class).toContain('focus-within:border-silver')
+
+    const off = resolveTimePickerPt({ disabled: true })
+    expect(off.field.class).toContain('cursor-not-allowed')
+  })
+
+  it('строка колеса: активная — серебром, высота h-9 (ITEM_HEIGHT = 36)', () => {
+    const active = resolveTimePickerRow({ active: true })
+    expect(active.class).toContain('h-9')
+    expect(active.class).toContain('text-silver')
+    expect(active.class).toContain('font-semibold')
+    const idle = resolveTimePickerRow({})
+    expect(idle.class).toContain('text-ivory-muted')
+    expect(idle.class).not.toContain('text-silver')
+
+    __setSkobUiTheme({ timePicker: { row: 'tracking-wide' } })
+    const themed = resolveTimePickerRow({ active: true }, { row: { class: 'text-base' } })
+    expect(themed.class).toContain('tracking-wide')
+    expect(themed.class).toContain('text-base')
+  })
+})
+
+describe('resolveWorkCalendarPt', () => {
+  it('пресет корня и шапки без состояния', () => {
+    const r = resolveWorkCalendarPt()
+    expect(r.root.class).toContain('select-none')
+    expect(r.title.class).toContain('text-ivory-muted')
+    expect(r.navButton.class).toContain('rounded-item')
+  })
+
+  it('день: selected сильнее today; точка рабочего дня на выбранном дне тёмная', () => {
+    expect(resolveWorkCalendarDay({ selected: true, today: true, working: true }).class).toContain('bg-silver')
+    const muted = resolveWorkCalendarDay({ muted: true })
+    expect(muted.class).toContain('text-ivory-faint')
+    expect(muted.class).toContain('cursor-default')
+
+    const dot = resolveWorkCalendarDay({ working: true }).dot
+    expect(dot.class).toContain('bg-silver')
+    const dotOnSelected = resolveWorkCalendarDay({ working: true, selected: true }).dot
+    expect(dotOnSelected.class).toContain('bg-base-deep')
+    expect(dotOnSelected.class).not.toContain('bg-silver')
+
+    __setSkobUiTheme({ workCalendar: { dot: 'h-1.5' } })
+    const themed = resolveWorkCalendarDay({ working: true }, { dot: { class: 'w-1.5' } }).dot
+    expect(themed.class).toContain('h-1.5')
+    expect(themed.class).toContain('w-1.5')
   })
 })

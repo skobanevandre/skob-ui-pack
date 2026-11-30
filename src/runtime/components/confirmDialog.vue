@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, useSlots, watch } from 'vue'
 import type { SkConfirmDialogPt, SkSeverity } from '../utils/passThrough'
 import { resolveConfirmDialogPt } from '../utils/passThrough'
+import { useSkModalLock } from '../composables/useSkModalLock'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkButton from './button.vue'
 import SkIcon from './icon.vue'
@@ -22,8 +23,11 @@ import SkIcon from './icon.vue'
  * Диалог ловит фокус: при открытии он уходит в кнопку отмены (безопасное
  * действие), Tab ходит по кругу внутри панели, при закрытии фокус
  * возвращается на элемент, открывший диалог. Открытые диалоги образуют
- * стек: Escape закрывает только верхний. Панель — alertdialog с
- * aria-modal: скринридер объявляет заголовок и сообщение как оповещение.
+ * стек: Escape закрывает только верхний. Пока открыт хотя бы один диалог,
+ * прокрутка страницы под ним заблокирована — замок общий со всеми модалками
+ * пака (useSkModalLock) и снимается закрытием последнего. Панель —
+ * alertdialog с aria-modal: скринридер объявляет заголовок и сообщение
+ * как оповещение.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -84,6 +88,9 @@ const cancel = () => {
   emit('update:modelValue', false)
 }
 
+/** Замок прокрутки фона: счётчик общий со всеми модалками пака */
+const { lock, unlock } = useSkModalLock()
+
 /** Клик по затемнению — отмена, если она разрешена пропом */
 const onBackdropClick = () => {
   if (props.closeOnBackdrop) cancel()
@@ -135,15 +142,18 @@ const onKeydown = (event: KeyboardEvent) => {
 /** Куда вернуть фокус при закрытии */
 let opener: HTMLElement | null = null
 
-/** Убирает диалог из стека открытых */
+/** Убирает диалог из стека открытых и снимает замок, если он был поставлен */
 const unregister = () => {
   const index = dialogStack.indexOf(cancel)
-  if (index !== -1) dialogStack.splice(index, 1)
+  if (index === -1) return
+  dialogStack.splice(index, 1)
+  unlock()
 }
 
-/** Открытие: в стек, фокус — в кнопку отмены */
+/** Открытие: в стек, замок на прокрутку фона, фокус — в кнопку отмены */
 const activate = () => {
   dialogStack.push(cancel)
+  lock()
   opener = document.activeElement as HTMLElement | null
   nextTick(() => cancelButtonRef.value?.$el?.focus())
 }

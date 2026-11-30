@@ -1494,6 +1494,107 @@ export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
   }
 }
 
+/* ─────────────── SkDialog ─────────────── */
+
+export interface SkDialogPt {
+  /** Затемнение под панелью */
+  backdrop?: SkPtSection
+  /** Карточка диалога */
+  panel?: SkPtSection
+  /** Заголовок */
+  title?: SkPtSection
+  /** Крестик закрытия */
+  close?: SkPtSection
+  /** Область содержимого — скроллится, если контент выше вьюпорта */
+  content?: SkPtSection
+}
+
+/**
+ * Пресет диалога: та же пара слоёв, что у подтверждения — затемнение 7990,
+ * обёртка-центровщик 8000, выше шапки сайта (600), ниже тостера (9990).
+ * Панель — колонка: шапка (заголовок и крестик) закреплена сверху, область
+ * контента скроллится по вертикали, если содержимое не влезает во вьюпорт;
+ * по горизонтали контент подрезается (clip) — кнопки при наведении растут
+ * на 2% и без подрезки создавали бы горизонтальную прокрутку у правого
+ * края. Анимации: панель — transform (scale), затемнение — фейд.
+ * Обёртка-центровщик — служебная, вне pt. Ширины в пресете нет: её задаёт
+ * проп maxWidth (по умолчанию max-w-2xl), а перебивает секция panel.
+ */
+export const dialogPreset = {
+  backdrop: 'fixed inset-0 z-[7990] bg-backdrop backdrop-blur-[2px]',
+  panelWrapper: 'pointer-events-none fixed inset-0 z-[8000] flex items-center justify-center p-4',
+  panel: 'pointer-events-auto relative flex max-h-full w-full flex-col rounded-panel border border-panel-border bg-panel-overlay p-6 shadow-[0_24px_80px_var(--color-shadow-strong)]',
+  title: 'pr-10 mb-4 text-lg font-semibold text-ivory',
+  close: 'absolute top-4 right-4 flex h-6 w-6 cursor-pointer items-center justify-center text-slate-warm transition-colors duration-200 hover:text-ivory',
+  content: 'min-h-0 flex-1 overflow-y-auto overflow-x-clip',
+  transition: {
+    backdrop: {
+      enterActive: 'transition-opacity duration-200 ease-out',
+      enterFrom: 'opacity-0',
+      enterTo: 'opacity-100',
+      leaveActive: 'transition-opacity duration-150 ease-in',
+      leaveFrom: 'opacity-100',
+      leaveTo: 'opacity-0',
+    },
+    panel: {
+      enterActive: 'transition-transform duration-200 ease-silk',
+      enterFrom: 'scale-95',
+      enterTo: 'scale-100',
+      leaveActive: 'transition-transform duration-150 ease-in',
+      leaveFrom: 'scale-100',
+      leaveTo: 'scale-95',
+    },
+  },
+}
+
+/**
+ * Диалог: пресет + ширина из пропа maxWidth + тема уровня 2 + pt-секции.
+ * Ширина подставляется в панель после пресета и до темы с pt — поэтому
+ * maxWidth заменяет пресетную ширину, а тема и pt перебивают maxWidth.
+ * Динамических состояний нет — секции собираются одинаково при каждом вызове.
+ */
+export function resolveDialogPt(pt?: SkDialogPt, maxWidth = 'max-w-2xl'): {
+  backdrop: { class: string; style?: Record<string, string> }
+  wrapper: { class: string }
+  panel: { class: string; style?: Record<string, string> }
+  title: { class: string; style?: Record<string, string> }
+  close: { class: string; style?: Record<string, string> }
+  content: { class: string; style?: Record<string, string> }
+  transition: {
+    backdrop: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
+    panel: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
+  }
+} {
+  const preset = dialogPreset
+  const theme = skTheme().dialog
+  return {
+    backdrop: {
+      class: twMerge(preset.backdrop, theme?.backdrop, pt?.backdrop?.class),
+      style: pt?.backdrop?.style,
+    },
+    wrapper: {
+      class: twMerge(preset.panelWrapper),
+    },
+    panel: {
+      class: twMerge(preset.panel, maxWidth, theme?.panel, pt?.panel?.class),
+      style: pt?.panel?.style,
+    },
+    title: {
+      class: twMerge(preset.title, theme?.title, pt?.title?.class),
+      style: pt?.title?.style,
+    },
+    close: {
+      class: twMerge(preset.close, theme?.close, pt?.close?.class),
+      style: pt?.close?.style,
+    },
+    content: {
+      class: twMerge(preset.content, theme?.content, pt?.content?.class),
+      style: pt?.content?.style,
+    },
+    transition: preset.transition,
+  }
+}
+
 
 /**
  * Всплывающая подсказка: панель телепортируется в body, позиционируется
@@ -1520,12 +1621,6 @@ export const tooltipPreset = {
     right: { enterActive: 'transition-transform duration-200 ease-out', enterFrom: '-translate-x-1 scale-95', enterTo: 'translate-x-0 scale-100', leaveActive: 'transition-transform duration-150 ease-in', leaveFrom: 'translate-x-0 scale-100', leaveTo: '-translate-x-1 scale-95' },
   },
 }
-
-/**
- * Пресет всего бандла: компонент → пресет.
- * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
- */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset }
 
 /**
  * Тултип: композиция пресета (позиция → сторона стрелки и анимация)
@@ -1614,3 +1709,467 @@ export function resolveButtonPt(
     },
   }
 }
+
+/* ─────────────── SkLabel ─────────────── */
+
+export interface SkLabelPt {
+  /** Сама метка &lt;label&gt; */
+  root?: SkPtSection
+}
+
+/**
+ * Пресет метки поля: нативный &lt;label&gt;, мелкий приглушённый текст над
+ * полем (block + mb-1.5 — метка живёт в потоке формы, поле идёт следующей
+ * строкой). Состояний нет: текст приходит слотом, атрибут for и прочие
+ * нативные атрибуты проходят через $attrs на &lt;label&gt;.
+ */
+export const labelPreset = {
+  root: 'block text-xs font-medium text-slate-warm mb-1.5',
+}
+
+/**
+ * Метка: композиция пресета + тема уровня 2 + pt-секция root. Состояния
+ * нет — классы собираются одинаково при каждом вызове.
+ */
+export function resolveLabelPt(pt?: SkLabelPt): {
+  root: { class: string; style?: Record<string, string> }
+} {
+  const preset = labelPreset
+  const theme = skTheme().label
+  return {
+    root: {
+      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+  }
+}
+
+/* ─────────────── SkColorPicker ─────────────── */
+
+export interface SkColorPickerPt {
+  /** Контейнер: свотч + значение */
+  root?: SkPtSection
+  /** Нативный input[type=color] (свотч) */
+  swatch?: SkPtSection
+  /** Текст hex-значения справа */
+  value?: SkPtSection
+}
+
+/**
+ * Пресет поля выбора цвета: нативный input[type=color] в обводке поля
+ * ввода (та же геометрия: rounded-control, border-panel-border, тёмный
+ * полупрозрачный фон) + текст hex-значения справа. Цвет — данные: для
+ * настроек, где цвет — значение, а не интерьер. Состояний нет.
+ */
+export const colorPickerPreset = {
+  root: 'flex items-center gap-2',
+  swatch: 'h-9 w-16 rounded-control border border-panel-border bg-panel p-1 cursor-pointer',
+  value: 'min-w-0 font-mono text-xs text-slate-warm',
+}
+
+/**
+ * Поле выбора цвета: композиция пресета + тема уровня 2 + pt-секции.
+ * Состояний нет — секции собираются одинаково при каждом вызове.
+ */
+export function resolveColorPickerPt(pt?: SkColorPickerPt): {
+  root: { class: string; style?: Record<string, string> }
+  swatch: { class: string; style?: Record<string, string> }
+  value: { class: string; style?: Record<string, string> }
+} {
+  const preset = colorPickerPreset
+  const theme = skTheme().colorPicker
+  return {
+    root: {
+      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+    swatch: {
+      class: twMerge(preset.swatch, theme?.swatch, pt?.swatch?.class),
+      style: pt?.swatch?.style,
+    },
+    value: {
+      class: twMerge(preset.value, theme?.value, pt?.value?.class),
+      style: pt?.value?.style,
+    },
+  }
+}
+
+/* ─────────────── SkDatePicker ─────────────── */
+
+export interface SkDatePickerPt {
+  /** Обёртка поля */
+  root?: SkPtSection
+  /** Рамка поля вокруг input */
+  field?: SkPtSection
+  /** Само поле input */
+  input?: SkPtSection
+  /** Панель календаря */
+  panel?: SkPtSection
+  /** Кнопки листания месяца и года */
+  navButton?: SkPtSection
+  /** Заголовок «месяц и год» */
+  label?: SkPtSection
+  /** Имена дней недели в шапке сетки */
+  weekDay?: SkPtSection
+  /** Клетка дня — состояния собирает resolveDatePickerDay */
+  day?: SkPtSection
+}
+
+/**
+ * Пресет календаря: поле в геометрии inputPreset (та же рамка и высота),
+ * панель телепортируется в body и рисуется как стеклянная карточка —
+ * тот же слой z-[110], что у панели select. Сетка — всегда 6 строк:
+ * высота панели не прыгает при перелистывании месяцев. Выбранный день —
+ * серебром (как выбранная опция select), сегодня — приглушённая подложка,
+ * дни соседних месяцев — блёклые.
+ */
+export const datePickerPreset = {
+  root: 'relative flex w-full',
+  field: {
+    base: 'relative flex w-full items-center gap-2 rounded-control border bg-panel px-3.5 py-2.5 transition-colors duration-200',
+    normal: 'border-panel-border focus-within:border-silver',
+    disabled: 'opacity-45 cursor-not-allowed',
+  },
+  input: 'min-w-0 flex-1 cursor-pointer bg-transparent text-sm text-ivory placeholder:text-slate-warm focus:outline-none',
+  panel: 'fixed z-[110] w-[264px] rounded-control border border-panel-border bg-panel-overlay p-3 shadow-[0_8px_30px_var(--color-shadow)] select-none',
+  nav: 'mb-2 flex items-center gap-1',
+  navButton: 'flex h-6 w-6 cursor-pointer items-center justify-center rounded-item text-slate-warm transition-colors duration-150 hover:bg-wash hover:text-ivory',
+  label: 'flex-1 text-center text-sm font-medium text-ivory',
+  weekDay: 'py-1 text-center text-xs text-slate-warm',
+  grid: 'grid grid-cols-7 gap-1',
+  day: {
+    base: 'mx-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-item text-sm transition-colors duration-150',
+    idle: 'text-ivory hover:bg-wash',
+    muted: 'text-ivory-faint hover:bg-wash',
+    today: 'bg-wash-strong text-ivory hover:bg-wash-heavy',
+    selected: 'bg-silver text-base-deep hover:bg-silver',
+  },
+  transition: {
+    enterActive: 'transition-[opacity,transform] duration-200 ease-out',
+    enterFrom: 'opacity-0 -translate-y-1',
+    enterTo: 'opacity-100 translate-y-0',
+    leaveActive: 'transition-[opacity,transform] duration-150 ease-in',
+    leaveFrom: 'opacity-100 translate-y-0',
+    leaveTo: 'opacity-0 -translate-y-1',
+  },
+}
+
+/**
+ * Календарь: композиция пресета (поле + активное состояние) + тема уровня 2 +
+ * pt-секции. Панель и дни собирают resolveDatePickerDay отдельно.
+ */
+export function resolveDatePickerPt(
+  state: { disabled?: boolean },
+  pt?: SkDatePickerPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  field: { class: string; style?: Record<string, string> }
+  input: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  navButton: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
+  weekDay: { class: string; style?: Record<string, string> }
+  transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
+} {
+  const preset = datePickerPreset
+  const theme = skTheme().datePicker
+  return {
+    root: {
+      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+    field: {
+      class: twMerge(
+        [preset.field.base, state.disabled ? preset.field.disabled : preset.field.normal].filter(Boolean).join(' '),
+        theme?.field,
+        pt?.field?.class,
+      ),
+      style: pt?.field?.style,
+    },
+    input: {
+      class: twMerge(preset.input, theme?.input, pt?.input?.class),
+      style: pt?.input?.style,
+    },
+    panel: {
+      class: twMerge(preset.panel, theme?.panel, pt?.panel?.class),
+      style: pt?.panel?.style,
+    },
+    navButton: {
+      class: twMerge(preset.navButton, theme?.navButton, pt?.navButton?.class),
+      style: pt?.navButton?.style,
+    },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
+    },
+    weekDay: {
+      class: twMerge(preset.weekDay, theme?.weekDay, pt?.weekDay?.class),
+      style: pt?.weekDay?.style,
+    },
+    transition: preset.transition,
+  }
+}
+
+/**
+ * День календаря: база + одно из состояний (selected сильнее today, оба
+ * сильнее muted) + тема уровня 2 (секция day) + pt-секция day.
+ */
+export function resolveDatePickerDay(
+  state: { selected?: boolean; today?: boolean; muted?: boolean },
+  pt?: SkDatePickerPt,
+): { class: string; style?: Record<string, string> } {
+  const preset = datePickerPreset.day
+  const theme = skTheme().datePicker
+  const tone = state.selected ? preset.selected : state.today ? preset.today : state.muted ? preset.muted : preset.idle
+  return {
+    class: twMerge(preset.base, tone, theme?.day, pt?.day?.class),
+    style: pt?.day?.style,
+  }
+}
+
+/* ─────────────── SkTimePicker ─────────────── */
+
+export interface SkTimePickerPt {
+  /** Обёртка поля */
+  root?: SkPtSection
+  /** Рамка поля вокруг input */
+  field?: SkPtSection
+  /** Само поле input */
+  input?: SkPtSection
+  /** Панель колёс */
+  panel?: SkPtSection
+  /** Колонка колеса (часы и минуты) */
+  wheel?: SkPtSection
+  /** Центральная полоса выделения */
+  band?: SkPtSection
+  /** Разделитель «:» между колёсами */
+  separator?: SkPtSection
+  /** Строка значения — состояния собирает resolveTimePickerRow */
+  row?: SkPtSection
+}
+
+/**
+ * Пресет выбора времени: поле в геометрии inputPreset, панель телепортируется
+ * в body — тот же слой z-[110], что у панели select и календаря. Два колеса:
+ * строка значения — 36px (константа ITEM_HEIGHT в компоненте обязана совпадать
+ * с высотой строки, снап считает по ней), центральная полоса выделяет
+ * выбранный слот, края колеса гасят градиентом в цвет панели. Активная строка
+ * — серебром, соседние — приглушённо.
+ */
+export const timePickerPreset = {
+  root: 'relative flex w-full',
+  field: {
+    base: 'relative flex w-full items-center gap-2 rounded-control border bg-panel px-3.5 py-2.5 transition-colors duration-200',
+    normal: 'border-panel-border focus-within:border-silver',
+    disabled: 'opacity-45 cursor-not-allowed',
+  },
+  input: 'min-w-0 flex-1 cursor-pointer bg-transparent text-sm text-ivory placeholder:text-slate-warm focus:outline-none',
+  panel: 'fixed z-[110] flex gap-2 rounded-control border border-panel-border bg-panel-overlay p-2 shadow-[0_8px_30px_var(--color-shadow)] select-none',
+  wheel: 'relative w-14',
+  band: 'pointer-events-none absolute inset-x-0 z-10 border-y border-panel-border bg-wash',
+  fadeTop: 'pointer-events-none absolute inset-x-0 top-0 z-20 h-1/4 bg-gradient-to-b from-base-deep to-transparent',
+  fadeBottom: 'pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1/4 bg-gradient-to-t from-base-deep to-transparent',
+  scroll: 'scrollbar-hide h-full snap-y snap-mandatory overflow-y-auto',
+  separator: 'flex items-center text-sm text-slate-warm',
+  row: {
+    base: 'flex h-9 snap-center cursor-pointer items-center justify-center text-sm transition-colors duration-150',
+    idle: 'text-ivory-muted hover:text-ivory',
+    active: 'font-semibold text-silver',
+  },
+  transition: {
+    enterActive: 'transition-[opacity,transform] duration-200 ease-out',
+    enterFrom: 'opacity-0 -translate-y-1',
+    enterTo: 'opacity-100 translate-y-0',
+    leaveActive: 'transition-[opacity,transform] duration-150 ease-in',
+    leaveFrom: 'opacity-100 translate-y-0',
+    leaveTo: 'opacity-0 -translate-y-1',
+  },
+}
+
+/**
+ * Время: композиция пресета (поле + активное состояние) + тема уровня 2 +
+ * pt-секции. Строки колёс собирает resolveTimePickerRow отдельно.
+ */
+export function resolveTimePickerPt(
+  state: { disabled?: boolean },
+  pt?: SkTimePickerPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  field: { class: string; style?: Record<string, string> }
+  input: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  wheel: { class: string; style?: Record<string, string> }
+  band: { class: string; style?: Record<string, string> }
+  separator: { class: string; style?: Record<string, string> }
+  transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
+} {
+  const preset = timePickerPreset
+  const theme = skTheme().timePicker
+  return {
+    root: {
+      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+    field: {
+      class: twMerge(
+        [preset.field.base, state.disabled ? preset.field.disabled : preset.field.normal].filter(Boolean).join(' '),
+        theme?.field,
+        pt?.field?.class,
+      ),
+      style: pt?.field?.style,
+    },
+    input: {
+      class: twMerge(preset.input, theme?.input, pt?.input?.class),
+      style: pt?.input?.style,
+    },
+    panel: {
+      class: twMerge(preset.panel, theme?.panel, pt?.panel?.class),
+      style: pt?.panel?.style,
+    },
+    wheel: {
+      class: twMerge(preset.wheel, theme?.wheel, pt?.wheel?.class),
+      style: pt?.wheel?.style,
+    },
+    band: {
+      class: twMerge(preset.band, theme?.band, pt?.band?.class),
+      style: pt?.band?.style,
+    },
+    separator: {
+      class: twMerge(preset.separator, theme?.separator, pt?.separator?.class),
+      style: pt?.separator?.style,
+    },
+    transition: preset.transition,
+  }
+}
+
+/**
+ * Строка колеса: база + активный или обычный тон + тема уровня 2 (секция row)
+ * + pt-секция row.
+ */
+export function resolveTimePickerRow(
+  state: { active?: boolean },
+  pt?: SkTimePickerPt,
+): { class: string; style?: Record<string, string> } {
+  const preset = timePickerPreset.row
+  const theme = skTheme().timePicker
+  return {
+    class: twMerge(preset.base, state.active ? preset.active : preset.idle, theme?.row, pt?.row?.class),
+    style: pt?.row?.style,
+  }
+}
+
+/* ─────────────── SkWorkCalendar ─────────────── */
+
+export interface SkWorkCalendarPt {
+  /** Корень календаря */
+  root?: SkPtSection
+  /** Заголовок над календарём */
+  title?: SkPtSection
+  /** Кнопки листания месяца */
+  navButton?: SkPtSection
+  /** Заголовок «месяц и год» */
+  label?: SkPtSection
+  /** Имена дней недели в шапке сетки */
+  weekDay?: SkPtSection
+  /** Клетка дня — состояния собирает resolveWorkCalendarDay */
+  day?: SkPtSection
+  /** Точка рабочего дня под числом */
+  dot?: SkPtSection
+}
+
+/**
+ * Пресет рабочего календаря: сетка месяца с точками на рабочих днях.
+ * Выбранный день — серебром (как выбранная опция select), сегодня —
+ * приглушённая подложка, дни соседних месяцев — блёклые и не кликабельные.
+ * Точка рабочего дня — серебряная под числом; на выбранном дне она
+ * перекрашивается в тёмный (bg-silver под ней), чтобы не потерялась.
+ */
+export const workCalendarPreset = {
+  root: 'select-none',
+  title: 'mb-2 text-sm font-medium text-ivory-muted',
+  header: 'mb-2 flex items-center justify-between',
+  navButton: 'flex h-8 w-8 cursor-pointer items-center justify-center rounded-item text-slate-warm transition-colors duration-150 hover:bg-wash hover:text-ivory',
+  label: 'text-sm font-medium text-ivory',
+  weekDay: 'py-1 text-center text-xs text-slate-warm',
+  grid: 'grid grid-cols-7 gap-1',
+  day: {
+    base: 'relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-item text-sm transition-colors duration-150',
+    idle: 'text-ivory hover:bg-wash',
+    muted: 'cursor-default text-ivory-faint',
+    today: 'bg-wash-strong text-ivory hover:bg-wash-heavy',
+    selected: 'bg-silver text-base-deep hover:bg-silver',
+  },
+  dot: {
+    base: 'absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-silver',
+    onSelected: 'bg-base-deep',
+  },
+}
+
+/**
+ * Рабочий календарь: композиция пресета + тема уровня 2 + pt-секции.
+ * Клетки дня собирает resolveWorkCalendarDay отдельно.
+ */
+export function resolveWorkCalendarPt(
+  pt?: SkWorkCalendarPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  title: { class: string; style?: Record<string, string> }
+  navButton: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
+  weekDay: { class: string; style?: Record<string, string> }
+} {
+  const preset = workCalendarPreset
+  const theme = skTheme().workCalendar
+  return {
+    root: {
+      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+    title: {
+      class: twMerge(preset.title, theme?.title, pt?.title?.class),
+      style: pt?.title?.style,
+    },
+    navButton: {
+      class: twMerge(preset.navButton, theme?.navButton, pt?.navButton?.class),
+      style: pt?.navButton?.style,
+    },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
+    },
+    weekDay: {
+      class: twMerge(preset.weekDay, theme?.weekDay, pt?.weekDay?.class),
+      style: pt?.weekDay?.style,
+    },
+  }
+}
+
+/**
+ * День рабочего календаря: база + одно из состояний (selected сильнее
+ * today, оба сильнее muted) + тема уровня 2 (секция day) + pt-секция day.
+ * Точка рабочего дня возвращается рядом: на выбранном дне она тёмная,
+ * чтобы читалась на серебряной подложке.
+ */
+export function resolveWorkCalendarDay(
+  state: { selected?: boolean; today?: boolean; muted?: boolean; working?: boolean },
+  pt?: SkWorkCalendarPt,
+): { class: string; style?: Record<string, string>; dot: { class: string; style?: Record<string, string> } } {
+  const preset = workCalendarPreset.day
+  const dotPreset = workCalendarPreset.dot
+  const theme = skTheme().workCalendar
+  const tone = state.selected ? preset.selected : state.today ? preset.today : state.muted ? preset.muted : preset.idle
+  return {
+    class: twMerge(preset.base, tone, theme?.day, pt?.day?.class),
+    style: pt?.day?.style,
+    dot: {
+      class: twMerge(dotPreset.base, state.selected ? dotPreset.onSelected : '', theme?.dot, pt?.dot?.class),
+      style: pt?.dot?.style,
+    },
+  }
+}
+
+/**
+ * Пресет всего бандла: компонент → пресет.
+ * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
+ */
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset }

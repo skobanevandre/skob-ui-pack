@@ -15,16 +15,22 @@ import type {
   SkButtonPt,
   SkCardPt,
   SkCheckboxPt,
+  SkColorPickerPt,
   SkConfirmDialogPt,
+  SkDatePickerPt,
+  SkDialogPt,
   SkInputPt,
+  SkLabelPt,
   SkPaginationPt,
   SkPopoverPt,
   SkSelectPt,
-  SkTablePt,
-  SkTabsPt,
+  SkTimePickerPt,
   SkToasterPt,
   SkTooltipPt,
   SkTogglePt,
+  SkTablePt,
+  SkTabsPt,
+  SkWorkCalendarPt,
 } from '../runtime/utils/passThrough'
 
 /** Переопределение секций одного компонента: имя секции (как в pt) → строка классов. */
@@ -40,16 +46,28 @@ export interface SkThemeConfig {
   button?: SkComponentTheme<SkButtonPt>
   /** Поле ввода: секции root, input, icon, clear (включая EmailInput и PhoneInput) */
   input?: SkComponentTheme<SkInputPt>
+  /** Метка поля: секция root */
+  label?: SkComponentTheme<SkLabelPt>
   /** Чекбокс: секции root, box, check, label */
   checkbox?: SkComponentTheme<SkCheckboxPt>
   /** Toggle: секции root, track, thumb, label */
   toggle?: SkComponentTheme<SkTogglePt>
   /** Select: секции root, trigger, arrow, clear, panel, option, label, tag */
   select?: SkComponentTheme<SkSelectPt>
+  /** Поле выбора цвета: секции root, swatch, value */
+  colorPicker?: SkComponentTheme<SkColorPickerPt>
+  /** Календарь: секции root, field, input, panel, navButton, label, weekDay, day */
+  datePicker?: SkComponentTheme<SkDatePickerPt>
+  /** Выбор времени: секции root, field, input, panel, wheel, band, separator, row */
+  timePicker?: SkComponentTheme<SkTimePickerPt>
+  /** Рабочий календарь: секции root, title, navButton, label, weekDay, day, dot */
+  workCalendar?: SkComponentTheme<SkWorkCalendarPt>
   /** Toaster: секции root, toast, icon, message, close */
   toaster?: SkComponentTheme<SkToasterPt>
   /** ConfirmDialog: секции backdrop, panel, title, message, footer, close, cancelButton, confirmButton */
   confirmDialog?: SkComponentTheme<SkConfirmDialogPt>
+  /** Dialog: секции backdrop, panel, title, close, content */
+  dialog?: SkComponentTheme<SkDialogPt>
   /** Tooltip: секции root, panel, arrow, message */
   tooltip?: SkComponentTheme<SkTooltipPt>
   /** Popover: секции root, panel, content, arrow */
@@ -76,11 +94,17 @@ export interface SkThemeConfig {
 export const skThemeComponents = [
   'button',
   'input',
+  'label',
   'checkbox',
   'toggle',
   'select',
+  'colorPicker',
+  'datePicker',
+  'timePicker',
+  'workCalendar',
   'toaster',
   'confirmDialog',
+  'dialog',
   'tooltip',
   'popover',
   'table',

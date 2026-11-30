@@ -28,6 +28,10 @@ const registry: Record<string, string[]> = {
   arrowLeft: ['M19 12H5', 'm12 19-7-7 7-7'],
   arrowDown: ['m6 9 6 6 6-6'],
   arrowUp: ['m6 15 6-6 6 6'],
+  chevronRight: ['m9 18 6-6-6-6'],
+  chevronLeft: ['m15 18-6-6 6-6'],
+  chevronsRight: ['m6 17 5-5-5-5', 'm13 17 5-5-5-5'],
+  chevronsLeft: ['m18 17-5-5 5-5', 'm11 17-5-5 5-5'],
   calendar: ['M3 4h18v18H3z', 'M16 2v4', 'M8 2v4', 'M3 10h18'],
   settings: [
     'M4 21v-7',
