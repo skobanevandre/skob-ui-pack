@@ -3,6 +3,7 @@ import {
   resolveAlertPt,
   resolveAnchorPt,
   resolveBadgePt,
+  resolveBottomNavPt,
   resolveBreadcrumbsPt,
   resolveButtonPt,
   resolveCardPt,
@@ -650,6 +651,31 @@ describe('resolveAnchorPt', () => {
   it('уровень 2 и pt: пункт темизируется, pt сильнее темы, конфликт решает twMerge', () => {
     __setSkobUiTheme({ anchor: { item: 'text-red-500' } })
     const r = resolveAnchorPt({ item: { class: 'text-blue-500' } })
+    expect(r.item.class).toContain('text-blue-500')
+    expect(r.item.class).not.toContain('text-red-500')
+    expect(r.item.class).not.toContain('text-slate-warm')
+  })
+})
+
+describe('resolveBottomNavPt', () => {
+  it('пресет: полоса-панель с рамкой, сетка равных ячеек, иконка над подписью', () => {
+    const r = resolveBottomNavPt()
+    expect(r.root.class).toContain('bg-panel')
+    expect(r.root.class).toContain('border-t')
+    expect(r.root.class).toContain('safe-area-inset-bottom')
+    expect(r.list.class).toContain('grid-flow-col')
+    expect(r.list.class).toContain('auto-cols-fr')
+    expect(r.item.class).toContain('flex-col items-center')
+    expect(r.item.class).toContain('text-[11px]')
+    expect(r.item.class).toContain('hover:bg-wash-soft')
+    expect(r.itemActive.class).toContain('bg-wash')
+    expect(r.itemIcon.class).toContain('text-[20px]')
+    expect(r.disabled.class).toContain('pointer-events-none')
+  })
+
+  it('уровень 2 и pt: пункт темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ bottomNav: { item: 'text-red-500' } })
+    const r = resolveBottomNavPt({ item: { class: 'text-blue-500' } })
     expect(r.item.class).toContain('text-blue-500')
     expect(r.item.class).not.toContain('text-red-500')
     expect(r.item.class).not.toContain('text-slate-warm')

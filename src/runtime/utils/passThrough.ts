@@ -2673,8 +2673,69 @@ export function resolveAnchorPt(pt?: SkAnchorPt): {
   }
 }
 
+/* ─────────────── SkBottomNav ─────────────── */
+
+export interface SkBottomNavPt {
+  /** Корень <nav> — сама полоса */
+  root?: SkPtSection
+  /** Сетка пунктов <ul> */
+  list?: SkPtSection
+  /** Пункт полосы (ссылка или кнопка): иконка над подписью */
+  item?: SkPtSection
+  /** Активный пункт (поверх item) */
+  itemActive?: SkPtSection
+  /** Иконка внутри пункта */
+  itemIcon?: SkPtSection
+}
+
+/**
+ * Пресет нижней навигационной полосы: сетка равных ячеек (auto-cols-fr),
+ * в ячейке иконка над подписью. Полоса — панель с верхней рамкой и отступом
+ * под жестовую полосу смартфона (safe-area-inset-bottom); позиционирование
+ * (fixed, слой) — за потребителем через pt root. Активность держит
+ * SkBottomNav (modelValue), itemActive применяется в шаблоне по условию.
+ */
+export const bottomNavPreset = {
+  root: 'flex w-full select-none border-t border-panel-border bg-panel px-2 pt-1.5 pb-[env(safe-area-inset-bottom)]',
+  list: 'grid w-full grid-flow-col auto-cols-fr gap-1',
+  item: [
+    'flex w-full flex-col items-center gap-1 rounded-control px-2 py-2',
+    'text-[11px] font-medium text-slate-warm select-none cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash-soft hover:text-ivory',
+  ].join(' '),
+  itemActive: 'bg-wash text-ivory',
+  itemIcon: 'text-[20px] shrink-0',
+  disabled: 'opacity-45 cursor-not-allowed pointer-events-none',
+}
+
+/**
+ * Нижняя полоса: композиция пресета (корень + сетка + пункт + активный +
+ * иконка) + тема уровня 2 + pt-секции. Динамических состояний нет —
+ * активность держит SkBottomNav (modelValue), itemActive применяется
+ * в шаблоне по условию.
+ */
+export function resolveBottomNavPt(pt?: SkBottomNavPt): {
+  root: { class: string; style?: Record<string, string> }
+  list: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  itemIcon: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = bottomNavPreset
+  const theme = skTheme().bottomNav
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    list: { class: twMerge(preset.list, theme?.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: twMerge(preset.itemIcon, theme?.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset }

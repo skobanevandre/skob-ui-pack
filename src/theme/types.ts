@@ -13,6 +13,7 @@ import type {
   SkAlertPt,
   SkAnchorPt,
   SkBadgePt,
+  SkBottomNavPt,
   SkBreadcrumbsPt,
   SkButtonPt,
   SkCardPt,
@@ -102,6 +103,8 @@ export interface SkThemeConfig {
   dropdownMenu?: SkComponentTheme<SkDropdownMenuPt>
   /** Anchor: секции root, list, item, itemActive, itemIcon */
   anchor?: SkComponentTheme<SkAnchorPt>
+  /** BottomNav: секции root, list, item, itemActive, itemIcon */
+  bottomNav?: SkComponentTheme<SkBottomNavPt>
 }
 
 /**
@@ -137,4 +140,5 @@ export const skThemeComponents = [
   'steps',
   'dropdownMenu',
   'anchor',
+  'bottomNav',
 ] as const satisfies readonly (keyof SkThemeConfig)[]
