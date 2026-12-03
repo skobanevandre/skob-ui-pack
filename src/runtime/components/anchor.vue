@@ -2,17 +2,20 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { SkAnchorItem, SkAnchorPt } from '../utils/passThrough'
 import { resolveAnchorPt } from '../utils/passThrough'
+import { skAnchorAtBottom, skAnchorTargetScroll } from '../utils/anchorScroll'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
 /**
- * SkAnchor — оглавление страницы: список ссылок на разделы (элементы с id)
- * с подсветкой активного раздела. Активность компонент считает сам: при
+ * SkAnchor — оглавление: список ссылок на разделы (элементы с id) с
+ * подсветкой активного раздела. Активность компонент считает сам: при
  * прокрутке активен последний раздел, чья верхняя кромка пересекла линию
- * offset (у нижней кромки страницы — последний пункт), на клик — плавная
- * прокрутка к разделу; куда встаёт раздел, задаёт проп align (start/center/
- * end). Заданный v-model старше внутреннего значения, поэтому подсветка
- * работает и без биндинга v-model.
+ * offset (у нижней кромки — последний пункт), на клик — плавная прокрутка
+ * к разделу; куда встаёт раздел, задаёт проп align (start/center/end).
+ * Прокручиваемая зона — окно или контейнер из пропа container: с контейнером
+ * клик крутит его содержимое, а страница остаётся на месте (и хеш в адрес
+ * не пишется). Заданный v-model старше внутреннего значения, поэтому
+ * подсветка работает и без биндинга v-model.
  */
 interface Props {
   /** Пункты оглавления; id — id целевых элементов без # */
@@ -22,13 +25,21 @@ interface Props {
   /** Отступ линии подсветки от верхней кромки вьюпорта, px (липкая шапка) */
   offset?: number
   /** Куда встаёт раздел после клика: start — верх на линию offset,
-   * center — центр видимой зоны, end — низ на нижнюю кромку окна */
+   * center — центр видимой зоны, end — низ на нижнюю кромку */
   align?: 'start' | 'center' | 'end'
+  /** Прокручиваемый контейнер с разделами; не задан — прокручивается окно */
+  container?: HTMLElement | null
   /** PassThrough-секции поверх пресета */
   pt?: SkAnchorPt
 }
 
-const props = withDefaults(defineProps<Props>(), { modelValue: undefined, offset: 0, align: 'start', pt: undefined })
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: undefined,
+  offset: 0,
+  align: 'start',
+  container: undefined,
+  pt: undefined,
+})
 
 const emit = defineEmits<{
   /** Смена активного раздела (прокрутка или клик) */
@@ -56,20 +67,34 @@ function unpin() {
   pinned = false
 }
 
-/** Страница прокручена до нижней кромки */
-function atBottom(): boolean {
-  const doc = document.documentElement
-  return window.innerHeight + window.scrollY >= doc.scrollHeight - 1
+/** Контейнер из пропа, к которому привязан слушатель прокрутки */
+let containerEl: HTMLElement | null = null
+
+/** Привязка слушателя к контейнеру из пропа. Окно слушается всегда —
+ * страница может прокручиваться и при контейнерном режиме, тогда линии
+ * подсветки и разделы смещаются вместе */
+function bindContainer() {
+  if (containerEl) containerEl.removeEventListener('scroll', requestSync)
+  containerEl = props.container ?? null
+  if (containerEl) containerEl.addEventListener('scroll', requestSync, { passive: true })
 }
 
-/** Пересчёт активного раздела: последний, чья верхняя кромка пересекла линию offset */
+/** Достигнута нижняя кромка прокрутки (документа или контейнера) */
+function atBottom(): boolean {
+  if (containerEl) return skAnchorAtBottom(containerEl.scrollTop, containerEl.clientHeight, containerEl.scrollHeight)
+  return skAnchorAtBottom(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)
+}
+
+/** Пересчёт активного раздела: последний, чья верхняя кромка пересекла
+ * линию offset от верхней кромки видимой зоны (окна или контейнера) */
 function syncActive() {
   if (pinned) return
+  const lineTop = containerEl ? containerEl.getBoundingClientRect().top : 0
   let current: string | undefined
   for (const item of props.items) {
     const el = document.getElementById(item.id)
     if (!el) continue
-    if (el.getBoundingClientRect().top <= props.offset + 1) current = item.id
+    if (el.getBoundingClientRect().top <= lineTop + props.offset + 1) current = item.id
   }
   // У нижней кромки активен последний найденный раздел: короткая последняя
   // секция иначе никогда не подсветится
@@ -96,12 +121,24 @@ function requestSync() {
 onMounted(() => {
   window.addEventListener('scroll', requestSync, { passive: true })
   window.addEventListener('resize', requestSync)
+  bindContainer()
   syncActive()
 })
+
+// Контейнер приходит пропом (template-ref родителя): элемент может
+// появиться уже после монтирования — перепривязываемся на смену
+watch(
+  () => props.container,
+  () => {
+    bindContainer()
+    void nextTick(requestSync)
+  },
+)
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', requestSync)
   window.removeEventListener('resize', requestSync)
+  if (containerEl) containerEl.removeEventListener('scroll', requestSync)
   clearTimeout(unpinTimer)
 })
 
@@ -112,20 +149,6 @@ watch(
     void nextTick(requestSync)
   },
 )
-
-/** Точка прокрутки для align. offsetHeight — не getBoundingClientRect:
- * размеры не зависят от transform-анимаций */
-function scrollTarget(el: HTMLElement): number {
-  const top = el.getBoundingClientRect().top + window.scrollY
-  const height = el.offsetHeight
-  if (props.align === 'center') {
-    return top + height / 2 - (props.offset + (window.innerHeight - props.offset) / 2)
-  }
-  if (props.align === 'end') {
-    return top + height - window.innerHeight
-  }
-  return top - props.offset
-}
 
 /** Клик по пункту: активный id сразу, дальше плавная прокрутка по align.
  * Активность пинится на время прокрутки — иначе scroll-spy вернул бы
@@ -140,8 +163,27 @@ function onItem(e: MouseEvent, item: SkAnchorItem) {
   pinned = true
   clearTimeout(unpinTimer)
   unpinTimer = setTimeout(unpin, 1600)
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top: scrollTarget(el), behavior: reduced ? 'auto' : 'smooth' })
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  if (containerEl) {
+    const box = containerEl.getBoundingClientRect()
+    const top = skAnchorTargetScroll({
+      align: props.align,
+      offset: props.offset,
+      viewportHeight: containerEl.clientHeight,
+      targetTop: el.getBoundingClientRect().top - box.top + containerEl.scrollTop,
+      targetHeight: el.offsetHeight,
+    })
+    containerEl.scrollTo({ top, behavior })
+    return
+  }
+  const top = skAnchorTargetScroll({
+    align: props.align,
+    offset: props.offset,
+    viewportHeight: window.innerHeight,
+    targetTop: el.getBoundingClientRect().top + window.scrollY,
+    targetHeight: el.offsetHeight,
+  })
+  window.scrollTo({ top, behavior })
   window.history.replaceState(null, '', `#${item.id}`)
 }
 </script>

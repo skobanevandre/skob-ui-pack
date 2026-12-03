@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   resolveAlertPt,
+  resolveAnchorPanelPt,
   resolveAnchorPt,
   resolveBadgePt,
   resolveBottomNavPt,
@@ -679,5 +680,26 @@ describe('resolveBottomNavPt', () => {
     expect(r.item.class).toContain('text-blue-500')
     expect(r.item.class).not.toContain('text-red-500')
     expect(r.item.class).not.toContain('text-slate-warm')
+  })
+})
+
+describe('resolveAnchorPanelPt', () => {
+  it('пресет: оглавление слева, блок с собственной прокруткой на max-h', () => {
+    const r = resolveAnchorPanelPt()
+    expect(r.root.class).toContain('flex items-start')
+    expect(r.root.class).toContain('gap-4')
+    expect(r.anchor.class).toContain('w-56')
+    expect(r.anchor.class).toContain('shrink-0')
+    expect(r.viewport.class).toContain('max-h-96')
+    expect(r.viewport.class).toContain('overflow-y-auto')
+    expect(r.viewport.class).toContain('focus-visible:ring-inset')
+  })
+
+  it('уровень 2 и pt: блок темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ anchorPanel: { viewport: 'text-red-500' } })
+    const r = resolveAnchorPanelPt({ viewport: { class: 'text-blue-500' } })
+    expect(r.viewport.class).toContain('text-blue-500')
+    expect(r.viewport.class).not.toContain('text-red-500')
+    expect(r.viewport.class).not.toContain('text-slate-warm')
   })
 })

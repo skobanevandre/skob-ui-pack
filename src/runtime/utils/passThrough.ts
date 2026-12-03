@@ -2734,8 +2734,53 @@ export function resolveBottomNavPt(pt?: SkBottomNavPt): {
   }
 }
 
+/* ─────────────── SkAnchorPanel ─────────────── */
+
+export interface SkAnchorPanelPt {
+  /** Корень: строка «оглавление слева, блок справа» */
+  root?: SkPtSection
+  /** Колонка оглавления — обёртка над встроенным SkAnchor */
+  anchor?: SkPtSection
+  /** Прокручиваемый блок с содержимым (слот SkAnchorPanel) */
+  viewport?: SkPtSection
+}
+
+/**
+ * Пресет панели с оглавлением: оглавление слева фиксированной ширины,
+ * справа блок со своей прокруткой — высоту блока ограничивает max-h-96,
+ * поэтому панель крутится сама, а страница стоит на месте. Фокус с
+ * клавиатуры подсвечивает блок кольцом внутрь — наружное срезалось бы
+ * прокруткой. Свои ширину и высоту потребитель задаёт через pt anchor /
+ * pt viewport.
+ */
+export const anchorPanelPreset = {
+  root: 'flex items-start gap-4',
+  anchor: 'w-56 shrink-0',
+  viewport:
+    'min-w-0 flex-1 max-h-96 overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-silver',
+}
+
+/**
+ * Панель с оглавлением: композиция пресета (корень + колонка оглавления +
+ * прокручиваемый блок) + тема уровня 2 + pt-секции. Прокрутку, подсветку
+ * и клик держит встроенный SkAnchor.
+ */
+export function resolveAnchorPanelPt(pt?: SkAnchorPanelPt): {
+  root: { class: string; style?: Record<string, string> }
+  anchor: { class: string; style?: Record<string, string> }
+  viewport: { class: string; style?: Record<string, string> }
+} {
+  const preset = anchorPanelPreset
+  const theme = skTheme().anchorPanel
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    anchor: { class: twMerge(preset.anchor, theme?.anchor, pt?.anchor?.class), style: pt?.anchor?.style },
+    viewport: { class: twMerge(preset.viewport, theme?.viewport, pt?.viewport?.class), style: pt?.viewport?.style },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset }

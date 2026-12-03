@@ -11,6 +11,7 @@
 
 import type {
   SkAlertPt,
+  SkAnchorPanelPt,
   SkAnchorPt,
   SkBadgePt,
   SkBottomNavPt,
@@ -105,6 +106,8 @@ export interface SkThemeConfig {
   anchor?: SkComponentTheme<SkAnchorPt>
   /** BottomNav: секции root, list, item, itemActive, itemIcon */
   bottomNav?: SkComponentTheme<SkBottomNavPt>
+  /** AnchorPanel: секции root, anchor, viewport */
+  anchorPanel?: SkComponentTheme<SkAnchorPanelPt>
 }
 
 /**
@@ -141,4 +144,5 @@ export const skThemeComponents = [
   'dropdownMenu',
   'anchor',
   'bottomNav',
+  'anchorPanel',
 ] as const satisfies readonly (keyof SkThemeConfig)[]
