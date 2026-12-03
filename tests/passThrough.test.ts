@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  resolveAccordionPt,
   resolveAlertPt,
   resolveAnchorPanelPt,
   resolveAnchorPt,
@@ -776,5 +777,32 @@ describe('resolveRatingPt', () => {
     expect(r.item.class).toContain('text-blue-500')
     expect(r.item.class).not.toContain('text-red-500')
     expect(r.item.class).not.toContain('text-slate-warm')
+  })
+})
+
+describe('resolveAccordionPt', () => {
+  it('пресет: список карточек, кнопка-заголовок с фокус-рингом, шеврон с поворотом, grid-анимация', () => {
+    const r = resolveAccordionPt()
+    expect(r.root.class).toContain('flex flex-col gap-2')
+    expect(r.item.class).toContain('rounded-control')
+    expect(r.item.class).toContain('bg-panel')
+    expect(r.trigger.class).toContain('cursor-pointer')
+    expect(r.trigger.class).toContain('focus-visible:ring-2')
+    expect(r.icon.class).toContain('transition-transform')
+    expect(r.iconActive.class).toContain('rotate-180')
+    expect(r.content.class).toContain('grid')
+    expect(r.content.class).toContain('transition-[grid-template-rows]')
+    expect(r.contentInner.class).toContain('overflow-hidden')
+    expect(r.contentOpen.class).toContain('grid-rows-[1fr]')
+    expect(r.contentClosed.class).toContain('grid-rows-[0fr]')
+    expect(r.disabled.class).toContain('cursor-not-allowed')
+  })
+
+  it('уровень 2 и pt: пункт темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ accordion: { item: 'border-red-500' } })
+    const r = resolveAccordionPt({ item: { class: 'border-blue-500' } })
+    expect(r.item.class).toContain('border-blue-500')
+    expect(r.item.class).not.toContain('border-red-500')
+    expect(r.item.class).not.toContain('border-panel-border')
   })
 })

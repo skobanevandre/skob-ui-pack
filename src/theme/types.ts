@@ -10,6 +10,7 @@
  */
 
 import type {
+  SkAccordionPt,
   SkAlertPt,
   SkAnchorPanelPt,
   SkAnchorPt,
@@ -117,6 +118,8 @@ export interface SkThemeConfig {
   fieldset?: SkComponentTheme<SkFieldsetPt>
   /** Rating: секции root, item, itemActive, static, icon, iconActive */
   rating?: SkComponentTheme<SkRatingPt>
+  /** Accordion: секции root, item, itemActive, trigger, triggerActive, icon, iconActive, content, contentInner */
+  accordion?: SkComponentTheme<SkAccordionPt>
 }
 
 /**
@@ -157,4 +160,5 @@ export const skThemeComponents = [
   'pager',
   'fieldset',
   'rating',
+  'accordion',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

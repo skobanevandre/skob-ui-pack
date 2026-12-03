@@ -2970,8 +2970,97 @@ export function resolveRatingPt(pt?: SkRatingPt): {
   }
 }
 
+/* ─────────────── SkAccordion ─────────────── */
+
+/** Значение аккордеона: один раздел (single) или список открытых (multiple) */
+export type SkAccordionValue = string | string[]
+
+export interface SkAccordionPt {
+  /** Корень — список пунктов */
+  root?: SkPtSection
+  /** Обёртка пункта — карточка с рамкой */
+  item?: SkPtSection
+  /** Обёртка открытого пункта поверх item */
+  itemActive?: SkPtSection
+  /** Кнопка заголовка пункта */
+  trigger?: SkPtSection
+  /** Кнопка открытого пункта поверх trigger */
+  triggerActive?: SkPtSection
+  /** Шеврон заголовка */
+  icon?: SkPtSection
+  /** Шеврон открытого пункта поверх icon */
+  iconActive?: SkPtSection
+  /** Обёртка содержимого — grid-строка с анимацией высоты */
+  content?: SkPtSection
+  /** Внутренний блок содержимого — обрезка при сворачивании */
+  contentInner?: SkPtSection
+}
+
+/**
+ * Пресет аккордеона: пункты-карточки с рамкой, заголовок-кнопка на всю
+ * ширину, шеврон с поворотом на открытом. Содержимое сворачивается
+ * grid-строкой (0fr/1fr) без JS-замеров высоты. Состояния выбора
+ * (itemActive/triggerActive/iconActive/contentOpen/contentClosed/disabled)
+ * применяет шаблон панелей — в пресете они рядом.
+ */
+export const accordionPreset = {
+  root: 'flex flex-col gap-2',
+  item: 'rounded-control border border-panel-border bg-panel',
+  itemActive: '',
+  trigger: [
+    'flex w-full items-center justify-between gap-3 rounded-control px-4 py-3 text-left text-sm font-medium text-ivory cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash',
+    'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-silver',
+  ].join(' '),
+  triggerActive: '',
+  icon: 'text-[14px] shrink-0 text-slate-warm transition-transform duration-200',
+  iconActive: 'rotate-180',
+  content: 'grid transition-[grid-template-rows] duration-200 ease-silk',
+  contentInner: 'min-h-0 overflow-hidden px-4 pb-4 text-sm text-ivory-muted',
+  contentOpen: 'grid-rows-[1fr]',
+  contentClosed: 'grid-rows-[0fr]',
+  disabled: 'opacity-45 cursor-not-allowed',
+}
+
+/**
+ * Аккордеон: композиция пресета (список + пункт + заголовок + шеврон +
+ * содержимое) + тема уровня 2 + pt-секции. Один resolve на оба компонента:
+ * корень применяет root, панели — остальные секции по своему состоянию.
+ */
+export function resolveAccordionPt(pt?: SkAccordionPt): {
+  root: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  trigger: { class: string; style?: Record<string, string> }
+  triggerActive: { class: string; style?: Record<string, string> }
+  icon: { class: string; style?: Record<string, string> }
+  iconActive: { class: string; style?: Record<string, string> }
+  content: { class: string; style?: Record<string, string> }
+  contentInner: { class: string; style?: Record<string, string> }
+  contentOpen: { class: string }
+  contentClosed: { class: string }
+  disabled: { class: string }
+} {
+  const preset = accordionPreset
+  const theme = skTheme().accordion
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    trigger: { class: twMerge(preset.trigger, theme?.trigger, pt?.trigger?.class), style: pt?.trigger?.style },
+    triggerActive: { class: twMerge(preset.triggerActive, theme?.triggerActive, pt?.triggerActive?.class), style: pt?.triggerActive?.style },
+    icon: { class: twMerge(preset.icon, theme?.icon, pt?.icon?.class), style: pt?.icon?.style },
+    iconActive: { class: twMerge(preset.iconActive, theme?.iconActive, pt?.iconActive?.class), style: pt?.iconActive?.style },
+    content: { class: twMerge(preset.content, theme?.content, pt?.content?.class), style: pt?.content?.style },
+    contentInner: { class: twMerge(preset.contentInner, theme?.contentInner, pt?.contentInner?.class), style: pt?.contentInner?.style },
+    contentOpen: { class: preset.contentOpen },
+    contentClosed: { class: preset.contentClosed },
+    disabled: { class: preset.disabled },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset }
