@@ -26,6 +26,7 @@ import type {
   SkDropdownMenuPt,
   SkFieldsetPt,
   SkInputPt,
+  SkRatingPt,
   SkLabelPt,
   SkNavbarPt,
   SkPagerPt,
@@ -114,6 +115,8 @@ export interface SkThemeConfig {
   pager?: SkComponentTheme<SkPagerPt>
   /** Fieldset: секции root, legend, description, content */
   fieldset?: SkComponentTheme<SkFieldsetPt>
+  /** Rating: секции root, item, itemActive, static, icon, iconActive */
+  rating?: SkComponentTheme<SkRatingPt>
 }
 
 /**
@@ -153,4 +156,5 @@ export const skThemeComponents = [
   'anchorPanel',
   'pager',
   'fieldset',
+  'rating',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

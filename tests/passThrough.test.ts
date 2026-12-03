@@ -23,6 +23,7 @@ import {
   resolvePagerPt,
   resolvePaginationPt,
   resolvePopoverPt,
+  resolveRatingPt,
   resolveSideNavPt,
   resolveStepsPt,
   resolveTablePt,
@@ -751,5 +752,29 @@ describe('resolveFieldsetPt', () => {
     expect(r.root.class).toContain('border-blue-500')
     expect(r.root.class).not.toContain('border-red-500')
     expect(r.root.class).not.toContain('border-panel-border')
+  })
+})
+
+describe('resolveRatingPt', () => {
+  it('пресет: ряд звёзд, кнопка с фокус-рингом и hover, активная с заливкой, показ без интерактивности', () => {
+    const r = resolveRatingPt()
+    expect(r.root.class).toContain('inline-flex')
+    expect(r.item.class).toContain('rounded-item')
+    expect(r.item.class).toContain('cursor-pointer')
+    expect(r.item.class).toContain('focus-visible:ring-2')
+    expect(r.itemActive.class).toContain('text-silver')
+    expect(r.static.class).toContain('text-slate-warm')
+    expect(r.static.class).not.toContain('cursor-pointer')
+    expect(r.icon.class).toContain('text-[18px]')
+    expect(r.iconActive.class).toContain('fill-current')
+    expect(r.disabled.class).toContain('pointer-events-none')
+  })
+
+  it('уровень 2 и pt: звезда темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ rating: { item: 'text-red-500' } })
+    const r = resolveRatingPt({ item: { class: 'text-blue-500' } })
+    expect(r.item.class).toContain('text-blue-500')
+    expect(r.item.class).not.toContain('text-red-500')
+    expect(r.item.class).not.toContain('text-slate-warm')
   })
 })

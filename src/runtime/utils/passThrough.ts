@@ -2907,8 +2907,71 @@ export function resolveFieldsetPt(pt?: SkFieldsetPt): {
   }
 }
 
+/* ─────────────── SkRating ─────────────── */
+
+export interface SkRatingPt {
+  /** Корень — ряд звёзд (radiogroup) */
+  root?: SkPtSection
+  /** Звезда-кнопка — режим выбора */
+  item?: SkPtSection
+  /** Выбранная звезда поверх item */
+  itemActive?: SkPtSection
+  /** Звезда-спан — режим показа (readonly/disabled) */
+  static?: SkPtSection
+  /** Иконка звезды */
+  icon?: SkPtSection
+  /** Заливка выбранной звезды поверх icon */
+  iconActive?: SkPtSection
+}
+
+/**
+ * Пресет рейтинга: ряд звёзд-кнопок (radiogroup), пустая звезда приглушена,
+ * выбранная — серебро с заливкой. Режим показа (readonly/disabled) — спаны
+ * без интерактивных классов; недоступность — глушение из пресета.
+ */
+export const ratingPreset = {
+  root: 'inline-flex items-center gap-0.5',
+  item: [
+    'inline-flex items-center justify-center rounded-item p-1 text-slate-warm cursor-pointer',
+    'transition-colors duration-150 hover:text-silver',
+    'focus:outline-none focus-visible:ring-2 focus-visible:ring-silver',
+  ].join(' '),
+  itemActive: 'text-silver',
+  static: 'inline-flex items-center justify-center rounded-item p-1 text-slate-warm',
+  icon: 'text-[18px]',
+  iconActive: 'fill-current',
+  disabled: 'opacity-45 pointer-events-none',
+}
+
+/**
+ * Рейтинг: композиция пресета (ряд + звезда + заливка) + тема уровня 2 +
+ * pt-секции. Состояния выбора собирает шаблон (itemActive/iconActive по
+ * значению), disabled применяется из пресета.
+ */
+export function resolveRatingPt(pt?: SkRatingPt): {
+  root: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  static: { class: string; style?: Record<string, string> }
+  icon: { class: string; style?: Record<string, string> }
+  iconActive: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = ratingPreset
+  const theme = skTheme().rating
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    static: { class: twMerge(preset.static, theme?.static, pt?.static?.class), style: pt?.static?.style },
+    icon: { class: twMerge(preset.icon, theme?.icon, pt?.icon?.class), style: pt?.icon?.style },
+    iconActive: { class: twMerge(preset.iconActive, theme?.iconActive, pt?.iconActive?.class), style: pt?.iconActive?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset }
