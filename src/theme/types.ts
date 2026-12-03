@@ -35,6 +35,7 @@ import type {
   SkPopoverPt,
   SkSelectPt,
   SkSideNavPt,
+  SkSkipLinkPt,
   SkStepsPt,
   SkTimePickerPt,
   SkToasterPt,
@@ -120,6 +121,8 @@ export interface SkThemeConfig {
   rating?: SkComponentTheme<SkRatingPt>
   /** Accordion: секции root, item, itemActive, trigger, triggerActive, icon, iconActive, content, contentInner */
   accordion?: SkComponentTheme<SkAccordionPt>
+  /** SkipLink: секция root */
+  skipLink?: SkComponentTheme<SkSkipLinkPt>
 }
 
 /**
@@ -161,4 +164,5 @@ export const skThemeComponents = [
   'fieldset',
   'rating',
   'accordion',
+  'skipLink',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

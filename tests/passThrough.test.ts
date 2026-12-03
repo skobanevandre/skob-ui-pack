@@ -26,6 +26,7 @@ import {
   resolvePopoverPt,
   resolveRatingPt,
   resolveSideNavPt,
+  resolveSkipLinkPt,
   resolveStepsPt,
   resolveTablePt,
   resolveTabsPt,
@@ -804,5 +805,30 @@ describe('resolveAccordionPt', () => {
     expect(r.item.class).toContain('border-blue-500')
     expect(r.item.class).not.toContain('border-red-500')
     expect(r.item.class).not.toContain('border-panel-border')
+  })
+})
+
+describe('resolveSkipLinkPt', () => {
+  it('пресет: скрыта до фокуса, по Tab — панель поверх слоёв в левом верхнем углу', () => {
+    const r = resolveSkipLinkPt()
+    expect(r.root.class).toContain('sr-only')
+    expect(r.root.class).toContain('focus:not-sr-only')
+    expect(r.root.class).toContain('focus:fixed')
+    expect(r.root.class).toContain('focus:z-[9995]')
+    expect(r.root.class).toContain('focus:rounded-control')
+    expect(r.root.class).toContain('focus:bg-panel-overlay')
+  })
+
+  it('уровень 2 и pt: ссылка темизируется, pt сильнее темы; not-sr-only вытесняет sr-only', () => {
+    __setSkobUiTheme({ skipLink: { root: 'focus:bg-red-500' } })
+    const r = resolveSkipLinkPt({ root: { class: 'focus:bg-blue-500' } })
+    expect(r.root.class).toContain('focus:bg-blue-500')
+    expect(r.root.class).not.toContain('focus:bg-red-500')
+    expect(r.root.class).not.toContain('focus:bg-panel-overlay')
+
+    const revealed = resolveSkipLinkPt({ root: { class: 'not-sr-only' } })
+    expect(revealed.root.class).toContain('not-sr-only')
+    // подстрока «sr-only» сидит внутри «focus:not-sr-only» — проверяем токены
+    expect(revealed.root.class.split(' ')).not.toContain('sr-only')
   })
 })

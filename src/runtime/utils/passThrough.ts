@@ -3059,8 +3059,44 @@ export function resolveAccordionPt(pt?: SkAccordionPt): {
   }
 }
 
+/* ─────────────── SkSkipLink ─────────────── */
+
+export interface SkSkipLinkPt {
+  /** Ссылка — скрыта до фокуса, по Tab раскрывается над страницей */
+  root?: SkPtSection
+}
+
+/**
+ * Пресет ссылки пропуска: sr-only до фокуса, по Tab — фиксированная
+ * панель в левом верхнем углу поверх всех слоёв сайта (z-9995 — выше
+ * тостера). Секция одна; «not-sr-only» в том же конфликте twMerge, что
+ * и «sr-only», — pt может раскрыть ссылку постоянно.
+ */
+export const skipLinkPreset = {
+  root: [
+    'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9995]',
+    'focus:inline-flex focus:items-center focus:rounded-control focus:border focus:border-panel-border',
+    'focus:bg-panel-overlay focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ivory',
+    'focus:shadow-[0_8px_30px_var(--color-shadow)] focus:cursor-pointer',
+  ].join(' '),
+}
+
+/**
+ * Ссылка пропуска: композиция пресета + тема уровня 2 + pt-секция.
+ * Состояний нет — видимость управляет фокус самой ссылки.
+ */
+export function resolveSkipLinkPt(pt?: SkSkipLinkPt): {
+  root: { class: string; style?: Record<string, string> }
+} {
+  const preset = skipLinkPreset
+  const theme = skTheme().skipLink
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset }
