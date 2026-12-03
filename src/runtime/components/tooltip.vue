@@ -50,6 +50,9 @@ const resolved = computed(() => resolveTooltipPt({ position: props.position }, p
 /** Обёртка-триггер: источник событий и точка отсчёта для панели */
 const triggerRef = ref<HTMLElement | null>(null)
 
+/** Панель — из Teleport, тот же узел, что в DOM (для измерения) */
+const panelRef = ref<HTMLElement | null>(null)
+
 /** Панель открыта */
 const open = ref(false)
 
@@ -77,17 +80,17 @@ const removeListeners = () => {
   window.removeEventListener('resize', measure)
 }
 
-/** Доля смещения панели от позиции триггера для каждой стороны */
+/** Смещения панели: x/y — доля триггера (точка крепления), ox/oy — доля панели (центрирование), gx/gy — пиксельный зазор */
 const placement = computed(() => {
   const pos = props.position
-  if (pos === 'bottom') return { x: 0.5, y: 1, ox: -50, oy: 8 }
-  if (pos === 'left') return { x: 0, y: 0.5, ox: -100, oy: -50 }
-  if (pos === 'right') return { x: 1, y: 0.5, ox: 0, oy: -50 }
+  if (pos === 'bottom') return { x: 0.5, y: 1, ox: -50, oy: 0, gx: 0, gy: 8 }
+  if (pos === 'left') return { x: 0, y: 0.5, ox: -100, oy: -50, gx: -8, gy: 0 }
+  if (pos === 'right') return { x: 1, y: 0.5, ox: 0, oy: -50, gx: 8, gy: 0 }
   // top
-  return { x: 0.5, y: 0, ox: -50, oy: -100 }
+  return { x: 0.5, y: 0, ox: -50, oy: -100, gx: 0, gy: -8 }
 })
 
-/** Измерить триггер и положить fixed-координаты панели, прижимая к экрану */
+/** Измерить триггер и панель и положить fixed-координаты, прижимая к экрану */
 const measure = () => {
   const el = triggerRef.value
   if (!el) return
@@ -97,10 +100,17 @@ const measure = () => {
   const top = rect.top + rect.height * p.y
   const vw = window.innerWidth
   const vh = window.innerHeight
-  const pw = 240
-  const ph = 48
-  let x = left + (p.ox / 100) * pw
-  let y = top + (p.oy / 100) * ph
+  // Реальные размеры панели: ширина зависит от текста; offsetWidth/
+  // offsetHeight — размеры раскладки, transform-анимация их не занижает
+  let pw = 240
+  let ph = 48
+  const panel = panelRef.value
+  if (panel) {
+    pw = panel.offsetWidth
+    ph = panel.offsetHeight
+  }
+  let x = left + (p.ox / 100) * pw + p.gx
+  let y = top + (p.oy / 100) * ph + p.gy
   x = Math.max(8, Math.min(x, vw - pw - 8))
   y = Math.max(8, Math.min(y, vh - ph - 8))
   coords.value = { x, y }
@@ -169,6 +179,7 @@ onBeforeUnmount(() => {
         <div
           v-if="open && hasContent"
           :id="tooltipId"
+          ref="panelRef"
           role="tooltip"
           :style="{ position: 'fixed', left: `${coords.x}px`, top: `${coords.y}px` }"
           :class="resolved.panel.class"

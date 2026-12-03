@@ -72,14 +72,14 @@ const removeListeners = () => {
   window.removeEventListener('resize', measure)
 }
 
-/** Доля смещения панели от позиции триггера для каждой стороны */
+/** Смещения панели: x/y — доля триггера (точка крепления), ox/oy — доля панели (центрирование), gx/gy — пиксельный зазор */
 const placement = computed(() => {
   const pos = props.position
-  if (pos === 'bottom') return { x: 0.5, y: 1, ox: -50, oy: 8 }
-  if (pos === 'top') return { x: 0.5, y: 0, ox: -50, oy: -100 }
-  if (pos === 'left') return { x: 0, y: 0.5, ox: -100, oy: -50 }
+  if (pos === 'bottom') return { x: 0.5, y: 1, ox: -50, oy: 0, gx: 0, gy: 8 }
+  if (pos === 'top') return { x: 0.5, y: 0, ox: -50, oy: -100, gx: 0, gy: -8 }
+  if (pos === 'left') return { x: 0, y: 0.5, ox: -100, oy: -50, gx: -8, gy: 0 }
   // right
-  return { x: 1, y: 0.5, ox: 0, oy: -50 }
+  return { x: 1, y: 0.5, ox: 0, oy: -50, gx: 8, gy: 0 }
 })
 
 /** Измерить триггер и панель и положить fixed-координаты, прижимая к экрану */
@@ -96,12 +96,13 @@ const measure = () => {
   let ph = 240
   const panel = panelRef.value
   if (panel) {
-    const prect = panel.getBoundingClientRect()
-    pw = prect.width
-    ph = prect.height
+    // offsetWidth/offsetHeight — размеры раскладки без transform: панель
+    // меряется честно даже в момент scale-анимации появления
+    pw = panel.offsetWidth
+    ph = panel.offsetHeight
   }
-  let x = left + (p.ox / 100) * pw
-  let y = top + (p.oy / 100) * ph
+  let x = left + (p.ox / 100) * pw + p.gx
+  let y = top + (p.oy / 100) * ph + p.gy
   x = Math.max(8, Math.min(x, vw - pw - 8))
   y = Math.max(8, Math.min(y, vh - ph - 8))
   coords.value = { x, y }
