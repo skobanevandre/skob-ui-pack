@@ -2779,8 +2779,90 @@ export function resolveAnchorPanelPt(pt?: SkAnchorPanelPt): {
   }
 }
 
+/* ─────────────── SkPager ─────────────── */
+
+/** Цель пейджера: предыдущая или следующая запись последовательности */
+export interface SkPagerItem {
+  /** Заголовок цели */
+  label: string
+  /** Подпись назначения над заголовком; по умолчанию «Назад» у prev и «Вперёд» у next */
+  hint?: string
+  /** Идентификатор для select; по умолчанию — to, без to — label */
+  value?: string
+  /** Адрес NuxtLink; без to — кнопка с событием select */
+  to?: string
+  /** Цель недоступна (клик и фокус отключены) */
+  disabled?: boolean
+}
+
+export interface SkPagerPt {
+  /** Корень <nav> — ряд «назад … вперёд» */
+  root?: SkPtSection
+  /** Левая карточка — цель назад */
+  prev?: SkPtSection
+  /** Правая карточка — цель вперёд */
+  next?: SkPtSection
+  /** Подпись назначения рядом с шевроном */
+  hint?: SkPtSection
+  /** Заголовок цели под подписью */
+  label?: SkPtSection
+  /** Шеврон-стрелка */
+  arrow?: SkPtSection
+}
+
+/**
+ * Пресет пейджера: две карточки-цели по краям ряда (justify-between),
+ * prev прижата влево, next вправо с зеркальным выравниванием текста.
+ * Карточка — панель с рамкой и wash-подложкой на hover. Активного пункта
+ * нет — обе цели «не здесь», поэтому состояние в resolve не собирается.
+ */
+export const pagerPreset = {
+  root: 'flex items-stretch justify-between gap-3',
+  prev: [
+    'inline-flex min-w-0 flex-col items-start gap-1 rounded-control border px-4 py-3 text-left',
+    'border-panel-border bg-panel cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash',
+  ].join(' '),
+  next: [
+    'inline-flex min-w-0 flex-col items-end gap-1 rounded-control border px-4 py-3 text-right',
+    'border-panel-border bg-panel cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash',
+  ].join(' '),
+  hint: 'inline-flex items-center gap-1 text-xs text-slate-warm',
+  label: 'text-sm font-medium text-ivory',
+  arrow: 'text-[14px] shrink-0',
+  disabled: 'opacity-45 cursor-not-allowed pointer-events-none',
+}
+
+/**
+ * Пейджер: композиция пресета (корень + карточки + подписи + шеврон)
+ * + тема уровня 2 + pt-секции. Динамических состояний нет — активного
+ * пункта у пейджера нет, disabled применяется в шаблоне из пресета.
+ */
+export function resolvePagerPt(pt?: SkPagerPt): {
+  root: { class: string; style?: Record<string, string> }
+  prev: { class: string; style?: Record<string, string> }
+  next: { class: string; style?: Record<string, string> }
+  hint: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
+  arrow: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = pagerPreset
+  const theme = skTheme().pager
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    prev: { class: twMerge(preset.prev, theme?.prev, pt?.prev?.class), style: pt?.prev?.style },
+    next: { class: twMerge(preset.next, theme?.next, pt?.next?.class), style: pt?.next?.style },
+    hint: { class: twMerge(preset.hint, theme?.hint, pt?.hint?.class), style: pt?.hint?.style },
+    label: { class: twMerge(preset.label, theme?.label, pt?.label?.class), style: pt?.label?.style },
+    arrow: { class: twMerge(preset.arrow, theme?.arrow, pt?.arrow?.class), style: pt?.arrow?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset }

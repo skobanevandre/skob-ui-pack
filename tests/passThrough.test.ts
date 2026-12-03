@@ -19,6 +19,7 @@ import {
   resolveInputPt,
   resolveLabelPt,
   resolveNavbarPt,
+  resolvePagerPt,
   resolvePaginationPt,
   resolvePopoverPt,
   resolveSideNavPt,
@@ -701,5 +702,31 @@ describe('resolveAnchorPanelPt', () => {
     expect(r.viewport.class).toContain('text-blue-500')
     expect(r.viewport.class).not.toContain('text-red-500')
     expect(r.viewport.class).not.toContain('text-slate-warm')
+  })
+})
+
+describe('resolvePagerPt', () => {
+  it('пресет: две карточки по краям ряда, next с зеркальным выравниванием, disabled глушит карточку', () => {
+    const r = resolvePagerPt()
+    expect(r.root.class).toContain('justify-between')
+    expect(r.root.class).toContain('items-stretch')
+    expect(r.prev.class).toContain('items-start')
+    expect(r.prev.class).toContain('text-left')
+    expect(r.prev.class).toContain('rounded-control')
+    expect(r.prev.class).toContain('hover:bg-wash')
+    expect(r.next.class).toContain('items-end')
+    expect(r.next.class).toContain('text-right')
+    expect(r.hint.class).toContain('text-xs')
+    expect(r.label.class).toContain('text-ivory')
+    expect(r.arrow.class).toContain('shrink-0')
+    expect(r.disabled.class).toContain('pointer-events-none')
+  })
+
+  it('уровень 2 и pt: карточка темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ pager: { prev: 'text-red-500' } })
+    const r = resolvePagerPt({ prev: { class: 'text-blue-500' } })
+    expect(r.prev.class).toContain('text-blue-500')
+    expect(r.prev.class).not.toContain('text-red-500')
+    expect(r.prev.class).not.toContain('text-ivory')
   })
 })

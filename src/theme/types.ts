@@ -27,6 +27,7 @@ import type {
   SkInputPt,
   SkLabelPt,
   SkNavbarPt,
+  SkPagerPt,
   SkPaginationPt,
   SkPopoverPt,
   SkSelectPt,
@@ -108,6 +109,8 @@ export interface SkThemeConfig {
   bottomNav?: SkComponentTheme<SkBottomNavPt>
   /** AnchorPanel: секции root, anchor, viewport */
   anchorPanel?: SkComponentTheme<SkAnchorPanelPt>
+  /** Pager: секции root, prev, next, hint, label, arrow */
+  pager?: SkComponentTheme<SkPagerPt>
 }
 
 /**
@@ -145,4 +148,5 @@ export const skThemeComponents = [
   'anchor',
   'bottomNav',
   'anchorPanel',
+  'pager',
 ] as const satisfies readonly (keyof SkThemeConfig)[]
