@@ -17,6 +17,7 @@ import {
   resolvePaginationPt,
   resolvePopoverPt,
   resolveSideNavPt,
+  resolveStepsPt,
   resolveTablePt,
   resolveTabsPt,
   resolveTimePickerPt,
@@ -574,5 +575,26 @@ describe('resolveBreadcrumbsPt', () => {
     expect(r.current.class).toContain('text-blue-500')
     expect(r.current.class).not.toContain('text-red-500')
     expect(r.current.class).not.toContain('text-ivory-muted')
+  })
+})
+
+describe('resolveStepsPt', () => {
+  it('пресет: маркер-круг на pill-токене, линия-разделитель, активные секции', () => {
+    const r = resolveStepsPt()
+    expect(r.marker.class).toContain('rounded-pill')
+    expect(r.marker.class).toContain('h-7 w-7')
+    expect(r.connector.class).toContain('flex-1')
+    expect(r.connector.class).toContain('bg-panel-border')
+    expect(r.itemActive.class).toContain('text-ivory')
+    expect(r.markerCompleted.class).toContain('text-silver')
+    expect(r.disabled.class).toContain('pointer-events-none')
+  })
+
+  it('уровень 2 и pt: маркер текущего темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ steps: { markerActive: 'bg-red-500' } })
+    const r = resolveStepsPt({ markerActive: { class: 'bg-blue-500' } })
+    expect(r.markerActive.class).toContain('bg-blue-500')
+    expect(r.markerActive.class).not.toContain('bg-red-500')
+    expect(r.markerActive.class).not.toContain('bg-wash')
   })
 })

@@ -27,6 +27,7 @@ import type {
   SkPopoverPt,
   SkSelectPt,
   SkSideNavPt,
+  SkStepsPt,
   SkTimePickerPt,
   SkToasterPt,
   SkTooltipPt,
@@ -93,6 +94,8 @@ export interface SkThemeConfig {
   sideNav?: SkComponentTheme<SkSideNavPt>
   /** Breadcrumbs: секции root, list, item, itemLink, current, separator, overflow */
   breadcrumbs?: SkComponentTheme<SkBreadcrumbsPt>
+  /** Steps: секции root, item, itemActive, marker, markerActive, markerCompleted, label, description, connector */
+  steps?: SkComponentTheme<SkStepsPt>
 }
 
 /**
@@ -125,4 +128,5 @@ export const skThemeComponents = [
   'navbar',
   'sideNav',
   'breadcrumbs',
+  'steps',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

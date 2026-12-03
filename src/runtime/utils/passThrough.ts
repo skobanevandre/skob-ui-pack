@@ -2184,7 +2184,7 @@ export interface SkNavItem {
   disabled?: boolean
 }
 
-/** Значение пункта по умолчанию: value, затем to, затем label */
+/** Значение пункта по умолчанию: value, затем to, затем label. Тот же порядок у шагов SkSteps (там нет to) */
 export function skNavItemValue(item: Pick<SkNavItem, 'value' | 'to' | 'label'>): string {
   return item.value ?? item.to ?? item.label
 }
@@ -2401,8 +2401,101 @@ export function resolveBreadcrumbsPt(pt?: SkBreadcrumbsPt): {
   }
 }
 
+/* ─────────────── SkSteps ─────────────── */
+
+/** Шаг SkSteps */
+export interface SkStep {
+  /** Текст шага */
+  label: string
+  /** Вторая строка под текстом шага */
+  description?: string
+  /** Идентификатор для v-model; по умолчанию — label */
+  value?: string
+  /** Шаг недоступен (клик и фокус отключены) */
+  disabled?: boolean
+}
+
+export interface SkStepsPt {
+  /** Корень <ol> */
+  root?: SkPtSection
+  /** Кнопка шага */
+  item?: SkPtSection
+  /** Текущий шаг (поверх item) */
+  itemActive?: SkPtSection
+  /** Маркер шага — круг с номером или галочкой */
+  marker?: SkPtSection
+  /** Маркер текущего шага (поверх marker) */
+  markerActive?: SkPtSection
+  /** Маркер завершённого шага (поверх marker) */
+  markerCompleted?: SkPtSection
+  /** Текст шага */
+  label?: SkPtSection
+  /** Вторая строка под текстом шага */
+  description?: SkPtSection
+  /** Линия-разделитель между шагами */
+  connector?: SkPtSection
+}
+
+/**
+ * Пресет шагов: горизонтальная лента «круг — линия — круг». Состояния
+ * (завершён / текущий / предстоящий) считает SkSteps по индексам
+ * относительно modelValue: завершённому рисует галочку check, текущему —
+ * aria-current, предстоящему — номер. Активные секции применяются
+ * в шаблоне по условию. Вертикальную ленту делает pt root (flex-col).
+ */
+export const stepsPreset = {
+  root: 'flex w-full items-center',
+  item: [
+    'flex min-w-0 items-center gap-2.5 rounded-item px-2 py-1.5 text-left',
+    'text-sm text-slate-warm select-none cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash-soft hover:text-ivory',
+  ].join(' '),
+  itemActive: 'text-ivory',
+  marker: 'flex h-7 w-7 shrink-0 items-center justify-center rounded-pill border border-panel-border bg-panel text-[12px] font-medium',
+  markerActive: 'border-silver bg-wash text-ivory',
+  markerCompleted: 'border-panel-border-strong text-silver',
+  label: 'truncate font-medium',
+  description: 'truncate text-xs font-light text-slate-warm',
+  connector: 'h-px min-w-4 flex-1 bg-panel-border',
+  disabled: 'opacity-45 cursor-not-allowed pointer-events-none',
+}
+
+/**
+ * Шаги: композиция пресета (корень + шаг + маркер + его состояния + тексты +
+ * линия) + тема уровня 2 + pt-секции. Состояния — не данные шага: их считает
+ * SkSteps, секции itemActive/markerActive/markerCompleted применяются
+ * в шаблоне по условию.
+ */
+export function resolveStepsPt(pt?: SkStepsPt): {
+  root: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  marker: { class: string; style?: Record<string, string> }
+  markerActive: { class: string; style?: Record<string, string> }
+  markerCompleted: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
+  description: { class: string; style?: Record<string, string> }
+  connector: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = stepsPreset
+  const theme = skTheme().steps
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    marker: { class: twMerge(preset.marker, theme?.marker, pt?.marker?.class), style: pt?.marker?.style },
+    markerActive: { class: twMerge(preset.markerActive, theme?.markerActive, pt?.markerActive?.class), style: pt?.markerActive?.style },
+    markerCompleted: { class: twMerge(preset.markerCompleted, theme?.markerCompleted, pt?.markerCompleted?.class), style: pt?.markerCompleted?.style },
+    label: { class: twMerge(preset.label, theme?.label, pt?.label?.class), style: pt?.label?.style },
+    description: { class: twMerge(preset.description, theme?.description, pt?.description?.class), style: pt?.description?.style },
+    connector: { class: twMerge(preset.connector, theme?.connector, pt?.connector?.class), style: pt?.connector?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset }
