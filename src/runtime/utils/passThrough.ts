@@ -2605,8 +2605,76 @@ export function resolveDropdownMenuPt(pt?: SkDropdownMenuPt): {
   }
 }
 
+/* ─────────────── SkAnchor ─────────────── */
+
+/** Пункт оглавления SkAnchor */
+export interface SkAnchorItem {
+  /** id целевого элемента на странице (без #) */
+  id: string
+  /** Текст пункта */
+  label: string
+  /** Имя иконки из реестра SkIcon */
+  icon?: string
+}
+
+export interface SkAnchorPt {
+  /** Корень <nav> */
+  root?: SkPtSection
+  /** Список пунктов <ul> */
+  list?: SkPtSection
+  /** Пункт оглавления (ссылка) */
+  item?: SkPtSection
+  /** Активный пункт (поверх item) */
+  itemActive?: SkPtSection
+  /** Иконка внутри пункта */
+  itemIcon?: SkPtSection
+}
+
+/**
+ * Пресет оглавления: вертикальный список пунктов семейства sideNav —
+ * строки с подложкой wash на hover и активности. Активный раздел считает
+ * SkAnchor при прокрутке (scroll-spy) и на клике, itemActive применяется
+ * в шаблоне по условию. Ширину и позиционирование (sticky-колонка) —
+ * за потребителем через pt root.
+ */
+export const anchorPreset = {
+  root: 'flex flex-col select-none',
+  list: 'flex flex-col gap-0.5',
+  item: [
+    'flex items-center gap-2.5 whitespace-nowrap rounded-item px-3 py-1.5',
+    'text-sm text-slate-warm cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash-soft hover:text-ivory',
+  ].join(' '),
+  itemActive: 'bg-wash text-ivory',
+  itemIcon: 'text-[14px] shrink-0',
+}
+
+/**
+ * Оглавление: композиция пресета (корень + список + пункт + активный +
+ * иконка) + тема уровня 2 + pt-секции. Динамических состояний нет —
+ * активность держит SkAnchor (scroll-spy и клик), itemActive применяется
+ * в шаблоне по условию.
+ */
+export function resolveAnchorPt(pt?: SkAnchorPt): {
+  root: { class: string; style?: Record<string, string> }
+  list: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  itemIcon: { class: string; style?: Record<string, string> }
+} {
+  const preset = anchorPreset
+  const theme = skTheme().anchor
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    list: { class: twMerge(preset.list, theme?.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: twMerge(preset.itemIcon, theme?.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   resolveAlertPt,
+  resolveAnchorPt,
   resolveBadgePt,
   resolveBreadcrumbsPt,
   resolveButtonPt,
@@ -631,5 +632,26 @@ describe('resolveDropdownMenuPt', () => {
     expect(r.class).toContain('text-blue-500')
     expect(r.class).not.toContain('text-red-500')
     expect(r.class).not.toContain('text-ivory')
+  })
+})
+
+describe('resolveAnchorPt', () => {
+  it('пресет: вертикальный список, пункт с wash-подложкой на hover', () => {
+    const r = resolveAnchorPt()
+    expect(r.root.class).toContain('flex flex-col')
+    expect(r.list.class).toContain('flex flex-col')
+    expect(r.item.class).toContain('rounded-item')
+    expect(r.item.class).toContain('hover:bg-wash-soft')
+    expect(r.itemActive.class).toContain('bg-wash')
+    expect(r.itemActive.class).toContain('text-ivory')
+    expect(r.itemIcon.class).toContain('shrink-0')
+  })
+
+  it('уровень 2 и pt: пункт темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ anchor: { item: 'text-red-500' } })
+    const r = resolveAnchorPt({ item: { class: 'text-blue-500' } })
+    expect(r.item.class).toContain('text-blue-500')
+    expect(r.item.class).not.toContain('text-red-500')
+    expect(r.item.class).not.toContain('text-slate-warm')
   })
 })
