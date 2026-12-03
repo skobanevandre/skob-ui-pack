@@ -2861,8 +2861,54 @@ export function resolvePagerPt(pt?: SkPagerPt): {
   }
 }
 
+/* ─────────────── SkFieldset ─────────────── */
+
+export interface SkFieldsetPt {
+  /** Корень <fieldset> — рамка группы */
+  root?: SkPtSection
+  /** Заголовок группы — нативный <legend> на верхней рамке */
+  legend?: SkPtSection
+  /** Пояснение под заголовком */
+  description?: SkPtSection
+  /** Обёртка содержимого — стек полей */
+  content?: SkPtSection
+}
+
+/**
+ * Пресет группы полей: рамка без заливки (внутри — свои поля с bg-panel),
+ * legend перекрывает верхнюю рамку — «вырез» в линии под заголовок.
+ * Динамических состояний нет: недоступность группы — нативный disabled
+ * на fieldset, браузер гасит вложенные контролы сам.
+ */
+export const fieldsetPreset = {
+  root: 'rounded-panel border border-panel-border p-5',
+  legend: 'px-2 text-sm font-medium text-ivory',
+  description: 'mt-1 mb-4 text-xs text-slate-warm',
+  content: 'flex flex-col gap-4',
+}
+
+/**
+ * Группа полей: композиция пресета (рамка + legend + описание + стек)
+ * + тема уровня 2 + pt-секции. Состояний нет — disabled нативный.
+ */
+export function resolveFieldsetPt(pt?: SkFieldsetPt): {
+  root: { class: string; style?: Record<string, string> }
+  legend: { class: string; style?: Record<string, string> }
+  description: { class: string; style?: Record<string, string> }
+  content: { class: string; style?: Record<string, string> }
+} {
+  const preset = fieldsetPreset
+  const theme = skTheme().fieldset
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    legend: { class: twMerge(preset.legend, theme?.legend, pt?.legend?.class), style: pt?.legend?.style },
+    description: { class: twMerge(preset.description, theme?.description, pt?.description?.class), style: pt?.description?.style },
+    content: { class: twMerge(preset.content, theme?.content, pt?.content?.class), style: pt?.content?.style },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset }

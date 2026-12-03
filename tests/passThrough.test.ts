@@ -16,6 +16,7 @@ import {
   resolveDialogPt,
   resolveDropdownMenuItem,
   resolveDropdownMenuPt,
+  resolveFieldsetPt,
   resolveInputPt,
   resolveLabelPt,
   resolveNavbarPt,
@@ -728,5 +729,27 @@ describe('resolvePagerPt', () => {
     expect(r.prev.class).toContain('text-blue-500')
     expect(r.prev.class).not.toContain('text-red-500')
     expect(r.prev.class).not.toContain('text-ivory')
+  })
+})
+
+describe('resolveFieldsetPt', () => {
+  it('пресет: рамка без заливки, legend с отступом на рамке, описание приглушено, стек полей', () => {
+    const r = resolveFieldsetPt()
+    expect(r.root.class).toContain('rounded-panel')
+    expect(r.root.class).toContain('border-panel-border')
+    expect(r.root.class).not.toContain('bg-')
+    expect(r.legend.class).toContain('px-2')
+    expect(r.legend.class).toContain('text-ivory')
+    expect(r.description.class).toContain('text-xs')
+    expect(r.description.class).toContain('text-slate-warm')
+    expect(r.content.class).toContain('flex flex-col gap-4')
+  })
+
+  it('уровень 2 и pt: рамка темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ fieldset: { root: 'border-red-500' } })
+    const r = resolveFieldsetPt({ root: { class: 'border-blue-500' } })
+    expect(r.root.class).toContain('border-blue-500')
+    expect(r.root.class).not.toContain('border-red-500')
+    expect(r.root.class).not.toContain('border-panel-border')
   })
 })
