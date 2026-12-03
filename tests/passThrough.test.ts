@@ -11,6 +11,8 @@ import {
   resolveDatePickerDay,
   resolveDatePickerPt,
   resolveDialogPt,
+  resolveDropdownMenuItem,
+  resolveDropdownMenuPt,
   resolveInputPt,
   resolveLabelPt,
   resolveNavbarPt,
@@ -596,5 +598,38 @@ describe('resolveStepsPt', () => {
     expect(r.markerActive.class).toContain('bg-blue-500')
     expect(r.markerActive.class).not.toContain('bg-red-500')
     expect(r.markerActive.class).not.toContain('bg-wash')
+  })
+})
+
+describe('resolveDropdownMenuPt', () => {
+  it('пресет: панель на слое popover, разделитель на panel-border, встроенный триггер', () => {
+    const r = resolveDropdownMenuPt()
+    expect(r.panel.class).toContain('z-[9985]')
+    expect(r.panel.class).toContain('bg-panel-overlay')
+    expect(r.separator.class).toContain('bg-panel-border')
+    expect(r.trigger.class).toContain('rounded-control')
+    expect(r.itemIcon.class).toContain('shrink-0')
+    expect(r.transition.enterFrom).toContain('opacity-0')
+  })
+
+  it('пункт: danger красит error-тоном, disabled приглушает поверх всего', () => {
+    const idle = resolveDropdownMenuItem({}, undefined)
+    expect(idle.class).toContain('text-ivory')
+    expect(idle.class).not.toContain('text-error')
+
+    const danger = resolveDropdownMenuItem({ danger: true }, undefined)
+    expect(danger.class).toContain('text-error')
+    expect(danger.class).not.toContain('text-ivory')
+
+    const disabled = resolveDropdownMenuItem({ danger: true, disabled: true }, undefined)
+    expect(disabled.class).toContain('opacity-45')
+  })
+
+  it('уровень 2 и pt: пункт темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ dropdownMenu: { item: 'text-red-500' } })
+    const r = resolveDropdownMenuItem({}, { item: { class: 'text-blue-500' } })
+    expect(r.class).toContain('text-blue-500')
+    expect(r.class).not.toContain('text-red-500')
+    expect(r.class).not.toContain('text-ivory')
   })
 })

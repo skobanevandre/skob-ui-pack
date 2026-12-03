@@ -20,6 +20,7 @@ import type {
   SkConfirmDialogPt,
   SkDatePickerPt,
   SkDialogPt,
+  SkDropdownMenuPt,
   SkInputPt,
   SkLabelPt,
   SkNavbarPt,
@@ -96,6 +97,8 @@ export interface SkThemeConfig {
   breadcrumbs?: SkComponentTheme<SkBreadcrumbsPt>
   /** Steps: секции root, item, itemActive, marker, markerActive, markerCompleted, label, description, connector */
   steps?: SkComponentTheme<SkStepsPt>
+  /** DropdownMenu: секции root, trigger, panel, item, itemIcon, itemLabel, separator */
+  dropdownMenu?: SkComponentTheme<SkDropdownMenuPt>
 }
 
 /**
@@ -129,4 +132,5 @@ export const skThemeComponents = [
   'sideNav',
   'breadcrumbs',
   'steps',
+  'dropdownMenu',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

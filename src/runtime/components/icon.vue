@@ -58,6 +58,7 @@ const registry: Record<string, string[]> = {
     'm19.07 4.93-1.41 1.41',
   ],
   moon: ['M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'],
+  ellipsisVertical: ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'],
 }
 
 if (import.meta.dev && !registry[props.name]) {

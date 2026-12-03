@@ -2494,8 +2494,119 @@ export function resolveStepsPt(pt?: SkStepsPt): {
   }
 }
 
+/* ─────────────── SkDropdownMenu ─────────────── */
+
+/** Пункт меню SkDropdownMenu */
+export interface SkDropdownMenuItem {
+  /** Текст пункта; у разделителя не нужен */
+  label?: string
+  /** Имя иконки из реестра SkIcon */
+  icon?: string
+  /** Идентификатор пункта в событии select; по умолчанию label */
+  value?: string
+  /** Пункт недоступен: не отвечает и пропускается при обходе стрелками */
+  disabled?: boolean
+  /** Разрушительное действие — пункт красным (error) */
+  danger?: boolean
+  /** Разделитель вместо пункта: горизонтальная линия */
+  separator?: boolean
+}
+
+export interface SkDropdownMenuPt {
+  /** Обёртка триггера */
+  root?: SkPtSection
+  /** Встроенная икон-кнопка триггера; при своём триггере (слот) не применяется */
+  trigger?: SkPtSection
+  /** Панель меню (телепортируется в body) */
+  panel?: SkPtSection
+  /** Пункт меню; состояния danger/disabled собирает resolveDropdownMenuItem */
+  item?: SkPtSection
+  /** Иконка пункта */
+  itemIcon?: SkPtSection
+  /** Текст пункта */
+  itemLabel?: SkPtSection
+  /** Линия-разделитель между пунктами */
+  separator?: SkPtSection
+}
+
+/**
+ * Пресет dropdown-меню: обёртка триггера, встроенная икон-кнопка с
+ * многоточием, панель семейства select-панелей (телепорт в body, слой
+ * popover 9985 — выше диалогов, ниже тостера) и пункты. Состояния пункта
+ * (danger/disabled) — тоны внутри resolveDropdownMenuItem, отдельной
+ * секции для них нет.
+ */
+export const dropdownMenuPreset = {
+  root: 'relative inline-flex select-none',
+  trigger:
+    'flex h-9 w-9 items-center justify-center rounded-control text-slate-warm transition-colors duration-150 hover:bg-wash hover:text-ivory focus:outline-none',
+  panel:
+    'fixed z-[9985] min-w-[180px] rounded-control border border-panel-border bg-panel-overlay py-1 shadow-[0_8px_30px_var(--color-shadow)]',
+  item: {
+    base: 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors duration-150 cursor-pointer focus:outline-none',
+    idle: 'text-ivory hover:bg-wash focus:bg-wash-strong',
+    danger: 'text-error hover:bg-wash focus:bg-wash-strong',
+  },
+  itemIcon: 'text-[14px] shrink-0',
+  itemLabel: 'min-w-0 flex-1 truncate',
+  separator: 'my-1 h-px bg-panel-border',
+  disabled: 'opacity-45 cursor-not-allowed',
+  transition: {
+    enterActive: 'transition-[opacity,transform] duration-200 ease-out',
+    enterFrom: 'opacity-0 -translate-y-1',
+    enterTo: 'opacity-100 translate-y-0',
+    leaveActive: 'transition-[opacity,transform] duration-150 ease-in',
+    leaveFrom: 'opacity-100 translate-y-0',
+    leaveTo: 'opacity-0 -translate-y-1',
+  },
+}
+
+/**
+ * Пункт меню: база + тон (danger красит текстом error) + тема уровня 2
+ * (секция item) + pt-секция item; disabled приглушает поверх всего.
+ */
+export function resolveDropdownMenuItem(
+  state: { danger?: boolean; disabled?: boolean },
+  pt?: SkDropdownMenuPt,
+): { class: string; style?: Record<string, string> } {
+  const preset = dropdownMenuPreset.item
+  const theme = skTheme().dropdownMenu
+  const tone = state.danger ? preset.danger : preset.idle
+  return {
+    class: twMerge(preset.base, tone, theme?.item, pt?.item?.class, state.disabled ? dropdownMenuPreset.disabled : ''),
+    style: pt?.item?.style,
+  }
+}
+
+/**
+ * DropdownMenu: композиция пресета (обёртка + встроенный триггер + панель +
+ * иконка и текст пункта + разделитель) + тема уровня 2 + pt-секции.
+ * Пункт собирает resolveDropdownMenuItem.
+ */
+export function resolveDropdownMenuPt(pt?: SkDropdownMenuPt): {
+  root: { class: string; style?: Record<string, string> }
+  trigger: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  itemIcon: { class: string; style?: Record<string, string> }
+  itemLabel: { class: string; style?: Record<string, string> }
+  separator: { class: string; style?: Record<string, string> }
+  transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
+} {
+  const preset = dropdownMenuPreset
+  const theme = skTheme().dropdownMenu
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    trigger: { class: twMerge(preset.trigger, theme?.trigger, pt?.trigger?.class), style: pt?.trigger?.style },
+    panel: { class: twMerge(preset.panel, theme?.panel, pt?.panel?.class), style: pt?.panel?.style },
+    itemIcon: { class: twMerge(preset.itemIcon, theme?.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    itemLabel: { class: twMerge(preset.itemLabel, theme?.itemLabel, pt?.itemLabel?.class), style: pt?.itemLabel?.style },
+    separator: { class: twMerge(preset.separator, theme?.separator, pt?.separator?.class), style: pt?.separator?.style },
+    transition: preset.transition,
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset }
