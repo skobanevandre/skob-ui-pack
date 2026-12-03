@@ -11,6 +11,8 @@ import {
   resolveCardPt,
   resolveCheckboxPt,
   resolveColorPickerPt,
+  commandPalettePreset,
+  resolveCommandPalettePt,
   resolveConfirmDialogPt,
   resolveContextMenuItem,
   resolveContextMenuPt,
@@ -869,5 +871,33 @@ describe('resolveContextMenuPt / resolveContextMenuItem', () => {
     expect(r.panel.class).toContain('bg-blue-500')
     expect(r.panel.class).not.toContain('bg-red-500')
     expect(r.panel.class).not.toContain('bg-panel-overlay')
+  })
+})
+
+describe('resolveCommandPalettePt', () => {
+  it('пресет: модальная панель сверху по центру (слои Dialog), поиск с линией, wash-подложка активного', () => {
+    const r = resolveCommandPalettePt()
+    expect(r.backdrop.class).toContain('z-[7990]')
+    // z-слой панели живёт в пресет-only обёртке-центровщике
+    expect(commandPalettePreset.panelWrapper).toContain('z-[8000]')
+    expect(r.panel.class).toContain('max-w-lg')
+    expect(r.panel.class).toContain('bg-panel-raised')
+    expect(r.search.class).toContain('border-b')
+    expect(r.search.class).toContain('placeholder:text-ivory-faint')
+    expect(r.list.class).toContain('overflow-y-auto')
+    expect(r.group.class).toContain('uppercase')
+    expect(r.item.class).toContain('rounded-item')
+    expect(r.itemActive.class).toContain('bg-wash')
+    expect(r.itemHint.class).toContain('text-xs')
+    expect(r.empty.class).toContain('text-center')
+    expect(r.disabled.class).toContain('cursor-not-allowed')
+  })
+
+  it('уровень 2 и pt: панель темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ commandPalette: { panel: 'bg-red-500' } })
+    const r = resolveCommandPalettePt({ panel: { class: 'bg-blue-500' } })
+    expect(r.panel.class).toContain('bg-blue-500')
+    expect(r.panel.class).not.toContain('bg-red-500')
+    expect(r.panel.class).not.toContain('bg-panel-raised')
   })
 })

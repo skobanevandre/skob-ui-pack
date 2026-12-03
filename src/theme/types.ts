@@ -37,6 +37,7 @@ import type {
   SkSideNavPt,
   SkSkipLinkPt,
   SkStepsPt,
+  SkCommandPalettePt,
   SkContextMenuPt,
   SkTimePickerPt,
   SkToasterPt,
@@ -126,6 +127,8 @@ export interface SkThemeConfig {
   skipLink?: SkComponentTheme<SkSkipLinkPt>
   /** ContextMenu: секции root, panel, item, itemIcon, itemLabel, separator */
   contextMenu?: SkComponentTheme<SkContextMenuPt>
+  /** CommandPalette: секции backdrop, panel, search, list, group, item, itemActive, itemIcon, itemLabel, itemHint, empty */
+  commandPalette?: SkComponentTheme<SkCommandPalettePt>
 }
 
 /**
@@ -169,4 +172,5 @@ export const skThemeComponents = [
   'accordion',
   'skipLink',
   'contextMenu',
+  'commandPalette',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

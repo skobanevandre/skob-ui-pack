@@ -3177,8 +3177,133 @@ export function resolveContextMenuPt(pt?: SkContextMenuPt): {
   }
 }
 
+/* ─────────────── SkCommandPalette ─────────────── */
+
+/** Пункт палитры команд: действие с подписью, группой и иконкой */
+export interface SkCommandItem {
+  /** Подпись действия (участвует в поиске) */
+  label: string
+  /** Идентификатор события select; по умолчанию — label */
+  value?: string
+  /** Группа: заголовок над первым пунктом группы */
+  group?: string
+  /** Имя иконки из реестра SkIcon */
+  icon?: string
+  /** Дополнительный текст справа */
+  hint?: string
+  /** Пункт недоступен: не выбирается и в обходе пропускается */
+  disabled?: boolean
+}
+
+export interface SkCommandPalettePt {
+  /** Затемнение под панелью */
+  backdrop?: SkPtSection
+  /** Панель палитры */
+  panel?: SkPtSection
+  /** Поле поиска (нативный input) */
+  search?: SkPtSection
+  /** Список пунктов (скроллится) */
+  list?: SkPtSection
+  /** Заголовок группы */
+  group?: SkPtSection
+  /** Пункт действия */
+  item?: SkPtSection
+  /** Активный пункт поверх item */
+  itemActive?: SkPtSection
+  /** Иконка пункта */
+  itemIcon?: SkPtSection
+  /** Подпись пункта */
+  itemLabel?: SkPtSection
+  /** Дополнительный текст пункта справа */
+  itemHint?: SkPtSection
+  /** Сообщение «ничего не найдено» */
+  empty?: SkPtSection
+}
+
+/**
+ * Пресет палитры команд: модальная панель сверху по центру (язык Dialog:
+ * слой затемнения 7990, панель 8000), поле поиска с линией снизу, список
+ * с группами и wash-подложкой активного пункта. Обёртка-центровщик и
+ * анимация — пресет-only, вне pt.
+ */
+export const commandPalettePreset = {
+  backdrop: 'fixed inset-0 z-[7990] bg-backdrop backdrop-blur-[2px]',
+  panelWrapper: 'pointer-events-none fixed inset-0 z-[8000] flex items-start justify-center p-4 pt-[14vh]',
+  panel: 'pointer-events-auto relative flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-panel border border-panel-border bg-panel-raised shadow-[0_24px_80px_var(--color-shadow-strong)]',
+  search: 'w-full border-b border-panel-border bg-transparent px-4 py-3.5 text-sm text-ivory placeholder:text-ivory-faint focus:outline-none',
+  list: 'min-h-0 flex-1 overflow-y-auto overflow-x-clip p-2',
+  group: 'px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-warm',
+  item: [
+    'flex w-full items-center gap-2.5 rounded-item px-3 py-2 text-left text-sm text-ivory cursor-pointer',
+    'transition-colors duration-150',
+    'focus:outline-none',
+  ].join(' '),
+  itemActive: 'bg-wash',
+  itemIcon: 'text-[14px] shrink-0 text-slate-warm',
+  itemLabel: 'min-w-0 flex-1 truncate',
+  itemHint: 'shrink-0 text-xs text-slate-warm',
+  empty: 'px-3 py-8 text-center text-sm text-ivory-muted',
+  disabled: 'opacity-45 cursor-not-allowed',
+  transition: {
+    backdrop: {
+      enterActive: 'transition-opacity duration-200 ease-out',
+      enterFrom: 'opacity-0',
+      enterTo: 'opacity-100',
+      leaveActive: 'transition-opacity duration-150 ease-in',
+      leaveFrom: 'opacity-100',
+      leaveTo: 'opacity-0',
+    },
+    panel: {
+      enterActive: 'transition-transform duration-200 ease-silk',
+      enterFrom: 'scale-95',
+      enterTo: 'scale-100',
+      leaveActive: 'transition-transform duration-150 ease-in',
+      leaveFrom: 'scale-100',
+      leaveTo: 'scale-95',
+    },
+  },
+}
+
+/**
+ * Палитра команд: композиция пресета (затемнение + панель + поиск +
+ * список + пункты) + тема уровня 2 + pt-секции. Состояния (активный
+ * пункт, disabled) применяет шаблон; обёртка-центровщик и transition —
+ * пресет-only.
+ */
+export function resolveCommandPalettePt(pt?: SkCommandPalettePt): {
+  backdrop: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  search: { class: string; style?: Record<string, string> }
+  list: { class: string; style?: Record<string, string> }
+  group: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  itemIcon: { class: string; style?: Record<string, string> }
+  itemLabel: { class: string; style?: Record<string, string> }
+  itemHint: { class: string; style?: Record<string, string> }
+  empty: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = commandPalettePreset
+  const theme = skTheme().commandPalette
+  return {
+    backdrop: { class: twMerge(preset.backdrop, theme?.backdrop, pt?.backdrop?.class), style: pt?.backdrop?.style },
+    panel: { class: twMerge(preset.panel, theme?.panel, pt?.panel?.class), style: pt?.panel?.style },
+    search: { class: twMerge(preset.search, theme?.search, pt?.search?.class), style: pt?.search?.style },
+    list: { class: twMerge(preset.list, theme?.list, pt?.list?.class), style: pt?.list?.style },
+    group: { class: twMerge(preset.group, theme?.group, pt?.group?.class), style: pt?.group?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: twMerge(preset.itemIcon, theme?.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    itemLabel: { class: twMerge(preset.itemLabel, theme?.itemLabel, pt?.itemLabel?.class), style: pt?.itemLabel?.style },
+    itemHint: { class: twMerge(preset.itemHint, theme?.itemHint, pt?.itemHint?.class), style: pt?.itemHint?.style },
+    empty: { class: twMerge(preset.empty, theme?.empty, pt?.empty?.class), style: pt?.empty?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset, contextMenu: contextMenuPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset, contextMenu: contextMenuPreset, commandPalette: commandPalettePreset }
