@@ -2168,8 +2168,241 @@ export function resolveWorkCalendarDay(
   }
 }
 
+/* ─────────────── SkNavbar / SkSideNav / SkBreadcrumbs ─────────────── */
+
+/** Пункт меню SkNavbar и SkSideNav */
+export interface SkNavItem {
+  /** Текст пункта */
+  label: string
+  /** Идентификатор для v-model; по умолчанию — to, без to — label */
+  value?: string
+  /** Адрес NuxtLink; без to пункт рендерится кнопкой и эмитит select */
+  to?: string
+  /** Имя иконки из реестра SkIcon */
+  icon?: string
+  /** Пункт недоступен (клик и фокус отключены) */
+  disabled?: boolean
+}
+
+/** Значение пункта по умолчанию: value, затем to, затем label */
+export function skNavItemValue(item: Pick<SkNavItem, 'value' | 'to' | 'label'>): string {
+  return item.value ?? item.to ?? item.label
+}
+
+/** Группа пунктов SkSideNav */
+export interface SkSideNavGroup {
+  /** Заголовок группы; без него группа рисуется списком без заголовка */
+  title?: string
+  /** Пункты группы */
+  items: SkNavItem[]
+}
+
+/** Пункт хлебных крошек; последний — текущая страница, to у него игнорируется */
+export interface SkBreadcrumbItem {
+  /** Текст пункта */
+  label: string
+  /** Адрес NuxtLink */
+  to?: string
+}
+
+export interface SkNavbarPt {
+  /** Корень <nav> */
+  root?: SkPtSection
+  /** Левая зона (слот start: бренд, логотип) */
+  start?: SkPtSection
+  /** Список пунктов <ul> */
+  list?: SkPtSection
+  /** Пункт меню (ссылка или кнопка) */
+  item?: SkPtSection
+  /** Активный пункт (поверх item) */
+  itemActive?: SkPtSection
+  /** Иконка внутри пункта */
+  itemIcon?: SkPtSection
+  /** Правая зона (слот end: действия) */
+  end?: SkPtSection
+}
+
+export interface SkSideNavPt {
+  /** Корень <nav> */
+  root?: SkPtSection
+  /** Группа пунктов */
+  group?: SkPtSection
+  /** Заголовок группы */
+  groupTitle?: SkPtSection
+  /** Список пунктов группы <ul> */
+  list?: SkPtSection
+  /** Пункт меню (ссылка или кнопка) */
+  item?: SkPtSection
+  /** Активный пункт (поверх item) */
+  itemActive?: SkPtSection
+  /** Иконка внутри пункта */
+  itemIcon?: SkPtSection
+}
+
+export interface SkBreadcrumbsPt {
+  /** Корень <nav> */
+  root?: SkPtSection
+  /** Список <ol> */
+  list?: SkPtSection
+  /** Пункт (ссылка или span) */
+  item?: SkPtSection
+  /** Кликабельная ссылка-предок (поверх item) */
+  itemLink?: SkPtSection
+  /** Последний пункт — текущая страница (поверх item) */
+  current?: SkPtSection
+  /** Разделитель между пунктами */
+  separator?: SkPtSection
+  /** Кнопка «…» свёрнутой середины */
+  overflow?: SkPtSection
+}
+
+/**
+ * Пресет навбара: одна строка «бренд — пункты — действия» (justify-between),
+ * пункты — компактные элементы с подложкой wash на hover и активности.
+ * Позиционирование и шкурка полосы (sticky/fixed, фон, блюр, рамка) — за
+ * потребителем через pt root: у сайта и админки они разные. Наполнение зон —
+ * слоты start/end, пункты — items.
+ */
+export const navbarPreset = {
+  root: 'flex w-full items-center justify-between gap-6',
+  start: 'flex min-w-0 items-center gap-3',
+  list: 'flex items-center gap-1',
+  item: [
+    'flex items-center gap-2 whitespace-nowrap rounded-control px-3 py-2',
+    'text-sm font-medium text-slate-warm select-none cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash-soft hover:text-ivory',
+  ].join(' '),
+  itemActive: 'bg-wash text-ivory',
+  itemIcon: 'text-[14px] shrink-0',
+  end: 'flex items-center gap-3',
+  disabled: 'opacity-45 cursor-not-allowed pointer-events-none',
+}
+
+/**
+ * Пресет бокового меню: вертикальные группы с заголовками-капсом, пункты —
+ * строки с подложкой wash на hover и активности. Ширина и позиционирование
+ * (sticky, своя прокрутка) — за потребителем через pt root.
+ */
+export const sideNavPreset = {
+  root: 'flex flex-col gap-6',
+  group: 'flex flex-col',
+  groupTitle: 'mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-warm opacity-60 select-none',
+  list: 'flex flex-col gap-0.5',
+  item: [
+    'flex items-center gap-2.5 whitespace-nowrap rounded-item px-3 py-2',
+    'text-sm text-slate-warm select-none cursor-pointer',
+    'transition-colors duration-150 hover:bg-wash-soft hover:text-ivory',
+  ].join(' '),
+  itemActive: 'bg-wash text-ivory',
+  itemIcon: 'text-[14px] shrink-0',
+  disabled: 'opacity-45 cursor-not-allowed pointer-events-none',
+}
+
+/**
+ * Пресет крошек: строка «предок / … / текущая». Разделитель — шеврон
+ * chevronRight из реестра SkIcon (замена — слот separator). Последний пункт —
+ * текущая страница: не ссылка, читается ярче предков. Свёрнутая середина
+ * (maxItems) — кнопка «…», клик разворачивает: поведение SkBreadcrumbs,
+ * не пресет.
+ */
+export const breadcrumbsPreset = {
+  root: 'flex items-center text-sm',
+  list: 'flex flex-wrap items-center gap-1',
+  item: 'rounded-item px-1.5 py-0.5 text-slate-warm transition-colors duration-150 select-none',
+  itemLink: 'cursor-pointer hover:text-ivory hover:underline underline-offset-2',
+  current: 'text-ivory-muted cursor-default',
+  separator: 'text-slate-warm opacity-60 shrink-0',
+  overflow: 'rounded-item px-1.5 py-0.5 text-slate-warm select-none cursor-pointer transition-colors duration-150 hover:bg-wash-soft hover:text-ivory',
+}
+
+/**
+ * Навбар: композиция пресета (корень + зоны + пункт + активный + иконка)
+ * + тема уровня 2 + pt-секции. Динамических состояний нет — активность
+ * держит SkNavbar (modelValue), itemActive применяется в шаблоне по условию.
+ */
+export function resolveNavbarPt(pt?: SkNavbarPt): {
+  root: { class: string; style?: Record<string, string> }
+  start: { class: string; style?: Record<string, string> }
+  list: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  itemIcon: { class: string; style?: Record<string, string> }
+  end: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = navbarPreset
+  const theme = skTheme().navbar
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    start: { class: twMerge(preset.start, theme?.start, pt?.start?.class), style: pt?.start?.style },
+    list: { class: twMerge(preset.list, theme?.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: twMerge(preset.itemIcon, theme?.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    end: { class: twMerge(preset.end, theme?.end, pt?.end?.class), style: pt?.end?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
+/**
+ * Боковое меню: композиция пресета (корень + группа + заголовок + пункт +
+ * активный + иконка) + тема уровня 2 + pt-секции. Динамических состояний
+ * нет — активность держит SkSideNav (modelValue).
+ */
+export function resolveSideNavPt(pt?: SkSideNavPt): {
+  root: { class: string; style?: Record<string, string> }
+  group: { class: string; style?: Record<string, string> }
+  groupTitle: { class: string; style?: Record<string, string> }
+  list: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemActive: { class: string; style?: Record<string, string> }
+  itemIcon: { class: string; style?: Record<string, string> }
+  disabled: { class: string }
+} {
+  const preset = sideNavPreset
+  const theme = skTheme().sideNav
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    group: { class: twMerge(preset.group, theme?.group, pt?.group?.class), style: pt?.group?.style },
+    groupTitle: { class: twMerge(preset.groupTitle, theme?.groupTitle, pt?.groupTitle?.class), style: pt?.groupTitle?.style },
+    list: { class: twMerge(preset.list, theme?.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: twMerge(preset.itemActive, theme?.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: twMerge(preset.itemIcon, theme?.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    disabled: { class: preset.disabled },
+  }
+}
+
+/**
+ * Крошки: композиция пресета (корень + список + пункт + ссылка + текущий +
+ * разделитель + «…») + тема уровня 2 + pt-секции. Динамических состояний
+ * нет — «кто последний» знает SkBreadcrumbs, itemLink/current применяются
+ * в шаблоне по условию.
+ */
+export function resolveBreadcrumbsPt(pt?: SkBreadcrumbsPt): {
+  root: { class: string; style?: Record<string, string> }
+  list: { class: string; style?: Record<string, string> }
+  item: { class: string; style?: Record<string, string> }
+  itemLink: { class: string; style?: Record<string, string> }
+  current: { class: string; style?: Record<string, string> }
+  separator: { class: string; style?: Record<string, string> }
+  overflow: { class: string; style?: Record<string, string> }
+} {
+  const preset = breadcrumbsPreset
+  const theme = skTheme().breadcrumbs
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    list: { class: twMerge(preset.list, theme?.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: twMerge(preset.item, theme?.item, pt?.item?.class), style: pt?.item?.style },
+    itemLink: { class: twMerge(preset.itemLink, theme?.itemLink, pt?.itemLink?.class), style: pt?.itemLink?.style },
+    current: { class: twMerge(preset.current, theme?.current, pt?.current?.class), style: pt?.current?.style },
+    separator: { class: twMerge(preset.separator, theme?.separator, pt?.separator?.class), style: pt?.separator?.style },
+    overflow: { class: twMerge(preset.overflow, theme?.overflow, pt?.overflow?.class), style: pt?.overflow?.style },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset }

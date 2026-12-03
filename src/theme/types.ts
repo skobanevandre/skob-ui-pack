@@ -12,6 +12,7 @@
 import type {
   SkAlertPt,
   SkBadgePt,
+  SkBreadcrumbsPt,
   SkButtonPt,
   SkCardPt,
   SkCheckboxPt,
@@ -21,9 +22,11 @@ import type {
   SkDialogPt,
   SkInputPt,
   SkLabelPt,
+  SkNavbarPt,
   SkPaginationPt,
   SkPopoverPt,
   SkSelectPt,
+  SkSideNavPt,
   SkTimePickerPt,
   SkToasterPt,
   SkTooltipPt,
@@ -84,6 +87,12 @@ export interface SkThemeConfig {
   alert?: SkComponentTheme<SkAlertPt>
   /** Card: секции root, header, headerTitle, headerAction, body, footer */
   card?: SkComponentTheme<SkCardPt>
+  /** Navbar: секции root, start, list, item, itemActive, itemIcon, end */
+  navbar?: SkComponentTheme<SkNavbarPt>
+  /** SideNav: секции root, group, groupTitle, list, item, itemActive, itemIcon */
+  sideNav?: SkComponentTheme<SkSideNavPt>
+  /** Breadcrumbs: секции root, list, item, itemLink, current, separator, overflow */
+  breadcrumbs?: SkComponentTheme<SkBreadcrumbsPt>
 }
 
 /**
@@ -113,4 +122,7 @@ export const skThemeComponents = [
   'badge',
   'alert',
   'card',
+  'navbar',
+  'sideNav',
+  'breadcrumbs',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

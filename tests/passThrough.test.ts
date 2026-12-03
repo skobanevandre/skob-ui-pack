@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   resolveAlertPt,
   resolveBadgePt,
+  resolveBreadcrumbsPt,
   resolveButtonPt,
   resolveCardPt,
   resolveCheckboxPt,
@@ -12,8 +13,10 @@ import {
   resolveDialogPt,
   resolveInputPt,
   resolveLabelPt,
+  resolveNavbarPt,
   resolvePaginationPt,
   resolvePopoverPt,
+  resolveSideNavPt,
   resolveTablePt,
   resolveTabsPt,
   resolveTimePickerPt,
@@ -22,6 +25,7 @@ import {
   resolveToasterPt,
   resolveWorkCalendarDay,
   resolveWorkCalendarPt,
+  skNavItemValue,
 } from '../src/runtime/utils/passThrough'
 import { useSkToast } from '../src/runtime/composables/useSkToast'
 import { __resetStates, __setNoNuxtContext, __setSkobUiTheme } from './stubs/imports'
@@ -504,5 +508,71 @@ describe('resolveWorkCalendarPt', () => {
     const themed = resolveWorkCalendarDay({ working: true }, { dot: { class: 'w-1.5' } }).dot
     expect(themed.class).toContain('h-1.5')
     expect(themed.class).toContain('w-1.5')
+  })
+})
+
+describe('skNavItemValue', () => {
+  it('identity пункта: value сильнее to, to сильнее label', () => {
+    expect(skNavItemValue({ label: 'Дом', to: '/', value: 'home' })).toBe('home')
+    expect(skNavItemValue({ label: 'Дом', to: '/' })).toBe('/')
+    expect(skNavItemValue({ label: 'Дом' })).toBe('Дом')
+  })
+})
+
+describe('resolveNavbarPt', () => {
+  it('пресет: зоны, пункт с wash-hover, активный пункт поверх item', () => {
+    const r = resolveNavbarPt()
+    expect(r.root.class).toContain('justify-between')
+    expect(r.list.class).toContain('flex items-center')
+    expect(r.item.class).toContain('hover:bg-wash-soft')
+    expect(r.itemActive.class).toContain('bg-wash')
+    expect(r.end.class).toContain('gap-3')
+  })
+
+  it('уровень 2 и pt: активная секция тоже темизируется, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ navbar: { item: 'px-2', itemActive: 'bg-red-500' } })
+    const r = resolveNavbarPt({ itemActive: { class: 'bg-blue-500' } })
+    expect(r.item.class).toContain('px-2')
+    expect(r.item.class).not.toContain('px-3')
+    expect(r.itemActive.class).toContain('bg-blue-500')
+    expect(r.itemActive.class).not.toContain('bg-red-500')
+    expect(r.itemActive.class).not.toContain('bg-wash')
+  })
+})
+
+describe('resolveSideNavPt', () => {
+  it('пресет: группы, заголовок-капс, rounded-item у пункта', () => {
+    const r = resolveSideNavPt()
+    expect(r.root.class).toContain('flex-col')
+    expect(r.groupTitle.class).toContain('uppercase')
+    expect(r.item.class).toContain('rounded-item')
+    expect(r.itemIcon.class).toContain('shrink-0')
+  })
+
+  it('уровень 2 и pt на вложенных секциях', () => {
+    __setSkobUiTheme({ sideNav: { groupTitle: 'opacity-100' } })
+    const r = resolveSideNavPt({ list: { class: 'gap-2' } })
+    expect(r.groupTitle.class).toContain('opacity-100')
+    expect(r.groupTitle.class).not.toContain('opacity-60')
+    expect(r.list.class).toContain('gap-2')
+  })
+})
+
+describe('resolveBreadcrumbsPt', () => {
+  it('пресет: item-база, ссылка с hover-underline, текущий без курсора-пойнтера', () => {
+    const r = resolveBreadcrumbsPt()
+    expect(r.item.class).toContain('rounded-item')
+    expect(r.itemLink.class).toContain('hover:underline')
+    expect(r.current.class).toContain('text-ivory-muted')
+    expect(r.separator.class).toContain('opacity-60')
+    expect(r.overflow.class).toContain('cursor-pointer')
+  })
+
+  it('уровень 2 и pt: current перекрашивается, pt сильнее темы', () => {
+    __setSkobUiTheme({ breadcrumbs: { current: 'text-red-500' } })
+    const r = resolveBreadcrumbsPt({ current: { class: 'text-blue-500' } })
+    expect(r.current.class).toContain('text-blue-500')
+    expect(r.current.class).not.toContain('text-red-500')
+    expect(r.current.class).not.toContain('text-ivory-muted')
   })
 })
