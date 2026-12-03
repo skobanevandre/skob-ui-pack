@@ -3095,8 +3095,90 @@ export function resolveSkipLinkPt(pt?: SkSkipLinkPt): {
   }
 }
 
+/* ─────────────── SkContextMenu ─────────────── */
+
+export interface SkContextMenuPt {
+  /** Обёртка зоны правого клика */
+  root?: SkPtSection
+  /** Панель меню (телепортируется в body) */
+  panel?: SkPtSection
+  /** Пункт меню; состояния danger/disabled собирает resolveContextMenuItem */
+  item?: SkPtSection
+  /** Иконка пункта */
+  itemIcon?: SkPtSection
+  /** Текст пункта */
+  itemLabel?: SkPtSection
+  /** Линия-разделитель между пунктами */
+  separator?: SkPtSection
+}
+
+/**
+ * Пресет контекстного меню: панель и пункты повторяют язык DropdownMenu
+ * (панель-overlay, ширина по содержимому, wash-подложка активного пункта).
+ * Позиция — точка курсора: fixed-координаты считает компонент при открытии,
+ * прижимая панель к краям экрана. Анимация — пресет-only, вне pt.
+ */
+export const contextMenuPreset = {
+  root: 'contents',
+  panel:
+    'fixed z-[9985] min-w-[180px] rounded-control border border-panel-border bg-panel-overlay py-1 shadow-[0_8px_30px_var(--color-shadow)]',
+  item: {
+    base: 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors duration-150 cursor-pointer focus:outline-none',
+    idle: 'text-ivory hover:bg-wash focus:bg-wash-strong',
+    danger: 'text-error hover:bg-wash focus:bg-wash-strong',
+  },
+  itemIcon: 'text-[14px] shrink-0',
+  itemLabel: 'min-w-0 flex-1 truncate',
+  separator: 'my-1 h-px bg-panel-border',
+  disabled: 'opacity-45 cursor-not-allowed',
+  transition: {
+    enterActive: 'transition-[opacity,transform] duration-200 ease-out',
+    enterFrom: 'opacity-0 scale-95',
+    enterTo: 'opacity-100 scale-100',
+    leaveActive: 'transition-[opacity,transform] duration-150 ease-in',
+    leaveFrom: 'opacity-100 scale-100',
+    leaveTo: 'opacity-0 scale-95',
+  },
+}
+
+/** Состояния пункта контекстного меню: base + тон (обычный/разрушительный) + глушение */
+export function resolveContextMenuItem(
+  state: { danger?: boolean; disabled?: boolean },
+  pt?: SkContextMenuPt,
+): { class: string; style?: Record<string, string> } {
+  const preset = contextMenuPreset.item
+  const theme = skTheme().contextMenu
+  const tone = state.danger ? preset.danger : preset.idle
+  return {
+    class: twMerge(preset.base, tone, theme?.item, pt?.item?.class, state.disabled ? contextMenuPreset.disabled : ''),
+    style: pt?.item?.style,
+  }
+}
+
+/**
+ * Контекстное меню: композиция пресета (зона + панель + пункты) + тема
+ * уровня 2 + pt-секции. Пункт целиком собирает resolveContextMenuItem.
+ */
+export function resolveContextMenuPt(pt?: SkContextMenuPt): {
+  root: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  itemIcon: { class: string; style?: Record<string, string> }
+  itemLabel: { class: string; style?: Record<string, string> }
+  separator: { class: string; style?: Record<string, string> }
+} {
+  const preset = contextMenuPreset
+  const theme = skTheme().contextMenu
+  return {
+    root: { class: twMerge(preset.root, theme?.root, pt?.root?.class), style: pt?.root?.style },
+    panel: { class: twMerge(preset.panel, theme?.panel, pt?.panel?.class), style: pt?.panel?.style },
+    itemIcon: { class: twMerge(preset.itemIcon, theme?.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    itemLabel: { class: twMerge(preset.itemLabel, theme?.itemLabel, pt?.itemLabel?.class), style: pt?.itemLabel?.style },
+    separator: { class: twMerge(preset.separator, theme?.separator, pt?.separator?.class), style: pt?.separator?.style },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset, contextMenu: contextMenuPreset }

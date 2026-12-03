@@ -37,6 +37,7 @@ import type {
   SkSideNavPt,
   SkSkipLinkPt,
   SkStepsPt,
+  SkContextMenuPt,
   SkTimePickerPt,
   SkToasterPt,
   SkTooltipPt,
@@ -123,6 +124,8 @@ export interface SkThemeConfig {
   accordion?: SkComponentTheme<SkAccordionPt>
   /** SkipLink: секция root */
   skipLink?: SkComponentTheme<SkSkipLinkPt>
+  /** ContextMenu: секции root, panel, item, itemIcon, itemLabel, separator */
+  contextMenu?: SkComponentTheme<SkContextMenuPt>
 }
 
 /**
@@ -165,4 +168,5 @@ export const skThemeComponents = [
   'rating',
   'accordion',
   'skipLink',
+  'contextMenu',
 ] as const satisfies readonly (keyof SkThemeConfig)[]

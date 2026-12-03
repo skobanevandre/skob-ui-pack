@@ -12,6 +12,8 @@ import {
   resolveCheckboxPt,
   resolveColorPickerPt,
   resolveConfirmDialogPt,
+  resolveContextMenuItem,
+  resolveContextMenuPt,
   resolveDatePickerDay,
   resolveDatePickerPt,
   resolveDialogPt,
@@ -830,5 +832,42 @@ describe('resolveSkipLinkPt', () => {
     expect(revealed.root.class).toContain('not-sr-only')
     // подстрока «sr-only» сидит внутри «focus:not-sr-only» — проверяем токены
     expect(revealed.root.class.split(' ')).not.toContain('sr-only')
+  })
+})
+
+describe('resolveContextMenuPt / resolveContextMenuItem', () => {
+  it('пресет: панель fixed z-9985 у курсора, зона без бокса, пункты в языке DropdownMenu', () => {
+    const r = resolveContextMenuPt()
+    expect(r.root.class).toContain('contents')
+    expect(r.panel.class).toContain('fixed')
+    expect(r.panel.class).toContain('z-[9985]')
+    expect(r.panel.class).toContain('bg-panel-overlay')
+    expect(r.itemIcon.class).toContain('shrink-0')
+    expect(r.itemLabel.class).toContain('truncate')
+    expect(r.separator.class).toContain('bg-panel-border')
+  })
+
+  it('resolveContextMenuItem: danger красит error, disabled глушит, обычный тон wash-подложка', () => {
+    const idle = resolveContextMenuItem({})
+    expect(idle.class).toContain('text-ivory')
+    expect(idle.class).toContain('hover:bg-wash')
+    expect(idle.class).not.toContain('text-error')
+    expect(idle.class).not.toContain('opacity-45')
+
+    const danger = resolveContextMenuItem({ danger: true })
+    expect(danger.class).toContain('text-error')
+    expect(danger.class).not.toContain('text-ivory')
+
+    const disabled = resolveContextMenuItem({ disabled: true })
+    expect(disabled.class).toContain('opacity-45')
+    expect(disabled.class).toContain('cursor-not-allowed')
+  })
+
+  it('уровень 2 и pt: панель темизируется, pt сильнее темы, конфликт решает twMerge', () => {
+    __setSkobUiTheme({ contextMenu: { panel: 'bg-red-500' } })
+    const r = resolveContextMenuPt({ panel: { class: 'bg-blue-500' } })
+    expect(r.panel.class).toContain('bg-blue-500')
+    expect(r.panel.class).not.toContain('bg-red-500')
+    expect(r.panel.class).not.toContain('bg-panel-overlay')
   })
 })
