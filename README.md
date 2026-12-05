@@ -347,9 +347,14 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
   телепортируется в body и позиционируется fixed у триггера (не обрезается
   overflow родителя). `position` (top/bottom/left/right), `delay` (мс),
   `disabled`; Escape закрывает. Анимация только transform, фон сплошной.
-- **SkIcon** — иконки пака: 1em, цвет наследует (`currentColor`). Реестр:
-  `close`, `check`, `plus`, `trash`, `search`, `mail`, `phone`, `arrowRight`,
-  `arrowDown`, `calendar`, `settings`, `alert`, `info`.
+- **SkIcon** — иконки пака: 1em, цвет наследует (`currentColor`). Встроенный
+  реестр — 24 имени (`close`, `check`, `plus`, `trash`, `search`, `mail`,
+  `phone`, стрелки и шевроны, `calendar`, `settings`, `alert`, `info`, `sun`,
+  `moon`, `ellipsisVertical`, `star`). Свои иконки добавляет функция
+  `registerSkIcons({ имя: … })`: значением может быть массив путей `d`
+  в svg-сетке 24×24 либо строка с содержимым svg-файла (импорт `?raw` —
+  наружный тег снимется сам, подойдут заливные иконки и логотипы).
+  Зарегистрированное имя замещает встроенное с тем же именем.
 
 У каждого компонента на [сайте](https://ui.skobanev.ru/components/button)
 есть живые примеры, полный API, секции `pt` и заметки по доступности.
@@ -373,7 +378,18 @@ EmailInput и PhoneInput своей секции не имеют: это обё�
 
 Пресеты и resolve-функции пак также автоимпортируются в Nuxt-проекте
 (`resolveButtonPt`, `bundlePreset` — без импорта), а `useSkTheme()` читает
-глобальную тему в своём коде.
+глобальную тему в своём коде. Там же автоимпортом доступна
+`registerSkIcons()` — свои иконки обычно регистрируют один раз в плагине
+приложения (`app/plugins/sk-icons.ts`), вызов до первой отрисовки.
+Готовый svg-файл подключается импортом с суффиксом `?raw`:
+
+```ts
+import logo from '~/assets/icons/logo.svg?raw'
+
+export default defineNuxtPlugin(() => {
+  registerSkIcons({ logo })
+})
+```
 
 ## Готовые темы
 
