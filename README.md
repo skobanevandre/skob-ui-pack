@@ -6,8 +6,9 @@ UI-компоненты для Nuxt: компоненты `Sk*`, стили на
 
 Документация и живые примеры — [ui.skobanev.ru](https://ui.skobanev.ru).
 
-> v0.7.0-alpha. В паке: Button, Input, EmailInput, PhoneInput, Label,
+> v0.8.0-alpha. В паке: Button, Input, EmailInput, PhoneInput, Label,
 > Checkbox, Toggle, Select, Autocomplete, ColorPicker, DatePicker, TimePicker,
+> OtpInput,
 > ConfirmDialog, Dialog, Popover, Tooltip, Toaster, Icon,
 > Table (+TableItem), Tabs (+TabPanel), Accordion (+AccordionPanel),
 > Pagination, Badge, Alert, Card, WorkCalendar,
