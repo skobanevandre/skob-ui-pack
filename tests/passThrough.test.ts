@@ -4,6 +4,8 @@ import {
   resolveAlertPt,
   resolveAnchorPanelPt,
   resolveAnchorPt,
+  resolveAutocompleteOption,
+  resolveAutocompletePt,
   resolveBadgePt,
   resolveBottomNavPt,
   resolveBreadcrumbsPt,
@@ -899,5 +901,59 @@ describe('resolveCommandPalettePt', () => {
     expect(r.panel.class).toContain('bg-blue-500')
     expect(r.panel.class).not.toContain('bg-red-500')
     expect(r.panel.class).not.toContain('bg-panel-raised')
+  })
+})
+
+describe('resolveAutocompletePt / resolveAutocompleteOption', () => {
+  it('пресет: поле в стиле Input, панель на слое Select, список скроллится, спиннер — кольцо', () => {
+    const r = resolveAutocompletePt()
+    expect(r.field.class).toContain('rounded-control')
+    expect(r.field.class).toContain('bg-panel')
+    expect(r.field.class).toContain('focus-within:border-silver')
+    expect(r.input.class).toContain('placeholder:text-slate-warm')
+    expect(r.panel.class).toContain('z-[110]')
+    expect(r.panel.class).toContain('bg-panel-overlay')
+    expect(r.list.class).toContain('overflow-auto')
+    expect(r.loader.class).toContain('animate-spin')
+    expect(r.empty.class).toContain('text-center')
+  })
+
+  it('состояния: открытая рамка серебром, disabled глушит корень, stretch растягивает, подпись top — колонка', () => {
+    const open = resolveAutocompletePt({ open: true })
+    expect(open.field.class).toContain('border-silver')
+    expect(open.field.class).not.toContain('focus-within:border-silver')
+    const disabled = resolveAutocompletePt({ disabled: true })
+    expect(disabled.root.class).toContain('opacity-45')
+    expect(disabled.root.class).toContain('cursor-not-allowed')
+    const stretched = resolveAutocompletePt({ stretch: true })
+    expect(stretched.root.class).toContain('w-full')
+    expect(stretched.wrapper.class).toContain('flex-1')
+    const top = resolveAutocompletePt({ labelPosition: 'top' })
+    expect(top.root.class).toContain('flex-col')
+  })
+
+  it('опция: активная — wash-подложка, выбранная — серебро с галочкой, активная побеждает выбор', () => {
+    const idle = resolveAutocompleteOption({})
+    expect(idle.class).toContain('text-ivory')
+    expect(idle.class).toContain('hover:bg-wash')
+    const selected = resolveAutocompleteOption({ selected: true })
+    expect(selected.class).toContain('bg-silver')
+    expect(selected.class).toContain('text-base-deep')
+    const active = resolveAutocompleteOption({ active: true })
+    expect(active.class).toContain('bg-wash-strong')
+    const both = resolveAutocompleteOption({ active: true, selected: true })
+    expect(both.class).toContain('bg-wash-strong')
+    expect(both.class).not.toContain('bg-silver')
+  })
+
+  it('уровень 2 и pt: поле темизируется, pt сильнее темы, optionActive применяется только при активности', () => {
+    __setSkobUiTheme({ autocomplete: { field: 'bg-red-500' } })
+    const r = resolveAutocompletePt({}, { field: { class: 'bg-blue-500' } })
+    expect(r.field.class).toContain('bg-blue-500')
+    expect(r.field.class).not.toContain('bg-red-500')
+    const option = resolveAutocompleteOption({ active: true }, { optionActive: { class: 'bg-yellow-500' } })
+    expect(option.class).toContain('bg-yellow-500')
+    const idle = resolveAutocompleteOption({}, { optionActive: { class: 'bg-yellow-500' } })
+    expect(idle.class).not.toContain('bg-yellow-500')
   })
 })

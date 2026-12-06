@@ -14,6 +14,7 @@ import type {
   SkAlertPt,
   SkAnchorPanelPt,
   SkAnchorPt,
+  SkAutocompletePt,
   SkBadgePt,
   SkBottomNavPt,
   SkBreadcrumbsPt,
@@ -129,6 +130,8 @@ export interface SkThemeConfig {
   contextMenu?: SkComponentTheme<SkContextMenuPt>
   /** CommandPalette: секции backdrop, panel, search, list, group, item, itemActive, itemIcon, itemLabel, itemHint, empty */
   commandPalette?: SkComponentTheme<SkCommandPalettePt>
+  /** Autocomplete: секции root, wrapper, field, input, arrow, clear, loader, panel, list, option, optionActive, empty, label */
+  autocomplete?: SkComponentTheme<SkAutocompletePt>
 }
 
 /**
@@ -173,4 +176,5 @@ export const skThemeComponents = [
   'skipLink',
   'contextMenu',
   'commandPalette',
+  'autocomplete',
 ] as const satisfies readonly (keyof SkThemeConfig)[]
