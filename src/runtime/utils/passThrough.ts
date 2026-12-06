@@ -18,8 +18,10 @@ import type { SkThemeConfig } from '../../theme/types'
  * tailwind-merge знает только дефолтную шкалу скруглений: без расширения
  * rounded-check/item/control/panel не конфликтуют с rounded-none и не
  * вытесняются pt-переопределением.
+ * Экспортирован: компоненты, склеивающие секции классов в рантайме
+ * (SkTabs — активная вкладка поверх базовой), мержат им итоговую строку.
  */
-const twMerge = extendTailwindMerge({
+export const twMerge = extendTailwindMerge({
   extend: { classGroups: { rounded: [{ rounded: ['check', 'item', 'control', 'panel', 'pill'] }] } },
 })
 
