@@ -3518,8 +3518,65 @@ export function resolveAutocompleteOption(
   }
 }
 
+/* ─────────────── SkOtpInput ─────────────── */
+
+export interface SkOtpInputPt {
+  /** Обёртка группы ячеек */
+  root?: SkPtSection
+  /** Ячейка кода — отдельный input */
+  cell?: SkPtSection
+}
+
+/**
+ * Пресет ввода одноразового кода: группу ячеек держит root, каждая ячейка —
+ * самостоятельный input в геометрии SkInput. Символ центрируется, фокус
+ * подсвечивает рамку серебром, ошибка — красным.
+ */
+export const otpInputPreset = {
+  root: 'inline-flex items-center gap-2 select-none',
+  cell: {
+    base: 'h-12 w-10 rounded-control border bg-panel text-center text-lg text-ivory transition-colors duration-200 focus:outline-none',
+    normal: 'border-panel-border focus:border-silver',
+    error: 'border-error focus:border-error',
+    disabled: 'opacity-45 cursor-not-allowed',
+  },
+}
+
+/**
+ * Ввод одноразового кода: композиция пресета (обёртка + ячейка) +
+ * состояния error/disabled + тема уровня 2 + pt-секции.
+ */
+export function resolveOtpInputPt(
+  state: { error?: boolean; disabled?: boolean } = {},
+  pt?: SkOtpInputPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  cell: { class: string; style?: Record<string, string> }
+} {
+  const cell = otpInputPreset.cell
+  const theme = skTheme().otpInput
+  return {
+    root: {
+      class: twMerge(otpInputPreset.root, theme?.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+    cell: {
+      class: twMerge(
+        [
+          cell.base,
+          state.error ? cell.error : cell.normal,
+          state.disabled ? cell.disabled : '',
+        ].filter(Boolean).join(' '),
+        theme?.cell,
+        pt?.cell?.class,
+      ),
+      style: pt?.cell?.style,
+    },
+  }
+}
+
 /**
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset, contextMenu: contextMenuPreset, commandPalette: commandPalettePreset, autocomplete: autocompletePreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset, contextMenu: contextMenuPreset, commandPalette: commandPalettePreset, autocomplete: autocompletePreset, otpInput: otpInputPreset }

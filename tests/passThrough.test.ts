@@ -27,6 +27,7 @@ import {
   resolveInputPt,
   resolveLabelPt,
   resolveNavbarPt,
+  resolveOtpInputPt,
   resolvePagerPt,
   resolvePaginationPt,
   resolvePopoverPt,
@@ -955,5 +956,35 @@ describe('resolveAutocompletePt / resolveAutocompleteOption', () => {
     expect(option.class).toContain('bg-yellow-500')
     const idle = resolveAutocompleteOption({}, { optionActive: { class: 'bg-yellow-500' } })
     expect(idle.class).not.toContain('bg-yellow-500')
+  })
+})
+
+describe('resolveOtpInputPt', () => {
+  it('пресет: группа inline, ячейка — бокс в геометрии Input, символ центрируется', () => {
+    const r = resolveOtpInputPt()
+    expect(r.root.class).toContain('inline-flex')
+    expect(r.root.class).toContain('gap-2')
+    expect(r.cell.class).toContain('rounded-control')
+    expect(r.cell.class).toContain('bg-panel')
+    expect(r.cell.class).toContain('text-center')
+    expect(r.cell.class).toContain('focus:border-silver')
+  })
+
+  it('состояния: error красит рамку красным, disabled глушит ячейку', () => {
+    const error = resolveOtpInputPt({ error: true })
+    expect(error.cell.class).toContain('border-error')
+    expect(error.cell.class).not.toContain('focus:border-silver')
+    const disabled = resolveOtpInputPt({ disabled: true })
+    expect(disabled.cell.class).toContain('opacity-45')
+    expect(disabled.cell.class).toContain('cursor-not-allowed')
+  })
+
+  it('уровень 2 и pt: ячейка темизируется, pt сильнее темы, root темизируется отдельно', () => {
+    __setSkobUiTheme({ otpInput: { cell: 'bg-red-500' } })
+    const r = resolveOtpInputPt({}, { cell: { class: 'bg-blue-500' } })
+    expect(r.cell.class).toContain('bg-blue-500')
+    expect(r.cell.class).not.toContain('bg-red-500')
+    const themedRoot = resolveOtpInputPt()
+    expect(themedRoot.root.class).not.toContain('bg-red-500')
   })
 })

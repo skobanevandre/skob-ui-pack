@@ -31,6 +31,7 @@ import type {
   SkRatingPt,
   SkLabelPt,
   SkNavbarPt,
+  SkOtpInputPt,
   SkPagerPt,
   SkPaginationPt,
   SkPopoverPt,
@@ -132,6 +133,8 @@ export interface SkThemeConfig {
   commandPalette?: SkComponentTheme<SkCommandPalettePt>
   /** Autocomplete: секции root, wrapper, field, input, arrow, clear, loader, panel, list, option, optionActive, empty, label */
   autocomplete?: SkComponentTheme<SkAutocompletePt>
+  /** OTP-код: секции root, cell */
+  otpInput?: SkComponentTheme<SkOtpInputPt>
 }
 
 /**
@@ -177,4 +180,5 @@ export const skThemeComponents = [
   'contextMenu',
   'commandPalette',
   'autocomplete',
+  'otpInput',
 ] as const satisfies readonly (keyof SkThemeConfig)[]
