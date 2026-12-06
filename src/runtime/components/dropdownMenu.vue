@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkDropdownMenuItem, SkDropdownMenuPt } from '../utils/passThrough'
 import { dropdownMenuPreset, resolveDropdownMenuItem, resolveDropdownMenuPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -70,6 +71,9 @@ const triggerElement = (): HTMLElement | null =>
 
 /** Сборка пресета + pt (пункты собирает resolveDropdownMenuItem) */
 const resolved = computed(() => resolveDropdownMenuPt(props.pt))
+
+/** Локаль: aria-метка встроенной икон-кнопки-триггера */
+const { dict } = useSkLocale()
 
 /** Пункт целиком: danger красит текстом error, disabled приглушает */
 const itemResolved = (item: SkDropdownMenuItem) =>
@@ -245,7 +249,7 @@ onUnmounted(() => {
       <button
         ref="triggerRef"
         type="button"
-        aria-label="Меню"
+        :aria-label="dict.dropdownMenu.aria"
         :class="resolved.trigger.class"
         :style="resolved.trigger.style"
         :disabled="disabled"

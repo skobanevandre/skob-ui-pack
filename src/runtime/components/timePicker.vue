@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { SkTimePickerPt } from '../utils/passThrough'
 import { resolveTimePickerPt, resolveTimePickerRow, timePickerPreset } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 
 /**
  * SkTimePicker — выбор времени: печать с клавиатуры или два колеса
@@ -48,6 +49,9 @@ const emit = defineEmits<{
   /** Новое время в формате «HH:MM» */
   (e: 'update:modelValue', value: string): void
 }>()
+
+/** Локаль: подсказка поля, когда время не выбрано */
+const { dict } = useSkLocale()
 
 /** Высота одной строки колеса (px); совпадает с h-9 в пресете row */
 const ITEM_HEIGHT = 36
@@ -553,7 +557,7 @@ const rowResolved = (active: boolean) => resolveTimePickerRow({ active }, props.
         type="text"
         inputmode="numeric"
         :value="inputValue"
-        :placeholder="placeholder || 'Выберите время'"
+        :placeholder="placeholder || dict.timePicker.placeholder"
         :disabled="disabled"
         :class="resolved.input.class"
         :style="resolved.input.style"

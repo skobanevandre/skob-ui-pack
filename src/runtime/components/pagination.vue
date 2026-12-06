@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { SkPaginationPt } from '../utils/passThrough'
 import { paginationPreset, resolvePaginationPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -18,6 +19,8 @@ import SkIcon from './icon.vue'
  * Видимые страницы: первая, последняя, текущая и соседние (окно 1 вокруг
  * текущей); между несмежными — многоточие '…'. Клик по странице эмитит
  * update:modelValue. У текущей страницы — стили current поверх пресета.
+ * Подписи кнопок и инфо-строка («N строк») берутся из словаря локали
+ * (useSkLocale) — с правильной русской плюрализацией.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -42,6 +45,10 @@ const emit = defineEmits<{
   /** Смена текущей страницы */
   (e: 'update:modelValue', value: number): void
 }>()
+
+/* ── Локаль: подписи кнопок и инфо-строка ── */
+
+const { dict } = useSkLocale()
 
 const resolved = computed(() => resolvePaginationPt({}, props.pt))
 
@@ -79,7 +86,7 @@ const nextPage = () => { if (clampedPage.value < totalPages.value) emit('update:
 
 const isFirst = computed(() => clampedPage.value <= 1)
 const isLast = computed(() => clampedPage.value >= totalPages.value)
-const infoText = computed(() => `${clampedPage.value} / ${totalPages.value} · ${props.total} строк`)
+const infoText = computed(() => dict.value.pagination.info(clampedPage.value, totalPages.value, props.total))
 </script>
 
 <template>
@@ -93,7 +100,7 @@ const infoText = computed(() => `${clampedPage.value} / ${totalPages.value} · $
         :style="resolved.prev.style"
         @click="prevPage"
       >
-        <SkIcon name="arrowLeft" class="text-[11px]" /> Назад
+        <SkIcon name="arrowLeft" class="text-[11px]" /> {{ dict.pagination.prev }}
       </button>
 
       <button
@@ -115,7 +122,7 @@ const infoText = computed(() => `${clampedPage.value} / ${totalPages.value} · $
         :style="resolved.next.style"
         @click="nextPage"
       >
-        Вперёд <SkIcon name="arrowRight" class="text-[11px]" />
+        {{ dict.pagination.next }} <SkIcon name="arrowRight" class="text-[11px]" />
       </button>
     </div>
   </div>

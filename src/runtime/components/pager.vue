@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { SkPagerItem, SkPagerPt } from '../utils/passThrough'
 import { resolvePagerPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -12,6 +13,7 @@ import SkIcon from './icon.vue'
  * (переход делает роутер), сторона без to — кнопкой с событием select.
  * Пропущенная сторона не рендерится, её место держит распорка: единственный
  * next остаётся справа. Ни prev, ни next — корень не рендерится.
+ * Подписи-подсказки сторон по умолчанию берутся из словаря локали (useSkLocale).
  */
 interface Props {
   /** Цель назад (слева) */
@@ -31,9 +33,12 @@ const emit = defineEmits<{
 
 const resolved = computed(() => resolvePagerPt(props.pt))
 
-/** Подпись назначения: своя у цели, иначе литерал по стороне — как у SkPagination */
+/** Локаль: подсказки сторон по умолчанию */
+const { dict } = useSkLocale()
+
+/** Подпись назначения: своя у цели, иначе словарная по стороне */
 function sideHint(item: SkPagerItem, side: 'prev' | 'next'): string {
-  return item.hint ?? (side === 'prev' ? 'Назад' : 'Вперёд')
+  return item.hint ?? (side === 'prev' ? dict.value.pager.prevHint : dict.value.pager.nextHint)
 }
 
 /** Клик по стороне: select — только у кнопочной. Disabled-цель не эмитит ничего; ссылка при этом не переходит. */

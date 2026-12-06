@@ -8,7 +8,7 @@ UI-компоненты для Nuxt: компоненты `Sk*`, стили на
 
 Документация и живые примеры — [ui.skobanev.ru](https://ui.skobanev.ru).
 
-> v0.8.0-alpha. В паке: Button, Input, EmailInput, PhoneInput, Label,
+> v0.8.1-alpha. В паке: Button, Input, EmailInput, PhoneInput, Label,
 > Checkbox, Toggle, Select, Autocomplete, ColorPicker, DatePicker, TimePicker,
 > OtpInput, ConfirmDialog, Dialog, Popover, Tooltip, Toaster, Icon,
 > Table (+TableItem), Tabs (+TabPanel), Accordion (+AccordionPanel),
@@ -55,6 +55,7 @@ export default defineNuxtConfig({
     prefix: 'Sk',   // префикс имён компонентов
     tokens: true,   // подключить токены темы для Tailwind 3
     theme: {},      // глобальная тема: классы секций поверх пресетов
+    locale: 'ru',   // локаль текстов компонентов: 'ru' | 'en'
   },
 })
 ```
@@ -65,6 +66,25 @@ export default defineNuxtConfig({
 | `tokens` | `true` | Подключает токены темы (CSS-переменные) для Tailwind 3. Tailwind 4 получает их из `theme.css` всегда. |
 | `theme` | `{}` | Глобальная тема (см. «Тема» ниже) |
 | `themeFile` | — | Файл глобальной темы: `export default { ... } satisfies SkThemeConfig`, путь от корня проекта. Классы из `theme` (если задан) перекрывают файловые, по компоненту целиком. |
+| `locale` | `'ru'` | Локаль вшитых текстов компонентов — месяцы и дни календарей, первый день недели, маска ввода даты (`ДД.ММ.ГГГГ` / `MM/DD/YYYY`), кнопки, empty-state, aria-метки. Неизвестное значение — базовый `ru` с warning-ом в консоль. |
+
+## Локализация
+
+Вшитых текстов в компонентах нет: всё, что видит пользователь, приходит из
+словаря локали (`useSkLocale`). Опция модуля `locale` задаёт значение по
+умолчанию; локаль реактивная — одна запись переключает все компоненты сразу,
+удобно для переключателя языка в приложении:
+
+```ts
+const { locale, dict } = useSkLocale()
+locale.value = 'en' // все компоненты переходят на английский
+dict.value.table.empty // 'No data'
+```
+
+`en` следует американским конвенциям: неделя с воскресенья, маска календаря
+`MM/DD/YYYY`. Словари живут в паке (`skob-ui` → `src/runtime/locales`) —
+`ru` базовая, её строки совпадают с теми, что были вшиты в компоненты до
+появления локализации.
 
 ## Tailwind 3 и 4
 

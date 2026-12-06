@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import type { SkWorkCalendarPt } from '../utils/passThrough'
 import { resolveWorkCalendarDay, resolveWorkCalendarPt, workCalendarPreset } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -13,6 +14,8 @@ import SkIcon from './icon.vue'
  * дня). Навигация по месяцам — стрелки в шапке; сетка всегда из 6 строк,
  * поэтому высота не прыгает при перелистывании. Дни соседних месяцев
  * показаны блёкло и не выбираются. Заголовок над календарём — проп title.
+ * Названия месяцев и дней, первый день недели и aria-метки навигации берутся
+ * из словаря локали (useSkLocale).
  */
 interface Props {
   /** Рабочие дни: unix-секунды начала суток — на них отображается точка */
@@ -36,6 +39,10 @@ const emit = defineEmits<{
   /** Новый выбранный день — Date (локальная полночь) */
   (e: 'update:selectedDate', value: Date): void
 }>()
+
+/* ── Локаль: словарь текстов и конвенции календаря ── */
+
+const { dict } = useSkLocale()
 
 /* ── Даты на нативном Date ── */
 
@@ -64,23 +71,18 @@ onMounted(() => {
 
 /* ── Календарь ── */
 
-/** Названия месяцев для заголовка */
-const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
-
-/** Короткие названия дней недели, начиная с понедельника */
-const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-
 /** Заголовок: название месяца и год */
-const monthLabel = computed(() => `${monthNames[currentMonth.value.getMonth()]} ${currentMonth.value.getFullYear()}`)
+const monthLabel = computed(() => `${dict.value.workCalendar.months[currentMonth.value.getMonth()]} ${currentMonth.value.getFullYear()}`)
 
 /**
- * Дни сетки: 42 клетки (6 недель) от понедельника перед первым числом.
+ * Дни сетки: 42 клетки (6 недель) от первого дня недели перед первым числом;
+ * первый день недели — из словаря локали (ru — понедельник, en — воскресенье).
  * Дни соседних месяцев помечены muted; рабочие — по набору unix-секунд.
  */
 const calendarDays = computed(() => {
   const year = currentMonth.value.getFullYear()
   const month = currentMonth.value.getMonth()
-  const offset = new Date(year, month, 1).getDay() === 0 ? 6 : new Date(year, month, 1).getDay() - 1
+  const offset = (new Date(year, month, 1).getDay() - dict.value.workCalendar.firstDayOfWeek + 7) % 7
   const days: { date: string; day: number; muted: boolean; working: boolean }[] = []
   for (let i = 0; i < 42; i++) {
     const cursor = new Date(year, month, 1 - offset + i)
@@ -134,7 +136,7 @@ const resolved = computed(() => resolveWorkCalendarPt(props.pt))
     <div :class="workCalendarPreset.header">
       <button
         type="button"
-        aria-label="Предыдущий месяц"
+        :aria-label="dict.workCalendar.prevMonth"
         :class="resolved.navButton.class"
         :style="resolved.navButton.style"
         @click="shiftMonth(-1)"
@@ -144,7 +146,7 @@ const resolved = computed(() => resolveWorkCalendarPt(props.pt))
       <div :class="resolved.label.class" :style="resolved.label.style">{{ monthLabel }}</div>
       <button
         type="button"
-        aria-label="Следующий месяц"
+        :aria-label="dict.workCalendar.nextMonth"
         :class="resolved.navButton.class"
         :style="resolved.navButton.style"
         @click="shiftMonth(1)"
@@ -155,7 +157,7 @@ const resolved = computed(() => resolveWorkCalendarPt(props.pt))
 
     <!-- Дни недели -->
     <div :class="workCalendarPreset.grid">
-      <div v-for="name in weekDays" :key="name" :class="resolved.weekDay.class" :style="resolved.weekDay.style">
+      <div v-for="name in dict.workCalendar.weekdays" :key="name" :class="resolved.weekDay.class" :style="resolved.weekDay.style">
         {{ name }}
       </div>
     </div>

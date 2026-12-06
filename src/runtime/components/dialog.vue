@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkDialogPt } from '../utils/passThrough'
 import { resolveDialogPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 import { useSkModalLock } from '../composables/useSkModalLock'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
@@ -57,6 +58,9 @@ const emit = defineEmits<{
 
 /** Шкурка: пресет + ширина из пропа + тема + pt */
 const resolved = computed(() => resolveDialogPt(props.pt, props.maxWidth))
+
+/** Локаль: aria-метка крестика закрытия */
+const { dict } = useSkLocale()
 
 /** id заголовка для aria-labelledby */
 const titleId = useId()
@@ -217,7 +221,7 @@ onUnmounted(unregister)
           <button
             v-if="showClose"
             type="button"
-            aria-label="Закрыть"
+            :aria-label="dict.common.close"
             :class="resolved.close.class"
             :style="resolved.close.style"
             @click="close"

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { SkAlertPt, SkSeverity } from '../utils/passThrough'
 import { resolveAlertPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -34,6 +35,9 @@ const emit = defineEmits<{
 
 const resolved = computed(() => resolveAlertPt(props.severity ?? 'default', props.pt))
 
+/** Локаль: aria-метка крестика закрытия */
+const { dict } = useSkLocale()
+
 const iconName = computed<SkSeverity | 'info' | 'check' | 'alert'>(() => {
   switch (props.severity) {
     case 'success': return 'check'
@@ -53,7 +57,7 @@ const iconName = computed<SkSeverity | 'info' | 'check' | 'alert'>(() => {
     <button
       v-if="closable"
       type="button"
-      aria-label="Закрыть"
+      :aria-label="dict.common.close"
       :class="resolved.close.class"
       :style="resolved.close.style"
       @click="emit('dismiss')"

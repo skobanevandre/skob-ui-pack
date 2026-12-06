@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkContextMenuPt, SkDropdownMenuItem } from '../utils/passThrough'
 import { contextMenuPreset, resolveContextMenuItem, resolveContextMenuPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -50,6 +51,9 @@ const panelId = useId()
 
 /** Сборка пресета + pt (пункты собирает resolveContextMenuItem) */
 const resolved = computed(() => resolveContextMenuPt(props.pt))
+
+/** Локаль: aria-метка меню */
+const { dict } = useSkLocale()
 
 /** Пункт целиком: danger красит текстом error, disabled приглушает */
 const itemResolved = (item: SkDropdownMenuItem) =>
@@ -171,7 +175,7 @@ onUnmounted(() => {
           :id="panelId"
           ref="panelRef"
           role="menu"
-          aria-label="Контекстное меню"
+          :aria-label="dict.contextMenu.aria"
           :class="resolved.panel.class"
           :style="[{ ...panelStyle }, resolved.panel.style]"
           @keydown="onPanelKeydown"

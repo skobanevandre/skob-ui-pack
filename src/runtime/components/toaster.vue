@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { SkToastPosition, SkToastType } from '../composables/useSkToast'
 import type { SkToasterPt } from '../utils/passThrough'
 import { resolveToastIcon, resolveToasterPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 import { useSkToast } from '../composables/useSkToast'
@@ -34,6 +35,9 @@ const { toasts, remove } = useSkToast()
 
 /** Классы стека и анимации — от угла экрана */
 const resolved = computed(() => resolveToasterPt({ position: props.position }, props.pt))
+
+/** Локаль: aria-метка крестика закрытия тоста */
+const { dict } = useSkLocale()
 
 /** Имя иконки реестра по типу уведомления */
 const toastIcons: Record<SkToastType, string> = {
@@ -74,7 +78,7 @@ const iconFor = (type: SkToastType) => resolveToastIcon({ type }, props.pt)
           <span :class="resolved.message.class" :style="resolved.message.style">{{ toast.message }}</span>
           <button
             type="button"
-            aria-label="Закрыть"
+            :aria-label="dict.common.close"
             :class="resolved.close.class"
             :style="resolved.close.style"
             @click="remove(toast.id)"

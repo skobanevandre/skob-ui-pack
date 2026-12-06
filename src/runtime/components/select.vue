@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useId } from 'vue'
 import type { SkLabelPosition, SkSelectOption, SkSelectPt } from '../utils/passThrough'
 import { resolveSelectOption, resolveSelectPt, selectPreset } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -84,6 +85,10 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: SkSelectValue): void
 }>()
 
+/* ── Локаль: запасной текст триггера и aria-метки крестиков ── */
+
+const { dict } = useSkLocale()
+
 /** Ровный список опций: null-пункт (если задан nullLabel) + опции из массива */
 const list = computed<SkSelectOption[]>(() => {
   const mapped = props.options.map((option) => {
@@ -130,7 +135,7 @@ const hasValue = computed(() =>
 /** Текст триггера в одиночном режиме: подпись выбранной опции или placeholder */
 const selectedLabel = computed(() => {
   const option = list.value.find((o) => o.value === props.modelValue)
-  return option?.label ?? props.placeholder ?? '—'
+  return option?.label ?? props.placeholder ?? dict.value.select.empty
 })
 
 /** Чипсы триггера в мульти-режиме: полные объекты выбранных опций */
@@ -373,7 +378,7 @@ onUnmounted(() => {
               <span
                 role="button"
                 tabindex="-1"
-                aria-label="Убрать"
+                :aria-label="dict.select.remove"
                 :class="resolved.tagClear.class"
                 @click.stop="removeTag(tag.value)"
               >
@@ -389,7 +394,7 @@ onUnmounted(() => {
             v-if="clearable && hasValue"
             role="button"
             tabindex="-1"
-            aria-label="Очистить выбор"
+            :aria-label="dict.select.clear"
             aria-keyshortcuts="Delete"
             :class="resolved.clear.class"
             :style="resolved.clear.style"

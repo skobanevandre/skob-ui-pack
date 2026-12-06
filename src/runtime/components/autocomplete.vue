@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkLabelPosition, SkSelectOption, SkAutocompletePt } from '../utils/passThrough'
 import { resolveAutocompleteOption, resolveAutocompletePt, autocompletePreset } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -49,7 +50,7 @@ interface Props {
   debounce?: number
   /** Идёт загрузка вариантов (для external): спиннер в поле и «Загрузка…» в панели */
   loading?: boolean
-  /** Текст пустого списка */
+  /** Текст пустого списка; по умолчанию — словарь локали */
   emptyText?: string
   /** Подсказка пустого поля */
   placeholder?: string
@@ -77,7 +78,7 @@ const props = withDefaults(defineProps<Props>(), {
   filter: 'local',
   debounce: 300,
   loading: false,
-  emptyText: 'Ничего не найдено',
+  emptyText: undefined,
   placeholder: undefined,
   label: undefined,
   labelPosition: 'right',
@@ -96,6 +97,13 @@ const emit = defineEmits<{
   /** Выбранная опция — нормализованный объект { label, value } */
   (e: 'select', option: SkSelectOption): void
 }>()
+
+/* ── Локаль: пустой список, «Загрузка…», aria-метка крестика ── */
+
+const { dict } = useSkLocale()
+
+/** Текст пустого списка: проп или словарный дефолт */
+const emptyTextResolved = computed(() => props.emptyText ?? dict.value.autocomplete.empty)
 
 /** Ровный список опций: строки и объекты приводятся к одному виду */
 const list = computed<SkSelectOption[]>(() =>
@@ -376,7 +384,7 @@ onUnmounted(() => {
           v-if="clearable && hasValue"
           role="button"
           tabindex="-1"
-          aria-label="Очистить выбор"
+          :aria-label="dict.autocomplete.clear"
           :class="resolved.clear.class"
           :style="resolved.clear.style"
           @mousedown.prevent
@@ -442,10 +450,10 @@ onUnmounted(() => {
             </button>
           </div>
           <p v-if="loading" :class="resolved.empty.class" :style="resolved.empty.style">
-            Загрузка…
+            {{ dict.autocomplete.loading }}
           </p>
           <p v-else-if="!filtered.length" :class="resolved.empty.class" :style="resolved.empty.style">
-            {{ emptyText }}
+            {{ emptyTextResolved }}
           </p>
         </div>
       </Transition>

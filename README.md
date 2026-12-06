@@ -8,7 +8,7 @@ so its theme applies automatically. Works with Tailwind CSS 3 and 4.
 
 Documentation and live examples — [ui.skobanev.ru](https://ui.skobanev.ru).
 
-> v0.8.0-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
+> v0.8.1-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
 > Checkbox, Toggle, Select, Autocomplete, ColorPicker, DatePicker, TimePicker,
 > OtpInput, ConfirmDialog, Dialog, Popover, Tooltip, Toaster, Icon,
 > Table (+TableItem), Tabs (+TabPanel), Accordion (+AccordionPanel),
@@ -55,6 +55,7 @@ export default defineNuxtConfig({
     prefix: 'Sk',   // component name prefix
     tokens: true,   // connect the theme tokens for Tailwind 3
     theme: {},      // global theme: section classes on top of presets
+    locale: 'ru',   // component texts locale: 'ru' | 'en'
   },
 })
 ```
@@ -65,6 +66,25 @@ export default defineNuxtConfig({
 | `tokens` | `true` | Connects the theme tokens (CSS variables) for Tailwind 3. Tailwind 4 always gets them from `theme.css`. |
 | `theme` | `{}` | Global theme (see "Theming" below) |
 | `themeFile` | — | Global theme file: `export default { ... } satisfies SkThemeConfig`, path from the project root. Classes from `theme` (if also set) override the file's, per whole component. |
+| `locale` | `'ru'` | Locale of built-in component texts — calendar months and weekdays, first day of week, date input mask (`DD.MM.YYYY` / `MM/DD/YYYY`), buttons, empty states, aria labels. An unknown value falls back to `ru` with a console warning. |
+
+## Localization
+
+Components carry no hardcoded texts: everything user-facing comes from the
+locale dictionary (`useSkLocale`). The module option `locale` sets the
+default; the locale is reactive, so a single write switches every component
+at once — handy for an in-app language switcher:
+
+```ts
+const { locale, dict } = useSkLocale()
+locale.value = 'en' // all components switch to English
+dict.value.table.empty // 'No data'
+```
+
+`en` follows US conventions: week starts on Sunday, the date picker mask is
+`MM/DD/YYYY`. The dictionaries themselves live in the pack
+(`skob-ui` → `src/runtime/locales`) — `ru` is the base locale and matches the
+texts components shipped with before localization existed.
 
 ## Tailwind 3 and 4
 

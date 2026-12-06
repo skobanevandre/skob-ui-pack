@@ -11,8 +11,9 @@
  * 4. TW4 (@tailwindcss/vite): вколачивает `@import "skob-ui/theme.css"` + `@source`
  *    в css потребителя сразу после `@import "tailwindcss"` — из него же приходят
  *    CSS-переменные темы;
- * 5. передаёт глобальную тему (опция `theme` или файл `themeFile`) в
- *    runtimeConfig — useSkTheme(); компоненты учитывают её сами.
+ * 5. передаёт глобальную тему (опция `theme` или файл `themeFile`) и локаль
+ *    текстов компонентов (опция `locale`) в runtimeConfig — useSkTheme()
+ *    и useSkLocale(); компоненты учитывают их сами.
  */
 import { readdirSync, existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -28,6 +29,10 @@ import type { Nuxt } from '@nuxt/schema'
 import { skTw3Extend } from './theme/tw3Extend'
 import { loadThemeFile, mergeTheme } from './theme/loader'
 import { skThemeComponents, type SkThemeConfig } from './theme/types'
+import type { SkLocale } from './runtime/locales/types'
+
+/** Локали пака — для проверки опции `locale` на опечатки. */
+const skLocales: readonly SkLocale[] = ['ru', 'en']
 
 export interface ModuleOptions {
   /** Префикс имён компонентов: `SkButton` при `Sk`. */
@@ -38,11 +43,13 @@ export interface ModuleOptions {
   theme?: SkThemeConfig
   /** Файл глобальной темы (`export default { ... } satisfies SkThemeConfig`), путь от корня проекта. Инлайн `theme` поверх файла. */
   themeFile?: string
+  /** Локаль текстов компонентов (`'ru' | 'en'`), default `'ru'`. Переключение на лету — `useSkLocale().locale.value`. */
+  locale?: SkLocale
 }
 
 declare module '@nuxt/schema' {
   interface PublicRuntimeConfig {
-    skobUi?: { theme?: SkThemeConfig }
+    skobUi?: { theme?: SkThemeConfig; locale?: SkLocale }
   }
 }
 
@@ -198,7 +205,8 @@ export default defineNuxtModule<ModuleOptions>({
   defaults: {
     prefix: 'Sk',
     tokens: true,
-    theme: {}
+    theme: {},
+    locale: 'ru'
   },
   async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url)
@@ -229,6 +237,15 @@ export default defineNuxtModule<ModuleOptions>({
     ) as SkThemeConfig
     const themeClasses = themeClassList(knownTheme)
 
+    // Локаль текстов компонентов: опечатка должна кричать, а не молча
+    // оставлять русский. Неизвестное значение — базовый ru с warning'ом.
+    const locale = skLocales.includes(options.locale ?? 'ru') ? options.locale ?? 'ru' : 'ru'
+    if (locale !== options.locale) {
+      logger.warn(
+        `skob-ui: неизвестная локаль «${options.locale}» — используется базовая «ru». Поддерживаются: ${skLocales.join(', ')}`
+      )
+    }
+
     // 1. Компоненты: регистрация с префиксом (SkButton, SkSelect…)
     const components = walkComponents(componentsDir)
     for (const component of components) {
@@ -249,11 +266,13 @@ export default defineNuxtModule<ModuleOptions>({
       nuxt.options.css.unshift(resolver.resolve('./theme/tokens.css'))
     }
 
-    // 4. Глобальная тема (уровень 2) — в runtimeConfig для useSkTheme()
+    // 4. Глобальная тема (уровень 2) и локаль — в runtimeConfig
+    //    (для useSkTheme() и useSkLocale())
     const publicConfig = nuxt.options.runtimeConfig.public as Record<string, unknown>
     publicConfig.skobUi = {
       ...(publicConfig.skobUi as Record<string, unknown> | undefined),
-      theme: { ...knownTheme }
+      theme: { ...knownTheme },
+      locale
     }
 
     // 5. TW3: content-пути пака + theme.extend (только сериализуемые строки)
@@ -298,7 +317,8 @@ export default defineNuxtModule<ModuleOptions>({
     logger.info(
       `skob-ui: префикс «${prefix}», компонентов: ${components.length}, ` +
       `токены: ${options.tokens !== false ? 'да' : 'нет'}, ` +
-      `тема: ${options.themeFile ? `файл ${options.themeFile}` : 'nuxt.config'}`
+      `тема: ${options.themeFile ? `файл ${options.themeFile}` : 'nuxt.config'}, ` +
+      `локаль: ${locale}`
     )
   }
 })

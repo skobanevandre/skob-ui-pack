@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { SkOtpInputPt } from '../utils/passThrough'
 import { resolveOtpInputPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 
 /**
  * SkOtpInput — ввод одноразового кода: length ячеек, по одному символу.
@@ -108,6 +109,9 @@ watch(
 const resolved = computed(() =>
   resolveOtpInputPt({ error: props.error, disabled: props.disabled }, props.pt),
 )
+
+/** Локаль: aria-метка ячейки кода */
+const { dict } = useSkLocale()
 
 /** Фокус на ячейку index с прижимом к границам */
 const focusCell = (index: number) => {
@@ -243,7 +247,7 @@ defineExpose({ focus })
       :disabled="disabled"
       :readonly="readonly"
       :autocomplete="i === 1 ? 'one-time-code' : 'off'"
-      :aria-label="`Символ ${i} из ${length}`"
+      :aria-label="dict.otpInput.cellAria(i, length)"
       :aria-invalid="error ? 'true' : undefined"
       :class="resolved.cell.class"
       :style="resolved.cell.style"

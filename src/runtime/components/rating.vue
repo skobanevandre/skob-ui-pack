@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { SkRatingPt } from '../utils/passThrough'
 import { resolveRatingPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -40,6 +41,9 @@ const emit = defineEmits<{
 }>()
 
 const resolved = computed(() => resolveRatingPt(props.pt))
+
+/** Локаль: aria-метка звезды («значение из максимума») */
+const { dict } = useSkLocale()
 
 /** Режим выбора: не readonly и не disabled */
 const interactive = computed(() => !props.readonly && !props.disabled)
@@ -93,7 +97,7 @@ function setStarRef(el: unknown, index: number) {
         type="button"
         role="radio"
         :aria-checked="props.modelValue === i"
-        :aria-label="`${i} из ${props.max}`"
+        :aria-label="dict.rating.starAria(i, props.max)"
         :tabindex="i === tabTarget ? 0 : -1"
         :class="[resolved.item.class, i <= shown ? resolved.itemActive.class : '']"
         :style="resolved.item.style"

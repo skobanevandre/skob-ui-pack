@@ -2,6 +2,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import type { SkCommandItem, SkCommandPalettePt } from '../utils/passThrough'
 import { commandPalettePreset, resolveCommandPalettePt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 import { useSkModalLock } from '../composables/useSkModalLock'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
@@ -26,7 +27,7 @@ interface Props {
   items?: SkCommandItem[]
   /** Глобальная горячая клавиша Ctrl+K / Cmd+K открывает и закрывает палитру */
   hotkey?: boolean
-  /** Подсказка поля поиска; по умолчанию «Поиск команд…» */
+  /** Подсказка поля поиска; по умолчанию — словарь локали */
   placeholder?: string
   /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
   pt?: SkCommandPalettePt
@@ -36,7 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   items: () => [],
   hotkey: false,
-  placeholder: 'Поиск команд…',
+  placeholder: undefined,
   pt: undefined,
 })
 
@@ -46,6 +47,13 @@ const emit = defineEmits<{
   /** Выбранный пункт — полный объект из items */
   (e: 'select', item: SkCommandItem): void
 }>()
+
+/* ── Локаль: подсказка поля, пустой список, aria-метка диалога ── */
+
+const { dict } = useSkLocale()
+
+/** Подсказка поля: проп или словарный дефолт */
+const placeholderResolved = computed(() => props.placeholder ?? dict.value.commandPalette.placeholder)
 
 const resolved = computed(() => resolveCommandPalettePt(props.pt))
 
@@ -218,7 +226,7 @@ onUnmounted(() => {
           ref="panelRef"
           role="dialog"
           aria-modal="true"
-          aria-label="Палитра команд"
+          :aria-label="dict.commandPalette.aria"
           :class="resolved.panel.class"
           :style="resolved.panel.style"
           @keydown="onKeydown"
@@ -227,7 +235,7 @@ onUnmounted(() => {
             ref="searchRef"
             v-model="query"
             type="text"
-            :placeholder="placeholder"
+            :placeholder="placeholderResolved"
             :class="resolved.search.class"
             :style="resolved.search.style"
           >
@@ -276,7 +284,7 @@ onUnmounted(() => {
               </button>
             </template>
             <p v-if="!filtered.length" :class="resolved.empty.class" :style="resolved.empty.style">
-              Ничего не найдено
+              {{ dict.commandPalette.empty }}
             </p>
           </div>
         </div>

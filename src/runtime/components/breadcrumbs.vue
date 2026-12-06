@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { SkBreadcrumbItem, SkBreadcrumbsPt } from '../utils/passThrough'
 import { resolveBreadcrumbsPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -25,6 +26,9 @@ interface Props {
 const props = defineProps<Props>()
 
 const resolved = computed(() => resolveBreadcrumbsPt(props.pt))
+
+/** Локаль: aria-метка кнопки «…» (раскрыть скрытые пункты) */
+const { dict } = useSkLocale()
 
 /** Развёрнуты ли крошки вручную (клик по «…») */
 const expanded = ref(false)
@@ -70,7 +74,7 @@ const isCurrent = (vi: number) => vi === visible.value.length - 1
             type="button"
             :class="resolved.overflow.class"
             :style="resolved.overflow.style"
-            :aria-label="`Показать скрытые пункты (${hiddenCount})`"
+            :aria-label="dict.breadcrumbs.hiddenAria(hiddenCount)"
             @click="expanded = true"
           >
             …

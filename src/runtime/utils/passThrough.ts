@@ -2095,7 +2095,7 @@ export const workCalendarPreset = {
   weekDay: 'py-1 text-center text-xs text-slate-warm',
   grid: 'grid grid-cols-7 gap-1',
   day: {
-    base: 'relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-item text-sm transition-colors duration-150',
+    base: 'relative mx-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-item text-sm transition-colors duration-150',
     idle: 'text-ivory hover:bg-wash',
     muted: 'cursor-default text-ivory-faint',
     today: 'bg-wash-strong text-ivory hover:bg-wash-heavy',

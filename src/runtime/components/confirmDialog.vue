@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, useSlots, watch } from 'vue'
 import type { SkConfirmDialogPt, SkSeverity } from '../utils/passThrough'
 import { resolveConfirmDialogPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 import { useSkModalLock } from '../composables/useSkModalLock'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkButton from './button.vue'
@@ -34,13 +35,13 @@ defineOptions({ inheritAttrs: false })
 interface Props {
   /** Открыт ли диалог */
   modelValue?: boolean
-  /** Заголовок; пустая строка убирает заголовок и aria-labelledby */
+  /** Заголовок; пустая строка убирает заголовок и aria-labelledby; по умолчанию — словарь локали */
   title?: string
   /** Текст сообщения; слот перекрывает его */
   message?: string
-  /** Текст кнопки подтверждения */
+  /** Текст кнопки подтверждения; по умолчанию — словарь локали */
   confirmText?: string
-  /** Текст кнопки отмены */
+  /** Текст кнопки отмены; по умолчанию — словарь локали */
   cancelText?: string
   /** Смысл кнопки подтверждения — severity SkButton */
   severity?: SkSeverity
@@ -54,15 +55,22 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
-  title: 'Подтверждение',
+  title: undefined,
   message: undefined,
-  confirmText: 'Подтвердить',
-  cancelText: 'Отмена',
+  confirmText: undefined,
+  cancelText: undefined,
   severity: 'default',
   closable: true,
   closeOnBackdrop: true,
   pt: undefined,
 })
+
+/* ── Локаль: словарные дефолты заголовка и кнопок ── */
+
+const { dict } = useSkLocale()
+
+/** Заголовок: проп или словарный дефолт; пустая строка по-прежнему убирает заголовок */
+const titleText = computed(() => props.title ?? dict.value.confirmDialog.title)
 
 const emit = defineEmits<{
   /** Диалог просит закрыться: отмена, крестик, Escape или клик по затемнению */
@@ -214,24 +222,24 @@ onUnmounted(unregister)
           ref="panelRef"
           role="alertdialog"
           aria-modal="true"
-          :aria-labelledby="title ? titleId : undefined"
+          :aria-labelledby="titleText ? titleId : undefined"
           :aria-describedby="hasMessage ? messageId : undefined"
           :class="resolved.panel.class"
           :style="resolved.panel.style"
           @keydown="onKeydown"
         >
           <h3
-            v-if="title"
+            v-if="titleText"
             :id="titleId"
             :class="resolved.title.class"
             :style="resolved.title.style"
           >
-            {{ title }}
+            {{ titleText }}
           </h3>
           <button
             v-if="closable"
             type="button"
-            aria-label="Закрыть"
+            :aria-label="dict.common.close"
             :class="resolved.close.class"
             :style="resolved.close.style"
             @click="cancel"
@@ -253,14 +261,14 @@ onUnmounted(unregister)
               :pt="resolved.cancelButton"
               @click="cancel"
             >
-              {{ cancelText }}
+              {{ cancelText ?? dict.confirmDialog.cancel }}
             </SkButton>
             <SkButton
               :severity="severity"
               :pt="resolved.confirmButton"
               @click="emit('confirm')"
             >
-              {{ confirmText }}
+              {{ confirmText ?? dict.confirmDialog.confirm }}
             </SkButton>
           </div>
         </div>

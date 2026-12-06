@@ -2,23 +2,27 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { SkDatePickerPt } from '../utils/passThrough'
 import { datePickerPreset, resolveDatePickerDay, resolveDatePickerPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
+import { createSkDateMask } from '../utils/skDateMask'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
 /**
  * SkDatePicker — выпадающий календарь для выбора одной даты.
- * v-model — строка YYYY-MM-DD или null, в поле дата показывается как
- * DD.MM.YYYY. Печать с клавиатуры идёт по маске из 8 цифр с точками
- * («ДД.ММ.ГГГГ»): невозможные цифры не вводятся (день 01–31, месяц 01–12,
- * год не с нуля), нереальная дата (31.02) при потере фокуса откатывается,
- * каретка свободная (клик, стрелки, Backspace, Delete), вставка из буфера
- * понимает «ДД.ММ.ГГГГ» и ISO «ГГГГ-ММ-ДД».
+ * v-model — строка YYYY-MM-DD или null, в поле дата показывается в формате
+ * локали (ru — DD.MM.YYYY, en — MM/DD/YYYY). Печать с клавиатуры идёт по
+ * маске из 8 цифр с разделителями локали: невозможные цифры не вводятся
+ * (день 01–31, месяц 01–12, год не с нуля), нереальная дата (31.02) при
+ * потере фокуса откатывается, каретка свободная (клик, стрелки, Backspace,
+ * Delete), вставка из буфера понимает локальный формат («ДД.ММ.ГГГГ»,
+ * «MM/DD/YYYY») и ISO «ГГГГ-ММ-ДД».
  * Панель телепортируется в body и позиционируется fixed по координатам
  * поля: не клипается overflow-контейнерами, при нехватке места снизу
  * открывается вверх, держится у поля на scroll/resize. Сетка всегда
  * из 6 строк, поэтому высота панели не прыгает при перелистывании.
  * В шапке панели — листание месяца и года; при открытии показан месяц
- * выбранной даты или текущий.
+ * выбранной даты или текущий. Названия месяцев и дней, первый день недели,
+ * маска и aria-метки берутся из словаря локали (useSkLocale).
  */
 defineOptions({ inheritAttrs: false })
 
@@ -44,6 +48,13 @@ const emit = defineEmits<{
   /** Новая дата в формате YYYY-MM-DD */
   (e: 'update:modelValue', value: string): void
 }>()
+
+/* ── Локаль: словарь текстов и конвенции календаря ── */
+
+const { dict } = useSkLocale()
+
+/** Операции маски даты (формат печати, слоты, разбор) — пересобираются при смене локали */
+const mask = computed(() => createSkDateMask(dict.value.datePicker.mask))
 
 /* ── Даты на нативном Date: разбор и сборка YYYY-MM-DD ── */
 
@@ -80,47 +91,24 @@ const inputRef = ref<HTMLInputElement | null>(null)
 /** Fixed-позиция панели: считается от поля при открытии */
 const panelStyle = ref<Record<string, string>>({ top: '-9999px', left: '-9999px' })
 
-/* ── Маска «ДД.ММ.ГГГГ» ── */
+/* ── Маска даты локали («ДД.ММ.ГГГГ» / «MM/DD/YYYY») ── */
 
-/** Черновик печати: 0-8 цифр без точек (ДДММГГГГ); null — поле показывает modelValue */
+/** Черновик печати: 0-8 цифр без разделителей (ДДММГГГГ); null — поле показывает modelValue */
 const draftDigits = ref<string | null>(null)
 
-/** Форматирует 0-8 цифр в маску: точки после второй и четвёртой цифры */
-const formatMask = (digits: string): string => {
-  if (digits.length <= 2) return digits
-  if (digits.length <= 4) return digits.slice(0, 2) + '.' + digits.slice(2)
-  return digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4)
-}
+/** Формат из цифр печати: разделители локали после второй и четвёртой цифры */
+const formatMask = (digits: string): string => mask.value.format(digits)
 
 /**
- * Проверяет цифры по ограничениям слотов маски: десятки дней 0-3 (при «3…»
- * единицы 0-1, «00» нельзя), десятки месяцев 0-1 (при «1…» единицы 0-2,
- * «00» нельзя), первая цифра года не ноль. Реальность даты (31.02)
- * проверяется отдельно при фиксации.
+ * Ограничения слотов маски: десятки дней 0-3 (при «3…» единицы 0-1, «00»
+ * нельзя), десятки месяцев 0-1 (при «1…» единицы 0-2, «00» нельзя), первая
+ * цифра года не ноль; порядок частей — по маске локали. Реальность даты
+ * (31.02) проверяется отдельно при фиксации.
  */
-const isValidDigitString = (digits: string): boolean => {
-  for (let i = 0; i < digits.length; i++) {
-    const ch = digits[i]
-    if (i === 0 && ch > '3') return false
-    if (i === 1 && ((digits[0] === '3' && ch > '1') || (digits[0] === '0' && ch === '0'))) return false
-    if (i === 2 && ch > '1') return false
-    if (i === 3 && ((digits[2] === '1' && ch > '2') || (digits[2] === '0' && ch === '0'))) return false
-    if (i === 4 && ch === '0') return false
-  }
-  return true
-}
+const isValidDigitString = (digits: string): boolean => mask.value.isValid(digits)
 
 /** 8 цифр → дата YYYY-MM-DD или null, если такой даты не существует (31.02 и т.п.) */
-const digitsToDate = (digits: string): string | null => {
-  if (digits.length < 8) return null
-  const day = Number(digits.slice(0, 2))
-  const month = Number(digits.slice(2, 4))
-  const year = Number(digits.slice(4, 8))
-  // new Date перелистывает переполнения (31.02 → 03.03), поэтому сверяем компоненты
-  const candidate = new Date(year, month - 1, day)
-  if (candidate.getFullYear() !== year || candidate.getMonth() !== month - 1 || candidate.getDate() !== day) return null
-  return toIso(year, month - 1, day)
-}
+const digitsToDate = (digits: string): string | null => mask.value.digitsToIso(digits)
 
 /** Фиксирует 8 цифр: превращает в дату и эмитит, если дата реальна и изменилась */
 const commitDigits = (digits: string) => {
@@ -129,16 +117,10 @@ const commitDigits = (digits: string) => {
 }
 
 /** Сколько цифр маски стоит левее позиции в отображаемой строке */
-const digitsBefore = (display: string, pos: number): number =>
-  display.slice(0, Math.max(0, pos)).replace(/\./g, '').length
+const digitsBefore = (display: string, pos: number): number => mask.value.digitsBefore(display, pos)
 
 /** Позиция каретки в отображаемой строке, когда слева от неё стоит count цифр */
-const caretPosFor = (display: string, count: number): number => {
-  let pos = count
-  if (count >= 2) pos++
-  if (count >= 4) pos++
-  return Math.min(pos, display.length)
-}
+const caretPosFor = (display: string, count: number): number => mask.value.caretPos(display, count)
 
 /**
  * Применяет правку цифр: заменяет диапазон [from, to) на replacement (пустая
@@ -162,48 +144,36 @@ const currentDigits = (): string => {
   return parsed ? `${pad2(parsed.day)}${pad2(parsed.month + 1)}${String(parsed.year)}` : ''
 }
 
-/** Значение в поле: черновик печати, а без него — DD.MM.YYYY из modelValue */
+/** Значение в поле: черновик печати, а без него — дата в формате локали */
 const inputValue = computed(() => {
   if (draftDigits.value !== null) return formatMask(draftDigits.value)
-  const parsed = props.modelValue ? parseIso(props.modelValue) : null
-  return parsed ? `${pad2(parsed.day)}.${pad2(parsed.month + 1)}.${parsed.year}` : ''
+  return mask.value.isoToDisplay(props.modelValue)
 })
 
 /**
  * Вставленный текст → цифры маски: ISO «ГГГГ-ММ-ДД» (год в начале)
- * распознаётся как дата, остальное берётся по цифрам (ДД.ММ.ГГГГ, ДД/ММ/ГГГГ).
+ * распознаётся как дата и раскладывается по частям локальной маски,
+ * остальное берётся по цифрам («ДД.ММ.ГГГГ», «MM/DD/YYYY»).
  */
-const parseDateText = (text: string): string => {
-  const clean = text.replace(/\D/g, '').slice(0, 8)
-  if (!/^\s*\d{4}[-/.]/.test(text)) return clean
-  const m = /^(\d{4})[-/.](\d{2})[-/.](\d{2})/.exec(text.trim().slice(0, 10))
-  if (!m) return clean
-  const date = digitsToDate(`${m[3]}${m[2]}${m[1]}`)
-  return date ? date.replace(/\D/g, '') : clean
-}
+const parseDateText = (text: string): string => mask.value.parsePasted(text)
 
 /* ── Календарь ── */
 
-/** Названия месяцев для заголовка панели */
-const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
-
-/** Короткие названия дней недели, начиная с понедельника */
-const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-
 /** Заголовок панели: название месяца и год */
-const monthLabel = computed(() => `${monthNames[currentMonth.value.getMonth()]} ${currentMonth.value.getFullYear()}`)
+const monthLabel = computed(() => `${dict.value.datePicker.months[currentMonth.value.getMonth()]} ${currentMonth.value.getFullYear()}`)
 
 /** Строка YYYY-MM-DD для «сегодня» — берётся на каждый вызов, чтобы подсветка не зависала на прошедшую полночь */
 const todayIso = () => formatIso(new Date())
 
 /**
- * Дни сетки: 42 клетки (6 недель) от понедельника перед первым числом.
+ * Дни сетки: 42 клетки (6 недель) от первого дня недели перед первым числом;
+ * первый день недели — из словаря локали (ru — понедельник, en — воскресенье).
  * Дни соседних месяцев помечены muted — сетка всегда одной высоты.
  */
 const calendarDays = computed(() => {
   const year = currentMonth.value.getFullYear()
   const month = currentMonth.value.getMonth()
-  const offset = new Date(year, month, 1).getDay() === 0 ? 6 : new Date(year, month, 1).getDay() - 1
+  const offset = (new Date(year, month, 1).getDay() - dict.value.datePicker.firstDayOfWeek + 7) % 7
   const days: { date: string; day: number; muted: boolean }[] = []
   for (let i = 0; i < 42; i++) {
     const cursor = new Date(year, month, 1 - offset + i)
@@ -446,7 +416,7 @@ const resolved = computed(() => resolveDatePickerPt({ disabled: props.disabled }
         type="text"
         inputmode="numeric"
         :value="inputValue"
-        :placeholder="placeholder || 'Выберите дату'"
+        :placeholder="placeholder || dict.datePicker.placeholder"
         :disabled="disabled"
         :class="resolved.input.class"
         :style="resolved.input.style"
@@ -476,7 +446,7 @@ const resolved = computed(() => resolveDatePickerPt({ disabled: props.disabled }
           <div :class="datePickerPreset.nav">
             <button
               type="button"
-              aria-label="Предыдущий год"
+              :aria-label="dict.datePicker.prevYear"
               :class="resolved.navButton.class"
               :style="resolved.navButton.style"
               @click="shiftYear(-1)"
@@ -485,7 +455,7 @@ const resolved = computed(() => resolveDatePickerPt({ disabled: props.disabled }
             </button>
             <button
               type="button"
-              aria-label="Предыдущий месяц"
+              :aria-label="dict.datePicker.prevMonth"
               :class="resolved.navButton.class"
               :style="resolved.navButton.style"
               @click="shiftMonth(-1)"
@@ -495,7 +465,7 @@ const resolved = computed(() => resolveDatePickerPt({ disabled: props.disabled }
             <div :class="resolved.label.class" :style="resolved.label.style">{{ monthLabel }}</div>
             <button
               type="button"
-              aria-label="Следующий месяц"
+              :aria-label="dict.datePicker.nextMonth"
               :class="resolved.navButton.class"
               :style="resolved.navButton.style"
               @click="shiftMonth(1)"
@@ -504,7 +474,7 @@ const resolved = computed(() => resolveDatePickerPt({ disabled: props.disabled }
             </button>
             <button
               type="button"
-              aria-label="Следующий год"
+              :aria-label="dict.datePicker.nextYear"
               :class="resolved.navButton.class"
               :style="resolved.navButton.style"
               @click="shiftYear(1)"
@@ -514,7 +484,7 @@ const resolved = computed(() => resolveDatePickerPt({ disabled: props.disabled }
           </div>
 
           <div :class="datePickerPreset.grid">
-            <div v-for="name in weekDays" :key="name" :class="resolved.weekDay.class" :style="resolved.weekDay.style">
+            <div v-for="name in dict.datePicker.weekdays" :key="name" :class="resolved.weekDay.class" :style="resolved.weekDay.style">
               {{ name }}
             </div>
           </div>

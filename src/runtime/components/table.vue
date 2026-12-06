@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { SkTableColumn, SkTablePt, SkTableSortDirection } from '../utils/passThrough'
 import { resolveTablePt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 import SkTableItem from './tableItem.vue'
@@ -21,6 +22,8 @@ import SkTableItem from './tableItem.vue'
  * stickyHeader + maxHeight). Смещения left/top корень меряет по готовому DOM
  * (offsetWidth/offsetHeight) на клиенте и раздаёт ячейкам inline-стилями;
  * SSR рисует sticky-классы со смещениями по умолчанию (0).
+ * Empty-state, подписи пейджера и инфо-строка берутся из словаря локали
+ * (useSkLocale), строковая сортировка идёт по правилам этой локали.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -60,6 +63,10 @@ const resolved = computed(() => resolveTablePt(
   props.pt,
 ))
 
+/* ── Локаль: тексты пустого состояния и пейджера, локаль сортировки ── */
+
+const { locale, dict } = useSkLocale()
+
 /* ── Сортировка ── */
 const sortKey = ref('')
 const sortDirection = ref<SkTableSortDirection>('')
@@ -74,7 +81,7 @@ const sortedRows = computed(() => {
     if (av == null) return 1 * dir
     if (bv == null) return -1 * dir
     if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir
-    return String(av).localeCompare(String(bv), 'ru') * dir
+    return String(av).localeCompare(String(bv), locale.value) * dir
   })
 })
 
@@ -208,7 +215,7 @@ const stickyLeftStyle = (index: number) => (
         />
         <tr v-if="isEmpty">
           <td :colspan="columns.length" :class="resolved.empty.class" :style="resolved.empty.style">
-            Нет данных
+            {{ dict.table.empty }}
           </td>
         </tr>
       </tbody>
@@ -220,14 +227,14 @@ const stickyLeftStyle = (index: number) => (
       :style="resolved.pagination.style"
     >
       <span class="text-xs text-slate-warm">
-        {{ currentPage }} / {{ totalPages }} · {{ sortedRows.length }} строк
+        {{ dict.table.info(currentPage, totalPages, sortedRows.length) }}
       </span>
       <div class="flex items-center gap-2">
         <button type="button" :disabled="currentPage <= 1" class="pagination-btn" @click="prevPage">
-          <SkIcon name="arrowLeft" class="text-[11px]" /> Назад
+          <SkIcon name="arrowLeft" class="text-[11px]" /> {{ dict.table.prev }}
         </button>
         <button type="button" :disabled="currentPage >= totalPages" class="pagination-btn" @click="nextPage">
-          Вперёд <SkIcon name="arrowRight" class="text-[11px]" />
+          {{ dict.table.next }} <SkIcon name="arrowRight" class="text-[11px]" />
         </button>
       </div>
     </div>

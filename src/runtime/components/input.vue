@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { SkInputPt } from '../utils/passThrough'
 import { resolveInputPt } from '../utils/passThrough'
+import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -74,6 +75,9 @@ const inputRef = ref<HTMLInputElement | null>(null)
 /** Хак против автозаполнения: readonly до первого фокуса */
 const locked = ref(props.autofillLock)
 
+/** Локаль: aria-метка крестика очистки */
+const { dict } = useSkLocale()
+
 /** Сборка пресета + pt */
 const resolved = computed(() =>
   resolveInputPt(
@@ -128,7 +132,7 @@ defineExpose({ input: inputRef })
     <button
       v-if="clearable && hasValue"
       type="button"
-      aria-label="Очистить"
+      :aria-label="dict.input.clear"
       :class="resolved.clear?.class"
       :style="resolved.clear?.style"
       @click="handleClear"
