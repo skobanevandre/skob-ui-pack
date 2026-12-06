@@ -6,20 +6,22 @@ import { resolveOtpInputPt } from '../utils/passThrough'
 /**
  * SkOtpInput — ввод одноразового кода: length ячеек, по одному символу.
  * v-model держит строку целиком ('1234'); неполный код — тоже значение.
- * Ячейки заполняются слева направо без пропусков: ввод и вставка попадают
- * в первую свободную ячейку, правка готового символа — по месту.
- * complete срабатывает, когда код набран полностью (только действием
- * пользователя, программная установка не считает). Клавиатура: стрелки и
- * Home/End двигают фокус, Backspace стирает символ и возвращается в прошлую
- * ячейку, Delete стирает со сдвигом хвоста влево, вставка из буфера
- * раскладывает символы по ячейкам от места вставки. Полный код из буфера
- * (автоподстановка SMS) в одну ячейку тоже раскладывается. integerOnly —
- * только цифры (фильтр ввода и вставки плюс цифровая клавиатура на
- * мобильных), mask — точки вместо символов (type password). Первая ячейка
- * несёт autocomplete="one-time-code" — автоподстановка кода из SMS на iOS
- * и Android. Значение живёт в v-model: без слушателя update:modelValue
- * ввод не сохранится. Нативные атрибуты (name, id, class…) пробрасываются
- * на root-обёртку группы.
+ * Правка по месту: фокус выделяет символ ячейки, ввод заменяет его,
+ * Backspace и Delete опустошают ячейку — хвост кода не сдвигается;
+ * Backspace из пустой ячейки переводит фокус к предыдущей. В строку
+ * v-model попадают только заполненные символы по порядку. complete
+ * срабатывает, когда заполнены все ячейки, и только действием
+ * пользователя: программная установка полного значения его не вызывает.
+ * Клавиатура: стрелки и Home/End двигают фокус, вставка из буфера
+ * раскладывает символы по ячейкам от места вставки; полный код из
+ * буфера (автоподстановка SMS) в одну ячейку тоже раскладывается.
+ * integerOnly — только цифры (фильтр ввода и вставки плюс цифровая
+ * клавиатура на мобильных), mask — точки вместо символов (type
+ * password). Первая ячейка несёт autocomplete="one-time-code" —
+ * автоподстановка кода из SMS на iOS и Android. Значение живёт в
+ * v-model: без слушателя update:modelValue ввод не сохранится.
+ * Нативные атрибуты (name, id, class…) пробрасываются на root-обёртку
+ * группы.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -75,18 +77,28 @@ const isValidChar = (char: string) =>
 const sanitize = (value: string) =>
   Array.from(value).filter(isValidChar).slice(0, props.length).join('')
 
-/** Значение компонента — внешнее, приведённое к коду */
-const value = computed(() => sanitize(props.modelValue))
+/**
+ * Символы ячеек — источник правды компонента: пустая ячейка хранится как '',
+ * поэтому правка середины кода не сдвигает хвост. В строке v-model дырок
+ * нет — строку собирает join, пропуски схлопываются.
+ */
+const tokens = ref<string[]>([])
 
-/** Символы ячеек: одна строка кода, размазанная по ячейкам */
-const cells = computed(() =>
-  Array.from({ length: props.length }, (_, index) => value.value[index] ?? ''),
-)
+/** Внешнее значение → символы ячеек; своё эхо (строка совпала с join) не перестраивает ячейки */
+const syncTokens = () => {
+  const clean = sanitize(props.modelValue)
+  if (clean !== tokens.value.join('') || tokens.value.length !== props.length) {
+    tokens.value = Array.from({ length: props.length }, (_, index) => clean[index] ?? '')
+  }
+}
+
+syncTokens()
 
 /** Внешнее значение с недопустимыми символами или длиннее length — тихо исправить */
 watch(
   () => [props.modelValue, props.length] as const,
   () => {
+    syncTokens()
     const clean = sanitize(props.modelValue)
     if (clean !== props.modelValue) emit('update:modelValue', clean)
   },
@@ -103,29 +115,31 @@ const focusCell = (index: number) => {
   cellRefs.value[bounded]?.focus()
 }
 
-/** Запись кода и события: update всегда, complete — при полном заполнении */
-const commit = (next: string) => {
-  emit('update:modelValue', next)
-  if (next.length === props.length) emit('complete', next)
+/** Запись кода и события: update всегда, complete — когда заполнены все ячейки */
+const commit = () => {
+  const joined = tokens.value.join('')
+  emit('update:modelValue', joined)
+  if (joined.length === props.length) emit('complete', joined)
 }
 
 /** Порция символов (вставка, автоподстановка SMS) от места вставки */
 const applyChars = (index: number, chars: string[]) => {
   if (!chars.length) return
-  const from = Math.min(index, value.value.length)
-  const applied = chars.slice(0, props.length - from)
-  const base = Array.from({ length: from }, (_, i) => value.value[i] ?? '')
-  commit([...base, ...applied].join(''))
-  focusCell(Math.min(from + applied.length, props.length - 1))
+  const applied = chars.slice(0, props.length - index)
+  applied.forEach((char, offset) => {
+    tokens.value[index + offset] = char
+  })
+  commit()
+  focusCell(index + applied.length)
 }
 
 const onInput = (index: number, event: Event) => {
   if (props.disabled || props.readonly) return
   const target = event.target as HTMLInputElement
   const chars = Array.from(target.value).filter(isValidChar)
-  // Недопустимый символ не проходит: вернуть ячейку к значению кода
+  // Недопустимый символ не проходит: вернуть ячейку к её символу
   if (!chars.length) {
-    target.value = cells.value[index]
+    target.value = tokens.value[index] ?? ''
     return
   }
   // Несколько символов за раз — это вставка или автоподстановка: раскладывать
@@ -133,15 +147,11 @@ const onInput = (index: number, event: Event) => {
     applyChars(index, chars)
     return
   }
-  // Код без пропусков: ввод не в следующую пустую ячейку попадает в первую свободную
-  const at = index > value.value.length ? value.value.length : index
-  const next = Array.from(
-    { length: Math.max(at + 1, value.value.length) },
-    (_, i) => value.value[i] ?? '',
-  )
-  next[at] = chars[0]
-  commit(next.join(''))
-  if (at < props.length - 1) focusCell(at + 1)
+  // Один символ — замена по месту: фокус выделил старый символ, новый падает в ячейку
+  tokens.value[index] = chars[0]
+  commit()
+  target.value = chars[0]
+  if (index < props.length - 1) focusCell(index + 1)
 }
 
 const onKeyDown = (index: number, event: KeyboardEvent) => {
@@ -169,22 +179,19 @@ const onKeyDown = (index: number, event: KeyboardEvent) => {
   if (props.disabled || props.readonly) return
   if (event.key === 'Backspace') {
     event.preventDefault()
-    const chars = Array.from(value.value)
-    if (chars[index]) {
-      chars.splice(index, 1)
-      commit(chars.join(''))
+    if (tokens.value[index]) {
+      // Стирание по месту: хвост не съезжает, ячейку можно тут же заполнить заново
+      tokens.value[index] = ''
+      commit()
     } else if (index > 0) {
-      chars.splice(index - 1, 1)
-      commit(chars.join(''))
       focusCell(index - 1)
     }
     return
   }
   if (event.key === 'Delete') {
-    const chars = Array.from(value.value)
-    if (chars[index]) {
-      chars.splice(index, 1)
-      commit(chars.join(''))
+    if (tokens.value[index]) {
+      tokens.value[index] = ''
+      commit()
     }
   }
 }
@@ -196,6 +203,11 @@ const onPaste = (index: number, event: ClipboardEvent) => {
   applyChars(index, Array.from(text).filter(isValidChar))
 }
 
+/** Фокус выделяет символ ячейки: ввод заменяет его без ручного выделения */
+const onFocus = (event: FocusEvent) => {
+  ;(event.target as HTMLInputElement).select()
+}
+
 /** Фокус покинул группу: relatedTarget внутри root — переход между ячейками */
 const onBlur = (event: FocusEvent) => {
   const root = event.currentTarget as HTMLElement
@@ -205,7 +217,7 @@ const onBlur = (event: FocusEvent) => {
 
 /** Фокус на первую пустую ячейку (на последнюю, если код полон) */
 const focus = () => {
-  const empty = cells.value.findIndex((char) => char === '')
+  const empty = tokens.value.findIndex((char) => char === '')
   focusCell(empty === -1 ? props.length - 1 : empty)
 }
 
@@ -224,7 +236,7 @@ defineExpose({ focus })
       v-for="i in length"
       :key="i"
       :ref="(el) => setCellRef(el, i - 1)"
-      :value="cells[i - 1]"
+      :value="tokens[i - 1]"
       :type="mask ? 'password' : 'text'"
       :inputmode="integerOnly ? 'numeric' : 'text'"
       maxlength="1"
@@ -235,6 +247,7 @@ defineExpose({ focus })
       :aria-invalid="error ? 'true' : undefined"
       :class="resolved.cell.class"
       :style="resolved.cell.style"
+      @focus="onFocus"
       @input="onInput(i - 1, $event)"
       @keydown="onKeyDown(i - 1, $event)"
       @paste="onPaste(i - 1, $event as ClipboardEvent)"
