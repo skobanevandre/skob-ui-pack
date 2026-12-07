@@ -217,6 +217,9 @@ export function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]
         : ''
       const injection = `@import "skob-ui/theme.css";\n@source "${relPath}";${safelist}`
       return masked.replace(importRe, `$1\n${injection}`)
+        // \u0000 в плейсхолдере — осознанно: NUL не встречается в исходном css,
+        // поэтому маска не спутается с содержимым комментария (G11)
+        // eslint-disable-next-line no-control-regex
         .replace(/\u0000(\d+)\u0000/g, (_, i: string) => comments[Number(i)])
     }
   }

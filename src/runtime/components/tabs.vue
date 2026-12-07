@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, provide, ref, watch } from 'vue'
-import type { Ref } from 'vue'
 import type { SkTabItem, SkTabsPt } from '../utils/passThrough'
 import { resolveTabsPt, twMerge } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "lint": "eslint .",
     "test": "vitest run"
   },
   "author": "skobanev (https://github.com/skobanevandre)",
@@ -52,7 +53,9 @@
     "tailwindcss": ">=3.4.0"
   },
   "devDependencies": {
+    "@nuxt/eslint-config": "^1.17.0",
     "@types/node": "^24.0.0",
+    "eslint": "^10.16.0",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.0",
     "vitest": "^5.1.1"

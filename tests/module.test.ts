@@ -2,6 +2,10 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+// module.ts при импорте исполняет defineNuxtModule — vi.mock ниже даёт
+// заглушку; vitest поднимает мок выше импортов, поэтому порядок текстом
+// не влияет на поведение
+import { createTw4InjectPlugin } from '../src/module'
 
 const { warn } = vi.hoisted(() => ({ warn: vi.fn() }))
 
@@ -13,8 +17,6 @@ vi.mock('@nuxt/kit', () => ({
   addComponent: vi.fn(),
   addImportsDir: vi.fn(),
 }))
-
-import { createTw4InjectPlugin } from '../src/module'
 
 const runtimeDir = '/tmp/skob-fixture/node_modules/skob-ui/src/runtime'
 
