@@ -163,8 +163,10 @@ function themeClassList(theme: SkThemeConfig): string[] {
  * Хук load, а не transform: @tailwindcss/vite компилирует css своим
  * transform-хуком (тоже enforce:pre, но раньше в массиве плагинов), и transform
  * получил бы уже скомпилированный вывод. load выполняется до всех transform.
+ *
+ * Экспортирована для тестов (tests/module.test.ts).
  */
-function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]) {
+export function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]) {
   return {
     name: 'skob-ui:tw4-inject',
     enforce: 'pre' as const,
@@ -179,10 +181,32 @@ function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]) {
       } catch {
         return null
       }
+      // Блочные комментарии маскируются плейсхолдерами до проверок и замены:
+      // упоминание импорта темы в /* … */ — это текст, а не существующий
+      // импорт (G11: у потребителя из-за такого комментария тема не
+      // приезжала вовсе — молча). Маскированный код служит и для замены:
+      // живой @import "tailwindcss" внутри закомментированного блока тоже
+      // не примется за точку инжекции. Плейсхолдеры восстанавливаются
+      // байт-в-байт, комментарии потребителя не трогаются.
+      const comments: string[] = []
+      const masked = code.replace(/\/\*[\s\S]*?\*\//g, (m) => {
+        comments.push(m)
+        return `\u0000${comments.length - 1}\u0000`
+      })
       const importRe = /^(\s*@import\s+["']tailwindcss(?:\/[^"']*)?["'][^;]*;)/m
       // наш импорт мог прийти и с одинарными кавычками — считаем дублем обе формы
       const themeImportRe = /@import\s+["']skob-ui\/theme\.css["']/
-      if (!importRe.test(code) || themeImportRe.test(code)) {
+      const hasTailwindImport = importRe.test(masked)
+      const hasThemeImport = themeImportRe.test(masked)
+      if (!hasTailwindImport) {
+        return null
+      }
+      if (hasThemeImport) {
+        // пропуск инжекции не молчит: у потребителя должен быть след,
+        // почему тема приехала из его кода, а не из модуля
+        logger.warn(
+          `skob-ui: импорт темы «skob-ui/theme.css» в ${file} уже есть — инжекция пропущена.`
+        )
         return null
       }
       const rel = relative(dirname(file), runtimeDir).replace(/\\/g, '/')
@@ -192,7 +216,8 @@ function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]) {
         ? `\n@source inline("${themeClasses.join(' ').replace(/["\\]/g, ' ')}");`
         : ''
       const injection = `@import "skob-ui/theme.css";\n@source "${relPath}";${safelist}`
-      return code.replace(importRe, `$1\n${injection}`)
+      return masked.replace(importRe, `$1\n${injection}`)
+        .replace(/\u0000(\d+)\u0000/g, (_, i: string) => comments[Number(i)])
     }
   }
 }
