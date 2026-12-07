@@ -1200,4 +1200,11 @@ describe('warnPtShape — секции pt, переданные не объек�
     warnPtShape('SkBadge', { root: 42 })
     expect(String(warnSpy.mock.calls[2]?.[0])).toContain('значением типа number')
   })
+
+  it('pt и секция не переданы (undefined) — молчим: это норма, а не сломанная форма', () => {
+    // resolve вызывается от props.pt даже без пропа — undefined там обычное дело
+    resolveCardPt(broken(undefined))
+    warnPtShape('SkBadge', { root: undefined })
+    expect(warnSpy).not.toHaveBeenCalled()
+  })
 })

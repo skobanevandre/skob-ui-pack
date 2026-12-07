@@ -42,6 +42,7 @@ function skTheme(): SkThemeConfig {
  * только поля class/style, поэтому секция строкой вида { root: 'p-4' }
  * молча не применяется. В dev-режиме предупреждаем один раз на пару
  * «компонент/секция» — повторные рендеры не спамят; в проде проверки нет.
+ * undefined (весь pt или секция не передан) — норма, не предупреждается.
  */
 const ptShapeWarned = new Set<string>()
 
@@ -59,6 +60,7 @@ export function warnPtShape(component: string, pt: unknown): void {
       ? Object.entries(pt)
       : [['pt', pt]]
   for (const [section, value] of entries) {
+    if (value === undefined) continue
     if (value !== null && typeof value === 'object' && !Array.isArray(value)) continue
     const key = `${component}/${section}`
     if (ptShapeWarned.has(key)) continue
