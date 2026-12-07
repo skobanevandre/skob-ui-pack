@@ -347,9 +347,12 @@ The full preset of every component lives on the
   a clear ×, `autofillLock`, the `press-enter` event.
 - **SkEmailInput** — an email field over SkInput: lowercase on the fly,
   format validation on blur.
-- **SkPhoneInput** — a phone field over SkInput: a +7 (912) 345-67-89 mask on
-  the fly. The `normalized` prop returns the number to the model without
-  separators.
+- **SkPhoneInput** — a phone field over SkInput: a mask on the fly. The default
+  mask is the Russian +7 (912) 345-67-89 — the pack comes from Russia, and it
+  says so honestly. Pass your own country format via the `mask` prop
+  (`#` marks a digit position); the digit count, the dropped country code and
+  the `normalized` output all follow from the same string. The `normalized`
+  prop returns the number to the model without separators.
 - **SkCheckbox** — a checkbox with a label (`label`, `labelPosition`).
 - **SkToggle** — a switch (`role="switch"`), a `stretch` mode for full width.
 - **SkSelect** — a select with a custom panel: single and `multiple` (chips),
