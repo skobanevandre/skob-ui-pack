@@ -8,8 +8,9 @@ so its theme applies automatically. Works with Tailwind CSS 3 and 4.
 
 Documentation and live examples — [ui.skobanev.ru](https://ui.skobanev.ru).
 
-> v0.8.1-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
-> Checkbox, Toggle, Select, Autocomplete, ColorPicker, DatePicker, TimePicker,
+> v0.9.0-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
+> Checkbox, Toggle, Select, Autocomplete, SuggestInput, ColorPicker, DatePicker,
+> TimePicker,
 > OtpInput, ConfirmDialog, Dialog, Popover, Tooltip, Toaster, Icon,
 > Table (+TableItem), Tabs (+TabPanel), Accordion (+AccordionPanel),
 > Pagination, Badge, Alert, Card, WorkCalendar,
