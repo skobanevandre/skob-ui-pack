@@ -485,6 +485,8 @@ export interface SkSelectOption {
 export interface SkSelectPt {
   /** Вся строка с подписью */
   root?: SkPtSection
+  /** Обёртка поля — точка отсчёта ширины */
+  wrapper?: SkPtSection
   /** Кнопка-триггер */
   trigger?: SkPtSection
   /** Стрелка в триггере */
@@ -573,7 +575,7 @@ export function resolveSelectPt(
   pt?: SkSelectPt,
 ): {
   root: { class: string; style?: Record<string, string> }
-  wrapper: { class: string }
+  wrapper: { class: string; style?: Record<string, string> }
   trigger: { class: string; style?: Record<string, string> }
   data: { class: string }
   icons: { class: string }
@@ -608,7 +610,10 @@ export function resolveSelectPt(
           preset.wrapper.base,
           state.stretch ? (inColumn ? preset.wrapper.stretchCol : preset.wrapper.stretchRow) : '',
         ].filter(Boolean).join(' '),
+        theme?.wrapper,
+        pt?.wrapper?.class,
       ),
+      style: pt?.wrapper?.style,
     },
     trigger: {
       class: twMerge(
@@ -3580,7 +3585,7 @@ export function resolveAutocompletePt(
   pt?: SkAutocompletePt,
 ): {
   root: { class: string; style?: Record<string, string> }
-  wrapper: { class: string }
+  wrapper: { class: string; style?: Record<string, string> }
   field: { class: string; style?: Record<string, string> }
   input: { class: string; style?: Record<string, string> }
   arrow: { class: string; style?: Record<string, string> }
@@ -3615,7 +3620,10 @@ export function resolveAutocompletePt(
           preset.wrapper.base,
           state.stretch ? (inColumn ? preset.wrapper.stretchCol : preset.wrapper.stretchRow) : '',
         ].filter(Boolean).join(' '),
+        theme?.wrapper,
+        pt?.wrapper?.class,
       ),
+      style: pt?.wrapper?.style,
     },
     field: {
       class: twMerge(

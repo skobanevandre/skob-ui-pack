@@ -32,6 +32,7 @@ import {
   resolvePaginationPt,
   resolvePopoverPt,
   resolveRatingPt,
+  resolveSelectPt,
   resolveSideNavPt,
   resolveSkipLinkPt,
   resolveStepsPt,
@@ -966,6 +967,27 @@ describe('resolveCommandPalettePt', () => {
   })
 })
 
+describe('resolveSelectPt', () => {
+  it('пресет: триггер в стиле поля, обёртка держит min-w и растяжение', () => {
+    const r = resolveSelectPt({})
+    expect(r.wrapper.class).toContain('min-w-[200px]')
+    expect(r.trigger.class).toContain('min-h-10')
+    const stretched = resolveSelectPt({ stretch: true, labelPosition: 'right' })
+    expect(stretched.wrapper.class).toContain('flex-1')
+    const inColumn = resolveSelectPt({ stretch: true, labelPosition: 'top' })
+    expect(inColumn.wrapper.class).toContain('w-full')
+  })
+
+  it('обёртка получает тему уровня 2 и pt (E22); pt сильнее темы, style пробрасывается', () => {
+    __setSkobUiTheme({ select: { wrapper: 'max-w-md' } })
+    expect(resolveSelectPt({}).wrapper.class).toContain('max-w-md')
+    const pted = resolveSelectPt({}, { wrapper: { class: 'max-w-lg', style: { maxWidth: '320px' } } })
+    expect(pted.wrapper.class).toContain('max-w-lg')
+    expect(pted.wrapper.class).not.toContain('max-w-md')
+    expect(pted.wrapper.style).toEqual({ maxWidth: '320px' })
+  })
+})
+
 describe('resolveAutocompletePt / resolveAutocompleteOption', () => {
   it('пресет: поле в стиле Input, панель на слое Select, список скроллится, спиннер — кольцо', () => {
     const r = resolveAutocompletePt()
@@ -1017,6 +1039,15 @@ describe('resolveAutocompletePt / resolveAutocompleteOption', () => {
     expect(option.class).toContain('bg-yellow-500')
     const idle = resolveAutocompleteOption({}, { optionActive: { class: 'bg-yellow-500' } })
     expect(idle.class).not.toContain('bg-yellow-500')
+  })
+
+  it('обёртка получает тему уровня 2 и pt (E22); pt сильнее темы, style пробрасывается', () => {
+    __setSkobUiTheme({ autocomplete: { wrapper: 'max-w-md' } })
+    expect(resolveAutocompletePt({}).wrapper.class).toContain('max-w-md')
+    const pted = resolveAutocompletePt({}, { wrapper: { class: 'max-w-lg', style: { maxWidth: '320px' } } })
+    expect(pted.wrapper.class).toContain('max-w-lg')
+    expect(pted.wrapper.class).not.toContain('max-w-md')
+    expect(pted.wrapper.style).toEqual({ maxWidth: '320px' })
   })
 })
 

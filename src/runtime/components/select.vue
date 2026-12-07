@@ -350,7 +350,7 @@ onUnmounted(() => {
 
 <template>
   <span ref="rootRef" :class="resolved.root.class" :style="resolved.root.style">
-    <span :class="resolved.wrapper.class">
+    <span :class="resolved.wrapper.class" :style="resolved.wrapper.style">
       <button
         v-bind="$attrs"
         ref="triggerRef"
