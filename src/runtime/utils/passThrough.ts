@@ -850,6 +850,10 @@ export interface SkCardPt {
   root?: SkPtSection
   /** Заголовок карточки (если передан title) */
   header?: SkPtSection
+  /** Текст заголовка (title внутри шапки) */
+  headerTitle?: SkPtSection
+  /** Контейнер слота headerAction (правая часть шапки) */
+  headerAction?: SkPtSection
   /** Тело карточки (слот по умолчанию) */
   body?: SkPtSection
   /** Нижний колонтитул (слот footer) */
