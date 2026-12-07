@@ -153,23 +153,38 @@ export const buttonPreset = {
 /* ─────────────── SkInput ─────────────── */
 
 export interface SkInputPt {
-  /** Обёртка поля */
+  /** Внешний корень: держит позицию подписи и растяжение */
   root?: SkPtSection
+  /** Обёртка ширины: полная по умолчанию, с боковой подписью — естественная */
+  wrapper?: SkPtSection
+  /** Рамка поля вокруг input */
+  field?: SkPtSection
   /** Само поле input */
   input?: SkPtSection
   /** Иконка слева */
   icon?: SkPtSection
   /** Кнопка очистки */
   clear?: SkPtSection
+  /** Подпись поля */
+  label?: SkPtSection
 }
 
 /**
- * Пресет поля ввода: рамку, фон и высоту держит обёртка root — иконка,
+ * Пресет поля ввода: рамку, фон и высоту держит field — иконка,
  * поле и крестик идут внутри неё обычным потоком и наехать друг на друга
- * не могут. Поле прозрачное, состояние ошибки — цветом рамки обёртки.
+ * не могут. Поле прозрачное, состояние ошибки — цветом рамки field.
+ * Корень и wrapper держат подпись (позиции) и ширину: без подписи и при
+ * подписи сверху/снизу поле тянется на всю ширину, при боковой подписи
+ * сжимается до естественной, stretch возвращает полную ширину.
  */
 export const inputPreset = {
-  root: {
+  root: 'relative inline-flex items-center gap-2 select-none',
+  wrapper: {
+    base: 'relative inline-flex min-w-[200px]',
+    stretchRow: 'flex-1 min-w-0',
+    stretchCol: 'w-full',
+  },
+  field: {
     base: 'relative flex w-full items-center gap-2 rounded-control border bg-panel px-3.5 py-2.5 transition-colors duration-200',
     normal: 'border-panel-border focus-within:border-silver',
     error: 'border-error focus-within:border-error',
@@ -178,47 +193,90 @@ export const inputPreset = {
   icon: 'shrink-0 text-base text-slate-warm pointer-events-none',
   clear: 'shrink-0 cursor-pointer text-base text-slate-warm transition-colors duration-200 hover:text-ivory',
   input: 'min-w-0 flex-1 bg-transparent text-sm text-ivory placeholder:text-slate-warm focus:outline-none',
+  label: 'text-sm text-ivory',
+  stretchRoot: 'w-full',
+  positions: {
+    right: 'flex-row',
+    left: 'flex-row-reverse',
+    top: 'flex-col-reverse items-center',
+    bottom: 'flex-col items-center',
+  },
 }
 
 /**
- * Поле: композиция пресета (обёртка-рамка + прозрачное поле + иконка + крестик)
- * + тема уровня 2 + pt-секции.
+ * Поле: композиция пресета (корень с подписью + обёртка ширины + рамка +
+ * прозрачное поле + иконка + крестик) + тема уровня 2 + pt-секции.
  */
 export function resolveInputPt(
-  state: { error?: boolean; icon?: boolean; clearable?: boolean; disabled?: boolean },
+  state: { error?: boolean; icon?: boolean; clearable?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean; hasLabel?: boolean },
   pt?: SkInputPt,
 ): {
   root: { class: string; style?: Record<string, string> }
+  wrapper: { class: string; style?: Record<string, string> }
+  field: { class: string; style?: Record<string, string> }
   input: { class: string; style?: Record<string, string> }
   icon: { class: string; style?: Record<string, string> }
   clear: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
 } {
-  const root = inputPreset.root
+  const preset = inputPreset
   const theme = skTheme().input
+  const position = state.labelPosition ?? 'right'
+  const inColumn = position === 'top' || position === 'bottom'
+  // Полная ширина — поведение по умолчанию; боковая подпись сжимает поле
+  // до естественной, stretch возвращает полную ширину (в строке — flex-1)
+  const wide = !state.hasLabel || inColumn
   return {
     root: {
       class: twMerge(
         [
-          root.base,
-          state.error ? root.error : root.normal,
-          state.disabled ? root.disabled : '',
+          preset.root,
+          preset.positions[position],
+          wide || state.stretch ? preset.stretchRoot : '',
         ].filter(Boolean).join(' '),
         theme?.root,
         pt?.root?.class,
       ),
       style: pt?.root?.style,
     },
+    wrapper: {
+      class: twMerge(
+        [
+          preset.wrapper.base,
+          wide ? preset.wrapper.stretchCol : state.stretch ? preset.wrapper.stretchRow : '',
+        ].filter(Boolean).join(' '),
+        theme?.wrapper,
+        pt?.wrapper?.class,
+      ),
+      style: pt?.wrapper?.style,
+    },
+    field: {
+      class: twMerge(
+        [
+          preset.field.base,
+          state.error ? preset.field.error : preset.field.normal,
+          state.disabled ? preset.field.disabled : '',
+        ].filter(Boolean).join(' '),
+        theme?.field,
+        pt?.field?.class,
+      ),
+      style: pt?.field?.style,
+    },
     input: {
-      class: twMerge(inputPreset.input, theme?.input, pt?.input?.class),
+      class: twMerge(preset.input, theme?.input, pt?.input?.class),
       style: pt?.input?.style,
     },
     icon: {
-      class: twMerge(inputPreset.icon, theme?.icon, pt?.icon?.class),
+      class: twMerge(preset.icon, theme?.icon, pt?.icon?.class),
       style: pt?.icon?.style,
     },
     clear: {
-      class: twMerge(inputPreset.clear, theme?.clear, pt?.clear?.class),
+      class: twMerge(preset.clear, theme?.clear, pt?.clear?.class),
       style: pt?.clear?.style,
+    },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
     },
   }
 }
@@ -1753,12 +1811,16 @@ export function resolveLabelPt(pt?: SkLabelPt): {
 /* ─────────────── SkColorPicker ─────────────── */
 
 export interface SkColorPickerPt {
-  /** Контейнер: свотч + значение */
+  /** Внешний корень: держит позицию подписи и растяжение */
   root?: SkPtSection
+  /** Строка: свотч + значение */
+  wrapper?: SkPtSection
   /** Нативный input[type=color] (свотч) */
   swatch?: SkPtSection
   /** Текст hex-значения справа */
   value?: SkPtSection
+  /** Подпись поля */
+  label?: SkPtSection
 }
 
 /**
@@ -1766,28 +1828,53 @@ export interface SkColorPickerPt {
  * ввода (та же геометрия: rounded-control, border-panel-border, тёмный
  * полупрозрачный фон) + текст hex-значения справа. Цвет — данные: для
  * настроек, где цвет — значение, а не интерьер. Состояний нет.
+ * Корень держит подпись (позиции) и растяжение, wrapper — саму строку
+ * «свотч + значение»; без подписи вид прежний.
  */
 export const colorPickerPreset = {
-  root: 'flex items-center gap-2',
+  root: 'flex items-center gap-2 select-none',
+  wrapper: 'flex items-center gap-2',
   swatch: 'h-9 w-16 rounded-control border border-panel-border bg-panel p-1 cursor-pointer',
   value: 'min-w-0 font-mono text-xs text-slate-warm',
+  label: 'text-sm text-ivory',
+  stretchRoot: 'w-full',
+  positions: {
+    right: 'flex-row',
+    left: 'flex-row-reverse',
+    top: 'flex-col-reverse items-start',
+    bottom: 'flex-col items-start',
+  },
 }
 
 /**
  * Поле выбора цвета: композиция пресета + тема уровня 2 + pt-секции.
  * Состояний нет — секции собираются одинаково при каждом вызове.
  */
-export function resolveColorPickerPt(pt?: SkColorPickerPt): {
+export function resolveColorPickerPt(
+  state: { labelPosition?: SkLabelPosition; stretch?: boolean } = {},
+  pt?: SkColorPickerPt,
+): {
   root: { class: string; style?: Record<string, string> }
+  wrapper: { class: string; style?: Record<string, string> }
   swatch: { class: string; style?: Record<string, string> }
   value: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
 } {
   const preset = colorPickerPreset
   const theme = skTheme().colorPicker
+  const position = state.labelPosition ?? 'right'
   return {
     root: {
-      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      class: twMerge(
+        [preset.root, preset.positions[position], state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' '),
+        theme?.root,
+        pt?.root?.class,
+      ),
       style: pt?.root?.style,
+    },
+    wrapper: {
+      class: twMerge(preset.wrapper, theme?.wrapper, pt?.wrapper?.class),
+      style: pt?.wrapper?.style,
     },
     swatch: {
       class: twMerge(preset.swatch, theme?.swatch, pt?.swatch?.class),
@@ -1797,14 +1884,20 @@ export function resolveColorPickerPt(pt?: SkColorPickerPt): {
       class: twMerge(preset.value, theme?.value, pt?.value?.class),
       style: pt?.value?.style,
     },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
+    },
   }
 }
 
 /* ─────────────── SkDatePicker ─────────────── */
 
 export interface SkDatePickerPt {
-  /** Обёртка поля */
+  /** Внешний корень: держит позицию подписи и растяжение */
   root?: SkPtSection
+  /** Обёртка ширины: полная по умолчанию, с боковой подписью — естественная */
+  wrapper?: SkPtSection
   /** Рамка поля вокруг input */
   field?: SkPtSection
   /** Само поле input */
@@ -1813,12 +1906,14 @@ export interface SkDatePickerPt {
   panel?: SkPtSection
   /** Кнопки листания месяца и года */
   navButton?: SkPtSection
-  /** Заголовок «месяц и год» */
-  label?: SkPtSection
+  /** Заголовок «месяц и год» в шапке панели */
+  monthLabel?: SkPtSection
   /** Имена дней недели в шапке сетки */
   weekDay?: SkPtSection
   /** Клетка дня — состояния собирает resolveDatePickerDay */
   day?: SkPtSection
+  /** Подпись поля */
+  label?: SkPtSection
 }
 
 /**
@@ -1830,7 +1925,12 @@ export interface SkDatePickerPt {
  * дни соседних месяцев — блёклые.
  */
 export const datePickerPreset = {
-  root: 'relative flex w-full',
+  root: 'relative inline-flex items-center gap-2 select-none',
+  wrapper: {
+    base: 'relative inline-flex min-w-[200px]',
+    stretchRow: 'flex-1 min-w-0',
+    stretchCol: 'w-full',
+  },
   field: {
     base: 'relative flex w-full items-center gap-2 rounded-control border bg-panel px-3.5 py-2.5 transition-colors duration-200',
     normal: 'border-panel-border focus-within:border-silver',
@@ -1840,7 +1940,7 @@ export const datePickerPreset = {
   panel: 'fixed z-[110] w-[264px] rounded-control border border-panel-border bg-panel-overlay p-3 shadow-[0_8px_30px_var(--color-shadow)] select-none',
   nav: 'mb-2 flex items-center gap-1',
   navButton: 'flex h-6 w-6 cursor-pointer items-center justify-center rounded-item text-slate-warm transition-colors duration-150 hover:bg-wash hover:text-ivory',
-  label: 'flex-1 text-center text-sm font-medium text-ivory',
+  monthLabel: 'flex-1 text-center text-sm font-medium text-ivory',
   weekDay: 'py-1 text-center text-xs text-slate-warm',
   grid: 'grid grid-cols-7 gap-1',
   day: {
@@ -1849,6 +1949,14 @@ export const datePickerPreset = {
     muted: 'text-ivory-faint hover:bg-wash',
     today: 'bg-wash-strong text-ivory hover:bg-wash-heavy',
     selected: 'bg-silver text-base-deep hover:bg-silver',
+  },
+  label: 'text-sm text-ivory',
+  stretchRoot: 'w-full',
+  positions: {
+    right: 'flex-row',
+    left: 'flex-row-reverse',
+    top: 'flex-col-reverse items-center',
+    bottom: 'flex-col items-center',
   },
   transition: {
     enterActive: 'transition-[opacity,transform] duration-200 ease-out',
@@ -1861,28 +1969,51 @@ export const datePickerPreset = {
 }
 
 /**
- * Календарь: композиция пресета (поле + активное состояние) + тема уровня 2 +
- * pt-секции. Панель и дни собирают resolveDatePickerDay отдельно.
+ * Календарь: композиция пресета (корень с подписью + обёртка ширины + поле +
+ * активное состояние) + тема уровня 2 + pt-секции. Панель и дни собирают
+ * resolveDatePickerDay отдельно.
  */
 export function resolveDatePickerPt(
-  state: { disabled?: boolean },
+  state: { disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean; hasLabel?: boolean },
   pt?: SkDatePickerPt,
 ): {
   root: { class: string; style?: Record<string, string> }
+  wrapper: { class: string; style?: Record<string, string> }
   field: { class: string; style?: Record<string, string> }
   input: { class: string; style?: Record<string, string> }
   panel: { class: string; style?: Record<string, string> }
   navButton: { class: string; style?: Record<string, string> }
-  label: { class: string; style?: Record<string, string> }
+  monthLabel: { class: string; style?: Record<string, string> }
   weekDay: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
 } {
   const preset = datePickerPreset
   const theme = skTheme().datePicker
+  const position = state.labelPosition ?? 'right'
+  const inColumn = position === 'top' || position === 'bottom'
+  // Полная ширина — поведение по умолчанию; боковая подпись сжимает поле
+  // до естественной, stretch возвращает полную ширину (в строке — flex-1)
+  const wide = !state.hasLabel || inColumn
   return {
     root: {
-      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      class: twMerge(
+        [preset.root, preset.positions[position], wide || state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' '),
+        theme?.root,
+        pt?.root?.class,
+      ),
       style: pt?.root?.style,
+    },
+    wrapper: {
+      class: twMerge(
+        [
+          preset.wrapper.base,
+          wide ? preset.wrapper.stretchCol : state.stretch ? preset.wrapper.stretchRow : '',
+        ].filter(Boolean).join(' '),
+        theme?.wrapper,
+        pt?.wrapper?.class,
+      ),
+      style: pt?.wrapper?.style,
     },
     field: {
       class: twMerge(
@@ -1904,13 +2035,17 @@ export function resolveDatePickerPt(
       class: twMerge(preset.navButton, theme?.navButton, pt?.navButton?.class),
       style: pt?.navButton?.style,
     },
-    label: {
-      class: twMerge(preset.label, theme?.label, pt?.label?.class),
-      style: pt?.label?.style,
+    monthLabel: {
+      class: twMerge(preset.monthLabel, theme?.monthLabel, pt?.monthLabel?.class),
+      style: pt?.monthLabel?.style,
     },
     weekDay: {
       class: twMerge(preset.weekDay, theme?.weekDay, pt?.weekDay?.class),
       style: pt?.weekDay?.style,
+    },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
     },
     transition: preset.transition,
   }
@@ -1936,8 +2071,10 @@ export function resolveDatePickerDay(
 /* ─────────────── SkTimePicker ─────────────── */
 
 export interface SkTimePickerPt {
-  /** Обёртка поля */
+  /** Внешний корень: держит позицию подписи и растяжение */
   root?: SkPtSection
+  /** Обёртка ширины: полная по умолчанию, с боковой подписью — естественная */
+  wrapper?: SkPtSection
   /** Рамка поля вокруг input */
   field?: SkPtSection
   /** Само поле input */
@@ -1952,6 +2089,8 @@ export interface SkTimePickerPt {
   separator?: SkPtSection
   /** Строка значения — состояния собирает resolveTimePickerRow */
   row?: SkPtSection
+  /** Подпись поля */
+  label?: SkPtSection
 }
 
 /**
@@ -1963,7 +2102,12 @@ export interface SkTimePickerPt {
  * — серебром, соседние — приглушённо.
  */
 export const timePickerPreset = {
-  root: 'relative flex w-full',
+  root: 'relative inline-flex items-center gap-2 select-none',
+  wrapper: {
+    base: 'relative inline-flex min-w-[200px]',
+    stretchRow: 'flex-1 min-w-0',
+    stretchCol: 'w-full',
+  },
   field: {
     base: 'relative flex w-full items-center gap-2 rounded-control border bg-panel px-3.5 py-2.5 transition-colors duration-200',
     normal: 'border-panel-border focus-within:border-silver',
@@ -1982,6 +2126,14 @@ export const timePickerPreset = {
     idle: 'text-ivory-muted hover:text-ivory',
     active: 'font-semibold text-silver',
   },
+  label: 'text-sm text-ivory',
+  stretchRoot: 'w-full',
+  positions: {
+    right: 'flex-row',
+    left: 'flex-row-reverse',
+    top: 'flex-col-reverse items-center',
+    bottom: 'flex-col items-center',
+  },
   transition: {
     enterActive: 'transition-[opacity,transform] duration-200 ease-out',
     enterFrom: 'opacity-0 -translate-y-1',
@@ -1993,28 +2145,51 @@ export const timePickerPreset = {
 }
 
 /**
- * Время: композиция пресета (поле + активное состояние) + тема уровня 2 +
- * pt-секции. Строки колёс собирает resolveTimePickerRow отдельно.
+ * Время: композиция пресета (корень с подписью + обёртка ширины + поле +
+ * активное состояние) + тема уровня 2 + pt-секции. Строки колёс собирает
+ * resolveTimePickerRow отдельно.
  */
 export function resolveTimePickerPt(
-  state: { disabled?: boolean },
+  state: { disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean; hasLabel?: boolean },
   pt?: SkTimePickerPt,
 ): {
   root: { class: string; style?: Record<string, string> }
+  wrapper: { class: string; style?: Record<string, string> }
   field: { class: string; style?: Record<string, string> }
   input: { class: string; style?: Record<string, string> }
   panel: { class: string; style?: Record<string, string> }
   wheel: { class: string; style?: Record<string, string> }
   band: { class: string; style?: Record<string, string> }
   separator: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
 } {
   const preset = timePickerPreset
   const theme = skTheme().timePicker
+  const position = state.labelPosition ?? 'right'
+  const inColumn = position === 'top' || position === 'bottom'
+  // Полная ширина — поведение по умолчанию; боковая подпись сжимает поле
+  // до естественной, stretch возвращает полную ширину (в строке — flex-1)
+  const wide = !state.hasLabel || inColumn
   return {
     root: {
-      class: twMerge(preset.root, theme?.root, pt?.root?.class),
+      class: twMerge(
+        [preset.root, preset.positions[position], wide || state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' '),
+        theme?.root,
+        pt?.root?.class,
+      ),
       style: pt?.root?.style,
+    },
+    wrapper: {
+      class: twMerge(
+        [
+          preset.wrapper.base,
+          wide ? preset.wrapper.stretchCol : state.stretch ? preset.wrapper.stretchRow : '',
+        ].filter(Boolean).join(' '),
+        theme?.wrapper,
+        pt?.wrapper?.class,
+      ),
+      style: pt?.wrapper?.style,
     },
     field: {
       class: twMerge(
@@ -2043,6 +2218,10 @@ export function resolveTimePickerPt(
     separator: {
       class: twMerge(preset.separator, theme?.separator, pt?.separator?.class),
       style: pt?.separator?.style,
+    },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
     },
     transition: preset.transition,
   }
@@ -3527,44 +3706,65 @@ export function resolveAutocompleteOption(
 /* ─────────────── SkOtpInput ─────────────── */
 
 export interface SkOtpInputPt {
-  /** Обёртка группы ячеек */
+  /** Внешний корень: держит позицию подписи */
   root?: SkPtSection
+  /** Строка ячеек */
+  wrapper?: SkPtSection
   /** Ячейка кода — отдельный input */
   cell?: SkPtSection
+  /** Подпись */
+  label?: SkPtSection
 }
 
 /**
- * Пресет ввода одноразового кода: группу ячеек держит root, каждая ячейка —
+ * Пресет ввода одноразового кода: строку ячеек держит wrapper, каждая ячейка —
  * самостоятельный input в геометрии SkInput. Символ центрируется, фокус
- * подсвечивает рамку серебром, ошибка — красным.
+ * подсвечивает рамку серебром, ошибка — красным. Корень держит подпись
+ * (позиции); растяжения нет — ячейки фиксированной ширины.
  */
 export const otpInputPreset = {
   root: 'inline-flex items-center gap-2 select-none',
+  wrapper: 'inline-flex items-center gap-2 select-none',
   cell: {
     base: 'h-12 w-10 rounded-control border bg-panel text-center text-lg text-ivory transition-colors duration-200 focus:outline-none',
     normal: 'border-panel-border focus:border-silver',
     error: 'border-error focus:border-error',
     disabled: 'opacity-45 cursor-not-allowed',
   },
+  label: 'text-sm text-ivory',
+  positions: {
+    right: 'flex-row',
+    left: 'flex-row-reverse',
+    top: 'flex-col-reverse items-start',
+    bottom: 'flex-col items-start',
+  },
 }
 
 /**
- * Ввод одноразового кода: композиция пресета (обёртка + ячейка) +
- * состояния error/disabled + тема уровня 2 + pt-секции.
+ * Ввод одноразового кода: композиция пресета (корень с подписью + строка
+ * ячеек + ячейка) + состояния error/disabled + тема уровня 2 + pt-секции.
  */
 export function resolveOtpInputPt(
-  state: { error?: boolean; disabled?: boolean } = {},
+  state: { error?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition } = {},
   pt?: SkOtpInputPt,
 ): {
   root: { class: string; style?: Record<string, string> }
+  wrapper: { class: string; style?: Record<string, string> }
   cell: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
 } {
-  const cell = otpInputPreset.cell
+  const preset = otpInputPreset
+  const cell = preset.cell
   const theme = skTheme().otpInput
+  const position = state.labelPosition ?? 'right'
   return {
     root: {
-      class: twMerge(otpInputPreset.root, theme?.root, pt?.root?.class),
+      class: twMerge([preset.root, preset.positions[position]].filter(Boolean).join(' '), theme?.root, pt?.root?.class),
       style: pt?.root?.style,
+    },
+    wrapper: {
+      class: twMerge(preset.wrapper, theme?.wrapper, pt?.wrapper?.class),
+      style: pt?.wrapper?.style,
     },
     cell: {
       class: twMerge(
@@ -3577,6 +3777,10 @@ export function resolveOtpInputPt(
         pt?.cell?.class,
       ),
       style: pt?.cell?.style,
+    },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
     },
   }
 }

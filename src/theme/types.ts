@@ -61,7 +61,7 @@ export type SkComponentTheme<Pt> = { [K in keyof Pt]?: string }
 export interface SkThemeConfig {
   /** Кнопка: секции root, icon */
   button?: SkComponentTheme<SkButtonPt>
-  /** Поле ввода: секции root, input, icon, clear (включая EmailInput и PhoneInput) */
+  /** Поле ввода: секции root, wrapper, field, input, icon, clear, label (включая EmailInput и PhoneInput) */
   input?: SkComponentTheme<SkInputPt>
   /** Метка поля: секция root */
   label?: SkComponentTheme<SkLabelPt>
@@ -71,11 +71,11 @@ export interface SkThemeConfig {
   toggle?: SkComponentTheme<SkTogglePt>
   /** Select: секции root, trigger, arrow, clear, panel, option, label, tag */
   select?: SkComponentTheme<SkSelectPt>
-  /** Поле выбора цвета: секции root, swatch, value */
+  /** Поле выбора цвета: секции root, wrapper, swatch, value, label */
   colorPicker?: SkComponentTheme<SkColorPickerPt>
-  /** Календарь: секции root, field, input, panel, navButton, label, weekDay, day */
+  /** Календарь: секции root, wrapper, field, input, panel, navButton, monthLabel, weekDay, day, label */
   datePicker?: SkComponentTheme<SkDatePickerPt>
-  /** Выбор времени: секции root, field, input, panel, wheel, band, separator, row */
+  /** Выбор времени: секции root, wrapper, field, input, panel, wheel, band, separator, row, label */
   timePicker?: SkComponentTheme<SkTimePickerPt>
   /** Рабочий календарь: секции root, title, navButton, label, weekDay, day, dot */
   workCalendar?: SkComponentTheme<SkWorkCalendarPt>
@@ -133,7 +133,7 @@ export interface SkThemeConfig {
   commandPalette?: SkComponentTheme<SkCommandPalettePt>
   /** Autocomplete: секции root, wrapper, field, input, arrow, clear, loader, panel, list, option, optionActive, empty, label */
   autocomplete?: SkComponentTheme<SkAutocompletePt>
-  /** OTP-код: секции root, cell */
+  /** OTP-код: секции root, wrapper, cell, label */
   otpInput?: SkComponentTheme<SkOtpInputPt>
 }
 

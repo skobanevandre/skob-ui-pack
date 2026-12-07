@@ -82,16 +82,37 @@ describe('resolveButtonPt', () => {
 })
 
 describe('resolveInputPt', () => {
-  it('ошибка красит рамку обёртки, обычная рамка вытесняется', () => {
+  it('ошибка красит рамку поля, обычная рамка вытесняется', () => {
     const r = resolveInputPt({ error: true })
-    expect(r.root.class).toContain('border-error')
-    expect(r.root.class).not.toContain('border-panel-border')
+    expect(r.field.class).toContain('border-error')
+    expect(r.field.class).not.toContain('border-panel-border')
   })
 
   it('уровень 2 работает и на вложенные секции поля', () => {
     __setSkobUiTheme({ input: { input: 'text-lg' } })
     const r = resolveInputPt({})
     expect(r.input.class).toContain('text-lg')
+  })
+
+  it('ширина: без подписи и в столбце — на всю ширину, боковая подпись сжимает, stretch возвращает', () => {
+    const plain = resolveInputPt({})
+    expect(plain.root.class).toContain('w-full')
+    expect(plain.wrapper.class).toContain('w-full')
+    const side = resolveInputPt({ hasLabel: true, labelPosition: 'right' })
+    expect(side.root.class).not.toContain('w-full')
+    expect(side.wrapper.class).toContain('min-w-[200px]')
+    expect(side.wrapper.class).not.toContain('w-full')
+    const sideStretched = resolveInputPt({ hasLabel: true, labelPosition: 'right', stretch: true })
+    expect(sideStretched.root.class).toContain('w-full')
+    expect(sideStretched.wrapper.class).toContain('flex-1')
+    const top = resolveInputPt({ hasLabel: true, labelPosition: 'top' })
+    expect(top.root.class).toContain('w-full')
+    expect(top.root.class).toContain('flex-col')
+  })
+
+  it('позиция подписи: left — ряд наоборот', () => {
+    const left = resolveInputPt({ hasLabel: true, labelPosition: 'left' })
+    expect(left.root.class).toContain('flex-row-reverse')
   })
 })
 
@@ -408,11 +429,19 @@ describe('resolveColorPickerPt', () => {
 
   it('тема и pt перекрашивают секции', () => {
     __setSkobUiTheme({ colorPicker: { swatch: 'h-12' } })
-    const r = resolveColorPickerPt({ swatch: { class: 'w-20' } })
+    const r = resolveColorPickerPt({}, { swatch: { class: 'w-20' } })
     expect(r.swatch.class).toContain('h-12')
     expect(r.swatch.class).not.toContain('h-9')
     expect(r.swatch.class).toContain('w-20')
     expect(r.swatch.class).not.toContain('w-16')
+  })
+
+  it('подпись: top — колонка с выравниванием по левому краю, stretch — полная ширина', () => {
+    const top = resolveColorPickerPt({ labelPosition: 'top' })
+    expect(top.root.class).toContain('flex-col')
+    expect(top.root.class).toContain('items-start')
+    const stretched = resolveColorPickerPt({ stretch: true })
+    expect(stretched.root.class).toContain('w-full')
   })
 })
 
@@ -472,6 +501,27 @@ describe('resolveDatePickerPt', () => {
     expect(themed.class).toContain('h-8')
     expect(themed.class).not.toContain('h-7')
   })
+
+  it('заголовок месяца — секция monthLabel, подпись поля — отдельная секция label', () => {
+    const r = resolveDatePickerPt({})
+    expect(r.monthLabel.class).toContain('text-center')
+    expect(r.monthLabel.class).toContain('font-medium')
+    expect(r.label.class).toContain('text-sm')
+    expect(r.label.class).not.toContain('text-center')
+  })
+
+  it('ширина: боковая подпись сжимает поле, stretch и столбец возвращают полную ширину', () => {
+    const side = resolveDatePickerPt({ hasLabel: true, labelPosition: 'right' })
+    expect(side.root.class).not.toContain('w-full')
+    expect(side.wrapper.class).toContain('min-w-[200px]')
+    const stretched = resolveDatePickerPt({ hasLabel: true, labelPosition: 'left', stretch: true })
+    expect(stretched.root.class).toContain('w-full')
+    expect(stretched.root.class).toContain('flex-row-reverse')
+    expect(stretched.wrapper.class).toContain('flex-1')
+    const top = resolveDatePickerPt({ hasLabel: true, labelPosition: 'top' })
+    expect(top.root.class).toContain('w-full')
+    expect(top.root.class).toContain('flex-col')
+  })
 })
 
 describe('resolveTimePickerPt', () => {
@@ -484,6 +534,17 @@ describe('resolveTimePickerPt', () => {
 
     const off = resolveTimePickerPt({ disabled: true })
     expect(off.field.class).toContain('cursor-not-allowed')
+  })
+
+  it('подпись: боковая сжимает поле (естественная ширина), stretch возвращает полную', () => {
+    const plain = resolveTimePickerPt({})
+    expect(plain.root.class).toContain('w-full')
+    const side = resolveTimePickerPt({ hasLabel: true, labelPosition: 'right' })
+    expect(side.root.class).not.toContain('w-full')
+    const stretched = resolveTimePickerPt({ hasLabel: true, labelPosition: 'right', stretch: true })
+    expect(stretched.root.class).toContain('w-full')
+    expect(stretched.wrapper.class).toContain('flex-1')
+    expect(stretched.label.class).toContain('text-sm')
   })
 
   it('строка колеса: активная — серебром, высота h-9 (ITEM_HEIGHT = 36)', () => {
@@ -986,5 +1047,13 @@ describe('resolveOtpInputPt', () => {
     expect(r.cell.class).not.toContain('bg-red-500')
     const themedRoot = resolveOtpInputPt()
     expect(themedRoot.root.class).not.toContain('bg-red-500')
+  })
+
+  it('подпись: секция label отдельно от строки ячеек, left — ряд наоборот', () => {
+    const r = resolveOtpInputPt()
+    expect(r.wrapper.class).toContain('inline-flex')
+    expect(r.label.class).toContain('text-sm')
+    const left = resolveOtpInputPt({ labelPosition: 'left' })
+    expect(left.root.class).toContain('flex-row-reverse')
   })
 })

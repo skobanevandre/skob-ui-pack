@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { SkInputPt } from '../utils/passThrough'
+import type { SkInputPt, SkLabelPosition } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkInput from './input.vue'
 
@@ -14,8 +14,9 @@ import SkInput from './input.vue'
  * Настоящий тип поля — text с inputmode="email": у type="email" по
  * спецификации HTML нет selection API, и каретку нельзя поставить в
  * середину строки. Почтовая клавиатура на мобильных сохраняется.
- * Нативные атрибуты (name, id, maxlength…) и остальные события
- * (press-enter, clear) пробрасываются на SkInput.
+ * Подпись (label/labelPosition/stretch) и нативные атрибуты
+ * (name, id, maxlength…) и остальные события (press-enter, clear)
+ * пробрасываются на SkInput.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -34,6 +35,12 @@ interface Props {
   error?: boolean
   /** Хак против автозаполнения Chromium/Яндекс (readonly до первого фокуса) */
   autofillLock?: boolean
+  /** Подпись строкой; слот перекрывает её */
+  label?: string
+  /** Где подпись: справа, слева, сверху или снизу */
+  labelPosition?: SkLabelPosition
+  /** Поле и строка растягиваются на всю ширину обрамляющего блока */
+  stretch?: boolean
   /** PassThrough — секции SkInput */
   pt?: SkInputPt
 }
@@ -46,6 +53,9 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   error: false,
   autofillLock: true,
+  label: undefined,
+  labelPosition: 'right',
+  stretch: false,
   pt: undefined,
 })
 
@@ -118,8 +128,11 @@ watch(
     :disabled="disabled"
     :error="hasError"
     :autofill-lock="autofillLock"
+    :label="label"
+    :label-position="labelPosition"
+    :stretch="stretch"
     :pt="pt"
     @update:model-value="handleInput"
     @blur="handleBlur"
-  />
+  ><slot /></SkInput>
 </template>

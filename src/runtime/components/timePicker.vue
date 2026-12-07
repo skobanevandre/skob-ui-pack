@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { SkTimePickerPt } from '../utils/passThrough'
+import { computed, nextTick, onMounted, onUnmounted, ref, useId, useSlots, watch } from 'vue'
+import type { SkTimePickerPt, SkLabelPosition } from '../utils/passThrough'
 import { resolveTimePickerPt, resolveTimePickerRow, timePickerPreset } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 
@@ -21,6 +21,9 @@ import { useSkLocale } from '../composables/useSkLocale'
  * открывается вверх, держится у поля на scroll/resize. Шаг минут задаёт
  * проп step (по умолчанию 15); напечатанное значение может быть вне сетки
  * шага — колёса покажут ближайший слот, значение сохранится как есть.
+ * Подпись — проп label или слот: без подписи и при подписи сверху/снизу
+ * поле тянется на всю ширину, при боковой сжимается до естественной,
+ * stretch возвращает полную ширину.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -33,6 +36,12 @@ interface Props {
   placeholder?: string
   /** Отключено: приглушено и не отвечает */
   disabled?: boolean
+  /** Подпись строкой; слот перекрывает её */
+  label?: string
+  /** Где подпись: справа, слева, сверху или снизу */
+  labelPosition?: SkLabelPosition
+  /** Поле и строка растягиваются на всю ширину обрамляющего блока */
+  stretch?: boolean
   /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
   pt?: SkTimePickerPt
 }
@@ -42,6 +51,9 @@ const props = withDefaults(defineProps<Props>(), {
   step: 15,
   placeholder: undefined,
   disabled: false,
+  label: undefined,
+  labelPosition: 'right',
+  stretch: false,
   pt: undefined,
 })
 
@@ -542,32 +554,66 @@ onUnmounted(() => {
 })
 
 /** Сборка пресета + pt */
-const resolved = computed(() => resolveTimePickerPt({ disabled: props.disabled }, props.pt))
+const resolved = computed(() =>
+  resolveTimePickerPt(
+    {
+      disabled: props.disabled,
+      labelPosition: props.labelPosition,
+      stretch: props.stretch,
+      hasLabel: !!props.label || !!slots.default,
+    },
+    props.pt,
+  ),
+)
+
+/** id подписи — связь с полем для скринридеров */
+const labelId = useId()
+
+/** Есть ли подпись (проп или слот) */
+const slots = useSlots()
+
+/** Клик по подписи ставит фокус в поле (клик по полю открывает панель колёс) */
+const focusInput = () => {
+  inputRef.value?.focus()
+}
 
 /** Строка колеса: активная (в центре полосы) или обычная */
 const rowResolved = (active: boolean) => resolveTimePickerRow({ active }, props.pt)
 </script>
 
 <template>
-  <div ref="rootRef" :class="resolved.root.class" :style="resolved.root.style">
-    <div ref="fieldRef" :class="resolved.field.class" :style="resolved.field.style">
-      <input
-        v-bind="$attrs"
-        ref="inputRef"
-        type="text"
-        inputmode="numeric"
-        :value="inputValue"
-        :placeholder="placeholder || dict.timePicker.placeholder"
-        :disabled="disabled"
-        :class="resolved.input.class"
-        :style="resolved.input.style"
-        @click="onFieldClick"
-        @input="onInput"
-        @paste="onPaste"
-        @blur="onFieldBlur"
-        @keydown="onFieldKeydown"
-      />
-    </div>
+  <span ref="rootRef" :class="resolved.root.class" :style="resolved.root.style">
+    <span :class="resolved.wrapper.class">
+      <span ref="fieldRef" :class="resolved.field.class" :style="resolved.field.style">
+        <input
+          v-bind="$attrs"
+          ref="inputRef"
+          type="text"
+          inputmode="numeric"
+          :value="inputValue"
+          :placeholder="placeholder || dict.timePicker.placeholder"
+          :disabled="disabled"
+          :aria-labelledby="$slots.default || label ? labelId : undefined"
+          :class="resolved.input.class"
+          :style="resolved.input.style"
+          @click="onFieldClick"
+          @input="onInput"
+          @paste="onPaste"
+          @blur="onFieldBlur"
+          @keydown="onFieldKeydown"
+        />
+      </span>
+    </span>
+
+    <span
+      v-if="$slots.default || label"
+      :id="labelId"
+      :class="resolved.label.class"
+      :style="resolved.label.style"
+      @click="focusInput"
+    >
+      <slot>{{ label }}</slot>
+    </span>
 
     <Teleport to="body">
       <Transition
@@ -647,7 +693,7 @@ const rowResolved = (active: boolean) => resolveTimePickerRow({ active }, props.
         </div>
       </Transition>
     </Teleport>
-  </div>
+  </span>
 </template>
 
 <style scoped>

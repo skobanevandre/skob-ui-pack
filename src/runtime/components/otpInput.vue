@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import type { SkOtpInputPt } from '../utils/passThrough'
+import { computed, ref, useId, useSlots, watch } from 'vue'
+import type { SkOtpInputPt, SkLabelPosition } from '../utils/passThrough'
 import { resolveOtpInputPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 
@@ -21,6 +21,8 @@ import { useSkLocale } from '../composables/useSkLocale'
  * password). Первая ячейка несёт autocomplete="one-time-code" —
  * автоподстановка кода из SMS на iOS и Android. Значение живёт в
  * v-model: без слушателя update:modelValue ввод не сохранится.
+ * Подпись — проп label или слот (с подписью корень получает роль group
+ * и имя для скринридеров); растяжения нет — ячейки фиксированной ширины.
  * Нативные атрибуты (name, id, class…) пробрасываются на root-обёртку
  * группы.
  */
@@ -41,7 +43,11 @@ interface Props {
   disabled?: boolean
   /** Просмотр без редактирования */
   readonly?: boolean
-  /** PassThrough — секции { root?, cell? } */
+  /** Подпись строкой; слот перекрывает её */
+  label?: string
+  /** Где подпись: справа, слева, сверху или снизу */
+  labelPosition?: SkLabelPosition
+  /** PassThrough — секции { root?, wrapper?, cell?, label? } */
   pt?: SkOtpInputPt
 }
 
@@ -53,6 +59,8 @@ const props = withDefaults(defineProps<Props>(), {
   error: false,
   disabled: false,
   readonly: false,
+  label: undefined,
+  labelPosition: 'right',
   pt: undefined,
 })
 
@@ -107,8 +115,18 @@ watch(
 
 /** Сборка пресета + pt */
 const resolved = computed(() =>
-  resolveOtpInputPt({ error: props.error, disabled: props.disabled }, props.pt),
+  resolveOtpInputPt(
+    { error: props.error, disabled: props.disabled, labelPosition: props.labelPosition },
+    props.pt,
+  ),
 )
+
+/** id подписи — имя группы для скринридеров */
+const labelId = useId()
+
+/** Есть ли подпись (проп или слот) */
+const slots = useSlots()
+const hasLabel = computed(() => !!props.label || !!slots.default)
 
 /** Локаль: aria-метка ячейки кода */
 const { dict } = useSkLocale()
@@ -234,27 +252,41 @@ defineExpose({ focus })
     v-bind="$attrs"
     :class="resolved.root.class"
     :style="resolved.root.style"
+    :role="hasLabel ? 'group' : undefined"
+    :aria-labelledby="hasLabel ? labelId : undefined"
     @focusout="onBlur"
   >
-    <input
-      v-for="i in length"
-      :key="i"
-      :ref="(el) => setCellRef(el, i - 1)"
-      :value="tokens[i - 1]"
-      :type="mask ? 'password' : 'text'"
-      :inputmode="integerOnly ? 'numeric' : 'text'"
-      maxlength="1"
-      :disabled="disabled"
-      :readonly="readonly"
-      :autocomplete="i === 1 ? 'one-time-code' : 'off'"
-      :aria-label="dict.otpInput.cellAria(i, length)"
-      :aria-invalid="error ? 'true' : undefined"
-      :class="resolved.cell.class"
-      :style="resolved.cell.style"
-      @focus="onFocus"
-      @input="onInput(i - 1, $event)"
-      @keydown="onKeyDown(i - 1, $event)"
-      @paste="onPaste(i - 1, $event as ClipboardEvent)"
-    />
+    <span :class="resolved.wrapper.class" :style="resolved.wrapper.style">
+      <input
+        v-for="i in length"
+        :key="i"
+        :ref="(el) => setCellRef(el, i - 1)"
+        :value="tokens[i - 1]"
+        :type="mask ? 'password' : 'text'"
+        :inputmode="integerOnly ? 'numeric' : 'text'"
+        maxlength="1"
+        :disabled="disabled"
+        :readonly="readonly"
+        :autocomplete="i === 1 ? 'one-time-code' : 'off'"
+        :aria-label="dict.otpInput.cellAria(i, length)"
+        :aria-invalid="error ? 'true' : undefined"
+        :class="resolved.cell.class"
+        :style="resolved.cell.style"
+        @focus="onFocus"
+        @input="onInput(i - 1, $event)"
+        @keydown="onKeyDown(i - 1, $event)"
+        @paste="onPaste(i - 1, $event as ClipboardEvent)"
+      />
+    </span>
+
+    <span
+      v-if="hasLabel"
+      :id="labelId"
+      :class="resolved.label.class"
+      :style="resolved.label.style"
+      @click="focus()"
+    >
+      <slot>{{ label }}</slot>
+    </span>
   </div>
 </template>
