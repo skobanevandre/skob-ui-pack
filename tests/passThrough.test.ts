@@ -36,6 +36,8 @@ import {
   resolveSideNavPt,
   resolveSkipLinkPt,
   resolveStepsPt,
+  resolveSuggestInputOption,
+  resolveSuggestInputPt,
   resolveTablePt,
   resolveTabsPt,
   resolveTimePickerPt,
@@ -1050,6 +1052,56 @@ describe('resolveAutocompletePt / resolveAutocompleteOption', () => {
     expect(pted.wrapper.class).toContain('max-w-lg')
     expect(pted.wrapper.class).not.toContain('max-w-md')
     expect(pted.wrapper.style).toEqual({ maxWidth: '320px' })
+  })
+})
+
+describe('resolveSuggestInputPt / resolveSuggestInputOption', () => {
+  it('пресет: рамка поля в стиле Input, панель на слое Select, спиннер и empty-state', () => {
+    const r = resolveSuggestInputPt()
+    expect(r.field.class).toContain('rounded-control')
+    expect(r.field.class).toContain('bg-panel')
+    expect(r.panel.class).toContain('z-[110]')
+    expect(r.panel.class).toContain('bg-panel-overlay')
+    expect(r.list.class).toContain('overflow-auto')
+    expect(r.loader.class).toContain('animate-spin')
+    expect(r.empty.class).toContain('text-center')
+    expect(r.label.class).toContain('text-sm')
+  })
+
+  it('состояния: открытая рамка серебром, disabled глушит корень, stretch растягивает, подпись top — колонка', () => {
+    const open = resolveSuggestInputPt({ open: true })
+    expect(open.field.class).toContain('border-silver')
+    expect(open.field.class).not.toContain('focus-within:border-silver')
+    const disabled = resolveSuggestInputPt({ disabled: true })
+    expect(disabled.root.class).toContain('opacity-45')
+    expect(disabled.root.class).toContain('cursor-not-allowed')
+    const stretched = resolveSuggestInputPt({ stretch: true })
+    expect(stretched.root.class).toContain('w-full')
+    expect(stretched.wrapper.class).toContain('flex-1')
+    const top = resolveSuggestInputPt({ labelPosition: 'top' })
+    expect(top.root.class).toContain('flex-col')
+  })
+
+  it('уровень 2 и pt: поле темизируется, pt сильнее темы, style пробрасывается', () => {
+    __setSkobUiTheme({ suggestInput: { field: 'bg-red-500' } })
+    const r = resolveSuggestInputPt({}, { field: { class: 'bg-blue-500' } })
+    expect(r.field.class).toContain('bg-blue-500')
+    expect(r.field.class).not.toContain('bg-red-500')
+    const pted = resolveSuggestInputPt({}, { wrapper: { class: 'max-w-lg', style: { maxWidth: '320px' } } })
+    expect(pted.wrapper.class).toContain('max-w-lg')
+    expect(pted.wrapper.style).toEqual({ maxWidth: '320px' })
+  })
+
+  it('подсказка: активная — wash-подложка поверх базы, без активности подложки нет', () => {
+    const active = resolveSuggestInputOption({ active: true })
+    expect(active.class).toContain('bg-wash-strong')
+    expect(active.class).toContain('cursor-pointer')
+    const idle = resolveSuggestInputOption({})
+    expect(idle.class).not.toContain('bg-wash-strong')
+    const pted = resolveSuggestInputOption({ active: true }, { optionActive: { class: 'bg-yellow-500' } })
+    expect(pted.class).toContain('bg-yellow-500')
+    const idlePted = resolveSuggestInputOption({}, { optionActive: { class: 'bg-yellow-500' } })
+    expect(idlePted.class).not.toContain('bg-yellow-500')
   })
 })
 

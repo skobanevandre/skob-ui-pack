@@ -61,6 +61,10 @@ export const skLocaleEn: SkLocaleDictionary = {
     loading: 'Loading…',
     clear: 'Clear selection',
   },
+  suggestInput: {
+    empty: 'Nothing found',
+    loading: 'Loading…',
+  },
   commandPalette: {
     placeholder: 'Search commands…',
     empty: 'Nothing found',

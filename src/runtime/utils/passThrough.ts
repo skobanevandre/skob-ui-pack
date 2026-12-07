@@ -3791,6 +3791,221 @@ export function resolveAutocompleteOption(
   }
 }
 
+/* ─────────────── SkSuggestInput ─────────────── */
+
+export interface SkSuggestInputPt {
+  /** Вся строка с подписью */
+  root?: SkPtSection
+  /** Обёртка поля — точка отсчёта ширины */
+  wrapper?: SkPtSection
+  /** Рамка поля */
+  field?: SkPtSection
+  /** Само поле input */
+  input?: SkPtSection
+  /** Стрелка в поле */
+  arrow?: SkPtSection
+  /** Крестик очистки текста */
+  clear?: SkPtSection
+  /** Спиннер загрузки (проп loading) */
+  loader?: SkPtSection
+  /** Панель подсказок */
+  panel?: SkPtSection
+  /** Список подсказок внутри панели (скроллится) */
+  list?: SkPtSection
+  /** Обёртка одной подсказки; содержимое рисует слот option */
+  option?: SkPtSection
+  /** Активная подсказка поверх option: стрелки и hover */
+  optionActive?: SkPtSection
+  /** Сообщение «ничего не найдено» и «Загрузка…» */
+  empty?: SkPtSection
+  /** Подпись */
+  label?: SkPtSection
+}
+
+/**
+ * Пресет suggestInput: поле в стиле SkInput (рамку держит обёртка, поле
+ * прозрачное), панель телепортируется в body и рисуется как список Select.
+ * Обёртка подсказки — курсор и wash-подложка активности; содержимое
+ * подсказки рисует потребитель слотом, поэтому колонок галочки и текста
+ * у пресета нет (у Autocomplete они собирают строку опции).
+ */
+export const suggestInputPreset = {
+  root: 'inline-flex items-center gap-2 select-none',
+  wrapper: {
+    base: 'relative inline-flex min-w-[200px]',
+    stretchRow: 'flex-1 min-w-0',
+    stretchCol: 'w-full',
+  },
+  field: {
+    base: 'flex min-h-10 w-full items-center gap-1.5 rounded-control border px-3.5 text-sm transition-colors duration-200',
+    idle: 'border-panel-border bg-panel text-ivory focus-within:border-silver',
+    open: 'border-silver bg-panel text-ivory',
+  },
+  input: 'min-w-0 flex-1 bg-transparent text-sm text-ivory placeholder:text-slate-warm focus:outline-none',
+  arrow: 'text-base text-slate-warm transition-transform duration-200',
+  arrowOpen: 'rotate-180',
+  clear: 'flex h-6 w-6 cursor-pointer items-center justify-center text-base text-slate-warm transition-colors duration-200 hover:text-ivory',
+  loader: 'h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-slate-warm border-t-transparent',
+  panel: 'fixed z-[110] rounded-control border border-panel-border bg-panel-overlay shadow-[0_8px_30px_var(--color-shadow)]',
+  list: 'max-h-60 overflow-auto py-1',
+  option: {
+    base: 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors duration-150 cursor-pointer focus:outline-none',
+    idle: 'text-ivory hover:bg-wash',
+  },
+  optionActive: 'bg-wash-strong',
+  empty: 'px-4 py-6 text-center text-sm text-ivory-muted',
+  label: 'text-sm text-ivory',
+  disabled: 'opacity-45 cursor-not-allowed',
+  stretchRoot: 'w-full',
+  positions: {
+    right: 'flex-row',
+    left: 'flex-row-reverse',
+    top: 'flex-col-reverse items-center',
+    bottom: 'flex-col items-center',
+  },
+  transition: {
+    enterActive: 'transition-[opacity,transform] duration-200 ease-out',
+    enterFrom: 'opacity-0 -translate-y-1',
+    enterTo: 'opacity-100 translate-y-0',
+    leaveActive: 'transition-[opacity,transform] duration-150 ease-in',
+    leaveFrom: 'opacity-100 translate-y-0',
+    leaveTo: 'opacity-0 -translate-y-1',
+  },
+}
+
+/**
+ * SuggestInput: композиция пресета (обёртка + рамка поля + открытое
+ * состояние + крестик + позиция подписи + растяжение) + тема уровня 2 +
+ * pt-секции. Обёртку подсказки собирает отдельно resolveSuggestInputOption.
+ */
+export function resolveSuggestInputPt(
+  state: { open?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean } = {},
+  pt?: SkSuggestInputPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  wrapper: { class: string; style?: Record<string, string> }
+  field: { class: string; style?: Record<string, string> }
+  input: { class: string; style?: Record<string, string> }
+  arrow: { class: string; style?: Record<string, string> }
+  clear: { class: string; style?: Record<string, string> }
+  loader: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  list: { class: string; style?: Record<string, string> }
+  empty: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
+} {
+  warnPtShape('SkSuggestInput', pt)
+  const preset = suggestInputPreset
+  const theme = skTheme().suggestInput
+  const position = state.labelPosition ?? 'right'
+  const inColumn = position === 'top' || position === 'bottom'
+  return {
+    root: {
+      class: twMerge(
+        [
+          preset.root,
+          preset.positions[position],
+          state.stretch ? preset.stretchRoot : '',
+          state.disabled ? preset.disabled : '',
+        ].filter(Boolean).join(' '),
+        theme?.root,
+        pt?.root?.class,
+      ),
+      style: pt?.root?.style,
+    },
+    wrapper: {
+      class: twMerge(
+        [
+          preset.wrapper.base,
+          state.stretch ? (inColumn ? preset.wrapper.stretchCol : preset.wrapper.stretchRow) : '',
+        ].filter(Boolean).join(' '),
+        theme?.wrapper,
+        pt?.wrapper?.class,
+      ),
+      style: pt?.wrapper?.style,
+    },
+    field: {
+      class: twMerge(
+        [
+          preset.field.base,
+          state.open ? preset.field.open : preset.field.idle,
+        ].filter(Boolean).join(' '),
+        theme?.field,
+        pt?.field?.class,
+      ),
+      style: pt?.field?.style,
+    },
+    input: {
+      class: twMerge(preset.input, theme?.input, pt?.input?.class),
+      style: pt?.input?.style,
+    },
+    arrow: {
+      class: twMerge(
+        [preset.arrow, state.open ? preset.arrowOpen : ''].filter(Boolean).join(' '),
+        theme?.arrow,
+        pt?.arrow?.class,
+      ),
+      style: pt?.arrow?.style,
+    },
+    clear: {
+      class: twMerge(preset.clear, theme?.clear, pt?.clear?.class),
+      style: pt?.clear?.style,
+    },
+    loader: {
+      class: twMerge(preset.loader, theme?.loader, pt?.loader?.class),
+      style: pt?.loader?.style,
+    },
+    panel: {
+      class: twMerge(preset.panel, theme?.panel, pt?.panel?.class),
+      style: pt?.panel?.style,
+    },
+    list: {
+      class: twMerge(preset.list, theme?.list, pt?.list?.class),
+      style: pt?.list?.style,
+    },
+    empty: {
+      class: twMerge(preset.empty, theme?.empty, pt?.empty?.class),
+      style: pt?.empty?.style,
+    },
+    label: {
+      class: twMerge(preset.label, theme?.label, pt?.label?.class),
+      style: pt?.label?.style,
+    },
+  }
+}
+
+/**
+ * Обёртка подсказки suggestInput: база + активная подложка
+ * + тема уровня 2 + pt-секции option и optionActive. Содержимое
+ * подсказки рисует слот option — пресет красит только обёртку.
+ */
+export function resolveSuggestInputOption(
+  state: { active?: boolean },
+  pt?: SkSuggestInputPt,
+): {
+  class: string
+  style?: Record<string, string>
+} {
+  const preset = suggestInputPreset.option
+  const theme = skTheme().suggestInput
+  return {
+    class: twMerge(
+      [
+        preset.base,
+        preset.idle,
+        state.active ? suggestInputPreset.optionActive : '',
+        theme?.option,
+        pt?.option?.class,
+        state.active ? theme?.optionActive : '',
+        state.active ? pt?.optionActive?.class : '',
+      ].filter(Boolean).join(' '),
+    ),
+    style: state.active
+      ? { ...pt?.option?.style, ...pt?.optionActive?.style }
+      : pt?.option?.style,
+  }
+}
+
 /* ─────────────── SkOtpInput ─────────────── */
 
 export interface SkOtpInputPt {
@@ -3878,4 +4093,4 @@ export function resolveOtpInputPt(
  * Пресет всего бандла: компонент → пресет.
  * Растёт вместе с паком: каждый новый компонент добавляет свою секцию.
  */
-export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset, contextMenu: contextMenuPreset, commandPalette: commandPalettePreset, autocomplete: autocompletePreset, otpInput: otpInputPreset }
+export const bundlePreset = { button: buttonPreset, input: inputPreset, label: labelPreset, colorPicker: colorPickerPreset, datePicker: datePickerPreset, timePicker: timePickerPreset, workCalendar: workCalendarPreset, checkbox: checkboxPreset, toggle: togglePreset, select: selectPreset, toaster: toasterPreset, confirmDialog: confirmDialogPreset, dialog: dialogPreset, tooltip: tooltipPreset, popover: popoverPreset, table: tablePreset, tabs: tabsPreset, pagination: paginationPreset, badge: badgePreset, alert: alertPreset, card: cardPreset, navbar: navbarPreset, sideNav: sideNavPreset, breadcrumbs: breadcrumbsPreset, steps: stepsPreset, dropdownMenu: dropdownMenuPreset, anchor: anchorPreset, bottomNav: bottomNavPreset, anchorPanel: anchorPanelPreset, pager: pagerPreset, fieldset: fieldsetPreset, rating: ratingPreset, accordion: accordionPreset, skipLink: skipLinkPreset, contextMenu: contextMenuPreset, commandPalette: commandPalettePreset, autocomplete: autocompletePreset, suggestInput: suggestInputPreset, otpInput: otpInputPreset }

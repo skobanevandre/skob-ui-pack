@@ -71,6 +71,10 @@ export const skLocaleRu: SkLocaleDictionary = {
     loading: 'Загрузка…',
     clear: 'Очистить выбор',
   },
+  suggestInput: {
+    empty: 'Ничего не найдено',
+    loading: 'Загрузка…',
+  },
   commandPalette: {
     placeholder: 'Поиск команд…',
     empty: 'Ничего не найдено',

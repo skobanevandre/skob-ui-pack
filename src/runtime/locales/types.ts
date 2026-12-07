@@ -104,6 +104,12 @@ export interface SkLocaleDictionary {
     /** aria-крестик очистки выбора. */
     clear: string
   }
+  suggestInput: {
+    /** Список подсказок пуст (если проп emptyText не задан). */
+    empty: string
+    /** Список во время загрузки подсказок. */
+    loading: string
+  }
   commandPalette: {
     /** Подсказка поля поиска (если проп placeholder не задан). */
     placeholder: string

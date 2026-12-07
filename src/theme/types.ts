@@ -39,6 +39,7 @@ import type {
   SkSideNavPt,
   SkSkipLinkPt,
   SkStepsPt,
+  SkSuggestInputPt,
   SkCommandPalettePt,
   SkContextMenuPt,
   SkTimePickerPt,
@@ -135,6 +136,8 @@ export interface SkThemeConfig {
   autocomplete?: SkComponentTheme<SkAutocompletePt>
   /** OTP-код: секции root, wrapper, cell, label */
   otpInput?: SkComponentTheme<SkOtpInputPt>
+  /** Поле с подсказками (свободный ввод): секции root, wrapper, field, input, arrow, clear, loader, panel, list, option, optionActive, empty, label */
+  suggestInput?: SkComponentTheme<SkSuggestInputPt>
 }
 
 /**
@@ -180,5 +183,6 @@ export const skThemeComponents = [
   'contextMenu',
   'commandPalette',
   'autocomplete',
+  'suggestInput',
   'otpInput',
 ] as const satisfies readonly (keyof SkThemeConfig)[]
