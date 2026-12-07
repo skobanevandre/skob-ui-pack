@@ -37,6 +37,49 @@ function skTheme(): SkThemeConfig {
   }
 }
 
+/**
+ * Предупреждение о секциях pt, переданных не объектом (E20): resolve читает
+ * только поля class/style, поэтому секция строкой вида { root: 'p-4' }
+ * молча не применяется. В dev-режиме предупреждаем один раз на пару
+ * «компонент/секция» — повторные рендеры не спамят; в проде проверки нет.
+ */
+const ptShapeWarned = new Set<string>()
+
+function describePtValue(value: unknown): string {
+  if (typeof value === 'string') return `строкой («${value}»)`
+  if (value === null) return 'как null'
+  if (Array.isArray(value)) return 'массивом'
+  return `значением типа ${typeof value}`
+}
+
+export function warnPtShape(component: string, pt: unknown): void {
+  if (!import.meta.dev) return
+  const entries: [string, unknown][] =
+    pt !== null && typeof pt === 'object' && !Array.isArray(pt)
+      ? Object.entries(pt)
+      : [['pt', pt]]
+  for (const [section, value] of entries) {
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) continue
+    const key = `${component}/${section}`
+    if (ptShapeWarned.has(key)) continue
+    ptShapeWarned.add(key)
+    if (section === 'pt') {
+      console.warn(
+        `[${component}] параметр pt передан ${describePtValue(value)} — pt принимает объект «секция → { class, style }»; значение не применится`,
+      )
+    } else {
+      console.warn(
+        `[${component}] секция pt.${section} передана ${describePtValue(value)} — секция принимает только объект { class, style }; значение не применится`,
+      )
+    }
+  }
+}
+
+/** Сброс дедупликации warnPtShape — для тестов. */
+export function resetPtShapeWarnings(): void {
+  ptShapeWarned.clear()
+}
+
 export type SkSeverity = 'default' | 'secondary' | 'success' | 'error' | 'warn'
 export type SkVariant = 'default' | 'icon' | 'text'
 
@@ -219,6 +262,7 @@ export function resolveInputPt(
   clear: { class: string; style?: Record<string, string> }
   label: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkInput', pt)
   const preset = inputPreset
   const theme = skTheme().input
   const position = state.labelPosition ?? 'right'
@@ -333,6 +377,7 @@ export function resolveCheckboxPt(
   check: { class: string; style?: Record<string, string> }
   label: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkCheckbox', pt)
   const preset = checkboxPreset
   const theme = skTheme().checkbox
   const position = state.labelPosition ?? 'right'
@@ -427,6 +472,7 @@ export function resolveTogglePt(
   thumb: { class: string; style?: Record<string, string> }
   label: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkToggle', pt)
   const preset = togglePreset
   const theme = skTheme().toggle
   const position = state.labelPosition ?? 'right'
@@ -586,6 +632,7 @@ export function resolveSelectPt(
   tag: { class: string; style?: Record<string, string> }
   tagClear: { class: string }
 } {
+  warnPtShape('SkSelect', pt)
   const preset = selectPreset
   const theme = skTheme().select
   const position = state.labelPosition ?? 'right'
@@ -833,6 +880,7 @@ export function resolveTablePt(
   empty: { class: string; style?: Record<string, string> }
   pagination: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkTable', pt)
   const preset = tablePreset
   const theme = skTheme().table
   const sorted = state.sorted ?? ''
@@ -952,6 +1000,7 @@ export function resolveCardPt(pt?: SkCardPt): {
   body: { class: string; style?: Record<string, string> }
   footer: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkCard', pt)
   const preset = cardPreset
   const theme = skTheme().card
   return {
@@ -1013,6 +1062,7 @@ export function resolveAlertPt(
   message: { class: string; style?: Record<string, string> }
   close: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkAlert', pt)
   const preset = alertPreset
   const theme = skTheme().alert
   const scheme = severitySchemes[severity]
@@ -1063,6 +1113,7 @@ export const badgePreset = {
 export function resolveBadgePt(severity: SkSeverity, pt?: SkBadgePt): {
   root: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkBadge', pt)
   const preset = badgePreset
   const theme = skTheme().badge
   const scheme = severitySchemes[severity]
@@ -1135,6 +1186,7 @@ export function resolvePaginationPt(
   dots: { class: string; style?: Record<string, string> }
   info: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkPagination', pt)
   const preset = paginationPreset
   const theme = skTheme().pagination
   return {
@@ -1216,6 +1268,7 @@ export function resolveTabsPt(pt?: SkTabsPt): {
   panel: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkTabs', pt)
   const preset = tabsPreset
   const theme = skTheme().tabs
   return {
@@ -1289,6 +1342,7 @@ export function resolvePopoverPt(
   arrow: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
 } {
+  warnPtShape('SkPopover', pt)
   const preset = popoverPreset
   const theme = skTheme().popover
   const position = state.position ?? 'bottom'
@@ -1379,6 +1433,7 @@ export function resolveToasterPt(
   close: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string; move: string }
 } {
+  warnPtShape('SkToaster', pt)
   const preset = toasterPreset
   const theme = skTheme().toaster
   const position = state.position ?? 'top-right'
@@ -1509,6 +1564,7 @@ export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
     panel: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
   }
 } {
+  warnPtShape('SkConfirmDialog', pt)
   const preset = confirmDialogPreset
   const theme = skTheme().confirmDialog
   return {
@@ -1634,6 +1690,7 @@ export function resolveDialogPt(pt?: SkDialogPt, maxWidth = 'max-w-2xl'): {
     panel: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
   }
 } {
+  warnPtShape('SkDialog', pt)
   const preset = dialogPreset
   const theme = skTheme().dialog
   return {
@@ -1706,6 +1763,7 @@ export function resolveTooltipPt(
   message: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
 } {
+  warnPtShape('SkTooltip', pt)
   const preset = tooltipPreset
   const theme = skTheme().tooltip
   const position = state.position ?? 'top'
@@ -1750,6 +1808,7 @@ export function resolveButtonPt(
   root: { class: string; style?: Record<string, string> }
   icon: { class?: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkButton', pt)
   const scheme = severitySchemes[severity]
   const theme = skTheme().button
   const colors =
@@ -1803,6 +1862,7 @@ export const labelPreset = {
 export function resolveLabelPt(pt?: SkLabelPt): {
   root: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkLabel', pt)
   const preset = labelPreset
   const theme = skTheme().label
   return {
@@ -1865,6 +1925,7 @@ export function resolveColorPickerPt(
   value: { class: string; style?: Record<string, string> }
   label: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkColorPicker', pt)
   const preset = colorPickerPreset
   const theme = skTheme().colorPicker
   const position = state.labelPosition ?? 'right'
@@ -1993,6 +2054,7 @@ export function resolveDatePickerPt(
   label: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
 } {
+  warnPtShape('SkDatePicker', pt)
   const preset = datePickerPreset
   const theme = skTheme().datePicker
   const position = state.labelPosition ?? 'right'
@@ -2169,6 +2231,7 @@ export function resolveTimePickerPt(
   label: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
 } {
+  warnPtShape('SkTimePicker', pt)
   const preset = timePickerPreset
   const theme = skTheme().timePicker
   const position = state.labelPosition ?? 'right'
@@ -2308,6 +2371,7 @@ export function resolveWorkCalendarPt(
   label: { class: string; style?: Record<string, string> }
   weekDay: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkWorkCalendar', pt)
   const preset = workCalendarPreset
   const theme = skTheme().workCalendar
   return {
@@ -2520,6 +2584,7 @@ export function resolveNavbarPt(pt?: SkNavbarPt): {
   end: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkNavbar', pt)
   const preset = navbarPreset
   const theme = skTheme().navbar
   return {
@@ -2549,6 +2614,7 @@ export function resolveSideNavPt(pt?: SkSideNavPt): {
   itemIcon: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkSideNav', pt)
   const preset = sideNavPreset
   const theme = skTheme().sideNav
   return {
@@ -2578,6 +2644,7 @@ export function resolveBreadcrumbsPt(pt?: SkBreadcrumbsPt): {
   separator: { class: string; style?: Record<string, string> }
   overflow: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkBreadcrumbs', pt)
   const preset = breadcrumbsPreset
   const theme = skTheme().breadcrumbs
   return {
@@ -2668,6 +2735,7 @@ export function resolveStepsPt(pt?: SkStepsPt): {
   connector: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkSteps', pt)
   const preset = stepsPreset
   const theme = skTheme().steps
   return {
@@ -2782,6 +2850,7 @@ export function resolveDropdownMenuPt(pt?: SkDropdownMenuPt): {
   separator: { class: string; style?: Record<string, string> }
   transition: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
 } {
+  warnPtShape('SkDropdownMenu', pt)
   const preset = dropdownMenuPreset
   const theme = skTheme().dropdownMenu
   return {
@@ -2852,6 +2921,7 @@ export function resolveAnchorPt(pt?: SkAnchorPt): {
   itemActive: { class: string; style?: Record<string, string> }
   itemIcon: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkAnchor', pt)
   const preset = anchorPreset
   const theme = skTheme().anchor
   return {
@@ -2912,6 +2982,7 @@ export function resolveBottomNavPt(pt?: SkBottomNavPt): {
   itemIcon: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkBottomNav', pt)
   const preset = bottomNavPreset
   const theme = skTheme().bottomNav
   return {
@@ -2960,6 +3031,7 @@ export function resolveAnchorPanelPt(pt?: SkAnchorPanelPt): {
   anchor: { class: string; style?: Record<string, string> }
   viewport: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkAnchorPanel', pt)
   const preset = anchorPanelPreset
   const theme = skTheme().anchorPanel
   return {
@@ -3038,6 +3110,7 @@ export function resolvePagerPt(pt?: SkPagerPt): {
   arrow: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkPager', pt)
   const preset = pagerPreset
   const theme = skTheme().pager
   return {
@@ -3087,6 +3160,7 @@ export function resolveFieldsetPt(pt?: SkFieldsetPt): {
   description: { class: string; style?: Record<string, string> }
   content: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkFieldset', pt)
   const preset = fieldsetPreset
   const theme = skTheme().fieldset
   return {
@@ -3147,6 +3221,7 @@ export function resolveRatingPt(pt?: SkRatingPt): {
   iconActive: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkRating', pt)
   const preset = ratingPreset
   const theme = skTheme().rating
   return {
@@ -3231,6 +3306,7 @@ export function resolveAccordionPt(pt?: SkAccordionPt): {
   contentClosed: { class: string }
   disabled: { class: string }
 } {
+  warnPtShape('SkAccordion', pt)
   const preset = accordionPreset
   const theme = skTheme().accordion
   return {
@@ -3278,6 +3354,7 @@ export const skipLinkPreset = {
 export function resolveSkipLinkPt(pt?: SkSkipLinkPt): {
   root: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkSkipLink', pt)
   const preset = skipLinkPreset
   const theme = skTheme().skipLink
   return {
@@ -3356,6 +3433,7 @@ export function resolveContextMenuPt(pt?: SkContextMenuPt): {
   itemLabel: { class: string; style?: Record<string, string> }
   separator: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkContextMenu', pt)
   const preset = contextMenuPreset
   const theme = skTheme().contextMenu
   return {
@@ -3474,6 +3552,7 @@ export function resolveCommandPalettePt(pt?: SkCommandPalettePt): {
   empty: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
+  warnPtShape('SkCommandPalette', pt)
   const preset = commandPalettePreset
   const theme = skTheme().commandPalette
   return {
@@ -3596,6 +3675,7 @@ export function resolveAutocompletePt(
   empty: { class: string; style?: Record<string, string> }
   label: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkAutocomplete', pt)
   const preset = autocompletePreset
   const theme = skTheme().autocomplete
   const position = state.labelPosition ?? 'right'
@@ -3761,6 +3841,7 @@ export function resolveOtpInputPt(
   cell: { class: string; style?: Record<string, string> }
   label: { class: string; style?: Record<string, string> }
 } {
+  warnPtShape('SkOtpInput', pt)
   const preset = otpInputPreset
   const cell = preset.cell
   const theme = skTheme().otpInput

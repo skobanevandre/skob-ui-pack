@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   resolveAccordionPt,
   resolveAlertPt,
@@ -44,7 +44,9 @@ import {
   resolveToasterPt,
   resolveWorkCalendarDay,
   resolveWorkCalendarPt,
+  resetPtShapeWarnings,
   skNavItemValue,
+  warnPtShape,
 } from '../src/runtime/utils/passThrough'
 import { useSkToast } from '../src/runtime/composables/useSkToast'
 import { __resetStates, __setNoNuxtContext, __setSkobUiTheme } from './stubs/imports'
@@ -1086,5 +1088,64 @@ describe('resolveOtpInputPt', () => {
     expect(r.label.class).toContain('text-sm')
     const left = resolveOtpInputPt({ labelPosition: 'left' })
     expect(left.root.class).toContain('flex-row-reverse')
+  })
+})
+
+describe('warnPtShape — секции pt, переданные не объектом (E20)', () => {
+  // Разбор секций идёт в resolve, а warnPtShape вызывается оттуда — здесь
+  // проверяем и его самого, и поведение resolveCardPt как представителя.
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  beforeEach(() => {
+    resetPtShapeWarnings()
+    warnSpy.mockClear()
+  })
+
+  // Сломанная форма: тест намеренно передаёт значение вне типов
+  const broken = <P>(v: unknown): P => v as P
+
+  it('секция строкой предупреждает: компонент, секция и значение — в сообщении', () => {
+    resolveCardPt(broken({ root: 'p-4 bg-panel' }))
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    const message = String(warnSpy.mock.calls[0]?.[0])
+    expect(message).toContain('[SkCard]')
+    expect(message).toContain('секция pt.root передана строкой («p-4 bg-panel»)')
+    expect(message).toContain('{ class, style }')
+  })
+
+  it('повторная секция не спамит, другая секция или компонент предупреждают отдельно', () => {
+    resolveCardPt(broken({ root: 'p-4' }))
+    resolveCardPt(broken({ root: 'p-8' }))
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    resolveCardPt(broken({ body: 'p-4' }))
+    expect(warnSpy).toHaveBeenCalledTimes(2)
+    resolveLabelPt(broken({ root: 'p-4' }))
+    expect(warnSpy).toHaveBeenCalledTimes(3)
+  })
+
+  it('resetPtShapeWarnings возвращает дедупликацию к исходной — предупреждение повторяется', () => {
+    resolveCardPt(broken({ root: 'p-4' }))
+    resolveCardPt(broken({ root: 'p-4' }))
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    resetPtShapeWarnings()
+    resolveCardPt(broken({ root: 'p-4' }))
+    expect(warnSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('корректные секции молчат; целиком не-объектный pt предупреждает как параметр', () => {
+    resolveCardPt({ root: { class: 'p-4' } })
+    expect(warnSpy).not.toHaveBeenCalled()
+    resolveCardPt(broken('p-4'))
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    expect(String(warnSpy.mock.calls[0]?.[0])).toContain('параметр pt передан строкой («p-4»)')
+  })
+
+  it('прочие не-объектные значения: массив, null, число — вид значения назван в сообщении', () => {
+    warnPtShape('SkCard', { root: ['p-4'] })
+    expect(String(warnSpy.mock.calls[0]?.[0])).toContain('массивом')
+    // Дедуп по «компонент/секция» — для null берём другую секцию
+    warnPtShape('SkCard', { body: null })
+    expect(String(warnSpy.mock.calls[1]?.[0])).toContain('как null')
+    warnPtShape('SkBadge', { root: 42 })
+    expect(String(warnSpy.mock.calls[2]?.[0])).toContain('значением типа number')
   })
 })
