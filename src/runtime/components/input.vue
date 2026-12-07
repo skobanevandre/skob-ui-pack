@@ -133,7 +133,7 @@ defineExpose({ input: inputRef })
 
 <template>
   <span :class="resolved.root.class" :style="resolved.root.style">
-    <span :class="resolved.wrapper.class">
+    <span :class="resolved.wrapper.class" :style="resolved.wrapper.style">
       <span :class="resolved.field.class" :style="resolved.field.style">
         <SkIcon
           v-if="icon"

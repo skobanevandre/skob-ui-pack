@@ -442,7 +442,7 @@ const focusInput = () => {
 
 <template>
   <span ref="rootRef" :class="resolved.root.class" :style="resolved.root.style">
-    <span :class="resolved.wrapper.class">
+    <span :class="resolved.wrapper.class" :style="resolved.wrapper.style">
       <span ref="fieldRef" :class="resolved.field.class" :style="resolved.field.style">
         <input
           v-bind="$attrs"
