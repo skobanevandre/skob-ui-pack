@@ -62,16 +62,15 @@ export function createSkDateMask(mask: SkDateMask): SkDateMaskApi {
   }
 
   const isValid = (digits: string): boolean => {
-    const partSlots = [first, second]
     for (let i = 0; i < digits.length; i++) {
-      const ch = digits[i]
+      const ch = digits[i] ?? ''
       if (i < 4) {
-        const part = partSlots[Math.floor(i / 2)]
+        const part = i < 2 ? first : second
         if (i % 2 === 0) {
           // десятки части: у дня 0–3, у месяца 0–1
           if (ch > String(Math.floor(part.max / 10))) return false
         } else {
-          const tens = digits[i - 1]
+          const tens = digits[i - 1] ?? ''
           // при максимальных десятках единицы не выше предела части (…1 у 31, …2 у 12)
           if (tens === String(Math.floor(part.max / 10)) && ch > String(part.max % 10)) return false
           // «00» — нет ни нулевого дня, ни нулевого месяца

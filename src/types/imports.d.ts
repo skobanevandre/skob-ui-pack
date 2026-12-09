@@ -1,10 +1,30 @@
 /**
- * Шим для проверки типов пака вне Nuxt-приложения: в проекте-потребителе
- * алиас #imports резолвится генератором Nuxt (.nuxt/imports.d.ts).
+ * Шим для проверки типов пака вне Nuxt-приложения (vue-tsc --noEmit):
+ * в проекте-потребителе алиас #imports резолвится генератором Nuxt
+ * (.nuxt/imports.d.ts), а флаги import.meta.dev/client/server объявляет nitro.
+ * Сигнатуры повторяют их по членам один в один, чтобы слияние объявлений
+ * в проекте-потребителе (если файл попадёт в его программу) было бесконфликтным.
  * На рантайм не влияет — только типы.
+ *
+ * Файл — глобальный скрипт (без верхнеуровневых import/export): тогда
+ * `declare module '#imports'` — объявление модуля, а не дополнение,
+ * и `interface ImportMeta` верхнего уровня — глобальное расширение
+ * (через declare global в глобальном .d.ts оно молча не применяется).
+ * `import type { Ref }` — внутри блока объявления: так Ref в сигнатуре
+ * useState указывает на реальный тип из vue, а не на any (skipLibCheck
+ * молча пропускает неразрешённые имена в .d.ts).
  */
 declare module '#imports' {
-  export function useRuntimeConfig(): {
-    public: Record<string, unknown>
-  }
+  import type { Ref } from 'vue'
+
+  export { computed } from 'vue'
+  export type { ComputedRef, Ref } from 'vue'
+  export function useRuntimeConfig(): { public: Record<string, unknown> }
+  export function useState<T>(key?: string, init?: () => T | Ref<T>): Ref<T>
+}
+
+interface ImportMeta {
+  dev?: boolean
+  client?: boolean
+  server?: boolean
 }

@@ -128,7 +128,7 @@ const minutes = computed(() => {
 /** Разбирает «HH:MM» в { hours, minutes }; без значения — null */
 const parseValue = (value: string | null | undefined): { hours: number; minutes: number } | null => {
   if (!value) return null
-  const [h, m] = value.split(':').map(Number)
+  const [h = NaN, m = NaN] = value.split(':').map(Number)
   if (Number.isNaN(h) || Number.isNaN(m)) return null
   return { hours: Math.min(23, Math.max(0, h)), minutes: Math.min(59, Math.max(0, m)) }
 }
@@ -189,7 +189,7 @@ const formatMask = (digits: string): string =>
  */
 const isValidDigitString = (digits: string): boolean => {
   for (let i = 0; i < digits.length; i++) {
-    const ch = digits[i]
+    const ch = digits[i] ?? ''
     if (i === 0 && ch > '2') return false
     if (i === 1 && digits[0] === '2' && ch > '3') return false
     if (i === 2 && ch > '5') return false

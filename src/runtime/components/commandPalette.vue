@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { SkCommandItem, SkCommandPalettePt } from '../utils/passThrough'
 import { commandPalettePreset, resolveCommandPalettePt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'

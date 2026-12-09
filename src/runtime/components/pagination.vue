@@ -108,7 +108,7 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
         :key="String(page)"
         type="button"
         :disabled="typeof page !== 'number'"
-        :class="[resolved.page.class, typeof page === 'number' && page === clampedPage.value ? resolved.current.class : '', typeof page !== 'number' ? resolved.dots.class : '']"
+        :class="[resolved.page.class, typeof page === 'number' && page === clampedPage ? resolved.current.class : '', typeof page !== 'number' ? resolved.dots.class : '']"
         :style="typeof page === 'number' ? resolved.page.style : resolved.dots.style"
         @click="setPage(page)"
       >

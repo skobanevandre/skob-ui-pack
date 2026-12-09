@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue'
 import type { SkTooltipPt } from '../utils/passThrough'
 import { resolveTooltipPt } from '../utils/passThrough'
 

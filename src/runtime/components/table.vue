@@ -147,7 +147,7 @@ const measure = () => {
     acc += cell.offsetWidth
     return left
   })
-  let top = el.querySelector('thead tr')?.offsetHeight ?? 0
+  let top = el.querySelector<HTMLTableRowElement>('thead tr')?.offsetHeight ?? 0
   rowTops.value = Array.from(el.querySelectorAll<HTMLTableRowElement>('tbody tr')).map((rowEl) => {
     const rowTop = top
     top += rowEl.offsetHeight
@@ -204,7 +204,7 @@ const stickyLeftStyle = (index: number) => (
       <tbody :class="resolved.body.class" :style="resolved.body.style">
         <SkTableItem
           v-for="(row, index) in pageRows"
-          :key="rowKey ? row[rowKey] : index"
+          :key="rowKey && row[rowKey] != null ? String(row[rowKey]) : index"
           :row="row"
           :columns="columns"
           :sticky-columns="stickyCols"

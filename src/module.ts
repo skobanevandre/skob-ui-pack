@@ -171,7 +171,7 @@ export function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]
     name: 'skob-ui:tw4-inject',
     enforce: 'pre' as const,
     async load(id: string) {
-      const file = id.split('?')[0]
+      const file = id.split('?')[0] ?? ''
       if (!/\.(css|pcss|postcss)(\?.*)?$/.test(file)) {
         return null
       }
@@ -220,7 +220,7 @@ export function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]
         // \u0000 в плейсхолдере — осознанно: NUL не встречается в исходном css,
         // поэтому маска не спутается с содержимым комментария (G11)
         // eslint-disable-next-line no-control-regex
-        .replace(/\u0000(\d+)\u0000/g, (_, i: string) => comments[Number(i)])
+        .replace(/\u0000(\d+)\u0000/g, (_, i: string) => comments[Number(i)] ?? '')
     }
   }
 }

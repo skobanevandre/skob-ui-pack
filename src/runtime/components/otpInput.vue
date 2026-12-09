@@ -170,9 +170,10 @@ const onInput = (index: number, event: Event) => {
     return
   }
   // Один символ — замена по месту: фокус выделил старый символ, новый падает в ячейку
-  tokens.value[index] = chars[0]
+  const char = chars[0] ?? ''
+  tokens.value[index] = char
   commit()
-  target.value = chars[0]
+  target.value = char
   if (index < props.length - 1) focusCell(index + 1)
 }
 

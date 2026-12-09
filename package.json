@@ -1,12 +1,13 @@
 {
   "name": "skob-ui",
-  "version": "0.9.0-alpha",
+  "version": "0.9.1-alpha",
   "description": "UI components for Nuxt: Sk* components, Tailwind-based styling (classes from JSON presets), CSS-variable theming, Tailwind 3 and 4.",
   "type": "module",
   "license": "MIT",
   "scripts": {
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit"
   },
   "author": "skobanev (https://github.com/skobanevandre)",
   "repository": {
@@ -58,6 +59,7 @@
     "eslint": "^10.16.0",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.0",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "vue-tsc": "^3.4.1"
   }
 }

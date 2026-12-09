@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue'
 import type { SkPopoverPt } from '../utils/passThrough'
 import { resolvePopoverPt } from '../utils/passThrough'
 

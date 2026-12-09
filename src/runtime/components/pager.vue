@@ -42,7 +42,8 @@ function sideHint(item: SkPagerItem, side: 'prev' | 'next'): string {
 }
 
 /** Клик по стороне: select — только у кнопочной. Disabled-цель не эмитит ничего; ссылка при этом не переходит. */
-function onSelect(e: MouseEvent, item: SkPagerItem) {
+function onSelect(e: MouseEvent, item: SkPagerItem | undefined) {
+  if (!item) return
   if (item.disabled) {
     e.preventDefault()
     return
