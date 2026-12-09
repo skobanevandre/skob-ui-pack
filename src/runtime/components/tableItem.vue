@@ -8,6 +8,12 @@ import { resolveTablePt } from '../utils/passThrough'
  * Презентационный компонент (паттерн 05/08): получает строку и колонки
  * через props, рендерит <tr>/<td>. Сетевых запросов не делает.
  *
+ * Слот по ключу колонки: если у строки есть слот с именем column.key,
+ * его содержимое кладётся внутрь нашей <td> (классы, sticky и pt ячейки
+ * остаются нашими); скоуп { row, column, value } — value по сырому полю.
+ * Нет слота — ячейка рисуется по-старому: render (посчитанный текст)
+ * или значение поля. Сортировка ходит по сырому полю, не по показу.
+ *
  * Sticky: ячейки закреплённых колонок и закреплённой строки получают
  * sticky-классы пресета через per-ячеечный resolve; смещения left/top
  * приходят готовыми числами от корня (он меряет ширины и высоты).
@@ -69,7 +75,9 @@ const cellStyle = (index: number) => {
       :class="cellFor(index).class"
       :style="[cellFor(index).style, cellStyle(index)]"
     >
-      {{ column.render ? column.render(props.row) : props.row[column.key] }}
+      <slot :name="column.key" :row="row" :column="column" :value="row[column.key]">
+        {{ column.render ? column.render(props.row) : props.row[column.key] }}
+      </slot>
     </td>
   </tr>
 </template>

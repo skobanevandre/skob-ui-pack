@@ -24,6 +24,9 @@ import SkTableItem from './tableItem.vue'
  * SSR рисует sticky-классы со смещениями по умолчанию (0).
  * Empty-state, подписи пейджера и инфо-строка берутся из словаря локали
  * (useSkLocale), строковая сортировка идёт по правилам этой локали.
+ * Слоты: по ключу колонки — своя разметка ячейки (содержимое кладётся
+ * внутрь td, скоуп { row, column, value }); слоты таблицы форвардятся
+ * в каждую строку, без слота ячейка рисуется по-старому (render или поле).
  */
 defineOptions({ inheritAttrs: false })
 
@@ -212,7 +215,12 @@ const stickyLeftStyle = (index: number) => (
           :sticky="index < stickyRowsCount"
           :sticky-top="index < stickyRowsCount ? rowTops[index] : undefined"
           :pt="pt"
-        />
+        >
+          <!-- Слоты таблицы форвардятся в строку: ячейку по ключу колонки рисует потребитель -->
+          <template v-for="(_, name) in $slots" :key="name" #[name]="slotProps">
+            <slot :name="name" v-bind="slotProps" />
+          </template>
+        </SkTableItem>
         <tr v-if="isEmpty">
           <td :colspan="columns.length" :class="resolved.empty.class" :style="resolved.empty.style">
             {{ dict.table.empty }}
