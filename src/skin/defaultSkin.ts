@@ -286,7 +286,7 @@ export const defaultSkin = {
         selected: 'bg-accent text-on-accent hover:bg-accent',
       },
       dot: {
-        base: 'absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent',
+        base: 'absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 radius-pill bg-accent',
         onSelected: 'bg-surface-inverse',
       },
     },
@@ -899,7 +899,7 @@ export const defaultSkin = {
       disabled: 'opacity-45 cursor-not-allowed',
     },
     skipLink: {
-      root: 'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9995] focus:inline-flex focus:items-center focus:rounded-[10px] focus:border focus:border-border-subtle focus:bg-surface-overlay focus:px-4 focus:py-2 focus:text-text-size-body focus:font-medium focus:text-text-primary focus:shadow-shadow-1 focus:cursor-pointer',
+      root: 'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9995] focus:inline-flex focus:items-center focus:rounded-radius-m focus:border focus:border-border-subtle focus:bg-surface-overlay focus:px-4 focus:py-2 focus:text-text-size-body focus:font-medium focus:text-text-primary focus:shadow-shadow-1 focus:cursor-pointer',
     },
     contextMenu: {
       root: 'contents',
