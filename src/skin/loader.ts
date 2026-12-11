@@ -9,24 +9,11 @@
  */
 import { resolve } from 'node:path'
 import { createJiti } from 'jiti'
-import { validateSkin } from './validateSkin'
-import { skSkinComponents } from './types'
+import { validateSkin, validateSkinComponents } from './validateSkin'
 import type { SkSkinPatch } from './types'
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** Значения шкурки — строки или вложенные объекты со строками (секции pt). */
-function validSection(value: unknown, path: string, errors: string[]): void {
-  if (typeof value === 'string') return
-  if (isPlainObject(value)) {
-    for (const [key, child] of Object.entries(value)) {
-      validSection(child, `${path}.${key}`, errors)
-    }
-    return
-  }
-  errors.push(`${path} — ожидалась строка или объект, получен ${typeof value}`)
 }
 
 function skinFromModule(mod: unknown, file: string): { patch: SkSkinPatch; warnings: string[] } {
@@ -37,23 +24,28 @@ function skinFromModule(mod: unknown, file: string): { patch: SkSkinPatch; warni
   const candidate = (isPlainObject(m.default) ? m.default : m) as Record<string, unknown>
   const patch: SkSkinPatch = {}
   const errors: string[] = []
-  for (const key of ['defaults', 'components'] as const) {
-    const value = candidate[key]
-    if (value === undefined) continue
-    if (!isPlainObject(value)) {
-      errors.push(`defaults/components — ожидался объект, получен ${typeof value}`)
-      continue
-    }
-    for (const [name, section] of Object.entries(value)) {
-      if (key === 'defaults') {
+  const defaultsValue = candidate.defaults
+  if (defaultsValue !== undefined) {
+    if (!isPlainObject(defaultsValue)) {
+      errors.push(`defaults — ожидался объект, получен ${typeof defaultsValue}`)
+    } else {
+      for (const [name, section] of Object.entries(defaultsValue)) {
         if (typeof section !== 'string') errors.push(`defaults.${name} — ожидалась строка, получен ${typeof section}`)
-      } else if (!(skSkinComponents as readonly string[]).includes(name)) {
-        errors.push(`components.${name} — неизвестный компонент. Известные: ${skSkinComponents.join(', ')}`)
-      } else {
-        validSection(section, `components.${name}`, errors)
       }
+      patch.defaults = defaultsValue as SkSkinPatch['defaults']
     }
-    patch[key] = value as never
+  }
+  const componentsValue = candidate.components
+  if (componentsValue !== undefined) {
+    if (!isPlainObject(componentsValue)) {
+      errors.push(`components — ожидался объект, получен ${typeof componentsValue}`)
+    } else {
+      patch.components = componentsValue as SkSkinPatch['components']
+      // Структура секций — против defaultSkin.components: строка там, где
+      // секция-состояние, форма pt { class, style } и опечатка в ключе —
+      // ошибки с путём и подсказкой, а не молчаливый noop у resolve.
+      errors.push(...validateSkinComponents(componentsValue))
+    }
   }
   const unknownKeys = Object.keys(candidate).filter((key) => key !== 'defaults' && key !== 'components')
   if (unknownKeys.length) {

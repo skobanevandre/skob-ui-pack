@@ -10,7 +10,7 @@ export default {
     'surface-sunken': 'bg-[#101010]',
   },
   components: {
-    button: { root: 'rounded-none px-2' },
+    button: { base: 'rounded-none px-2' },
     card: { root: 'border-2 shadow-none' },
   },
 } satisfies SkSkinPatch

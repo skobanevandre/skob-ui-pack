@@ -27,9 +27,9 @@ import { loadSkinFile, } from './skin/loader'
 import { patchSkin, resolveSkin } from './skin/resolveSkin'
 import { expandSkinDefaults } from './skin/deriveRoles'
 import { remapLegacyPatch, usedLegacyTokens } from './skin/legacyAliases'
-import { validateSkin } from './skin/validateSkin'
+import { validateSkin, validateSkinComponents } from './skin/validateSkin'
 import { defaultSkin } from './skin/defaultSkin'
-import { skSkinComponents, type SkSkinPatch } from './skin/types'
+import type { SkSkinPatch } from './skin/types'
 import type { SkLocale } from './runtime/locales/types'
 
 /** Локали пака — для проверки опции `locale` на опечатки. */
@@ -56,11 +56,6 @@ declare module '@nuxt/schema' {
 interface Tw3HookConfig {
   content?: string[] | { files?: string[] }
   safelist?: string[]
-}
-
-/** Ключ компонента из шкурки? (проверка патча на опечатки) */
-function isKnownComponent(key: string): key is (typeof skSkinComponents)[number] {
-  return (skSkinComponents as readonly string[]).includes(key)
 }
 
 /** Разбить относительный путь компонента на сегменты и собрать PascalCase-имя. */
@@ -242,17 +237,14 @@ export default defineNuxtModule<ModuleOptions>({
     if (patchCheck.errors.length) {
       throw new Error(`skob-ui: патч шкурки некорректен:\n- ${patchCheck.errors.join('\n- ')}`)
     }
-    // опечатка в ключе компонента должна кричать, а не молча ничего не делать
-    const unknownComponents = Object.keys(skin?.components ?? {}).filter((key) => !isKnownComponent(key))
-    if (unknownComponents.length) {
-      logger.warn(
-        `skob-ui: шкурка содержит неизвестные компоненты: ${unknownComponents.join(', ')} — пропущены. ` +
-        `Известные: ${skSkinComponents.join(', ')}`
-      )
+    // Структура секций components — против defaultSkin.components: строка
+    // вместо секции-состояния, форма pt { class, style } и опечатка в ключе
+    // секции кричат при сборке, а не молча игнорируются resolve-функциями.
+    const componentsCheck = validateSkinComponents(skin?.components)
+    if (componentsCheck.length) {
+      throw new Error(`skob-ui: патч шкурки (components) некорректен:\n- ${componentsCheck.join('\n- ')}`)
     }
     const knownSkin: SkSkinPatch | undefined = skin
-      ? { ...skin, components: Object.fromEntries(Object.entries(skin.components ?? {}).filter(([key]) => isKnownComponent(key))) }
-      : undefined
     // Активная шкурка целиком резолвится при сборке: её классы уходят в
     // safelist TW3 и @source inline TW4 (см. skinClassList). Резолв — по
     // расширенной карте: слоты + производные роли (on-*, *-subtle) +

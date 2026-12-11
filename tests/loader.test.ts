@@ -8,7 +8,7 @@ describe('loadSkinFile', () => {
   it('export default объекта шкурки грузится через jiti', async () => {
     const { patch } = await loadSkinFile('./skob-skin.fixture.ts', stubs)
     expect(patch.defaults?.['surface-sunken']).toBe('bg-[#101010]')
-    expect(patch.components?.button).toEqual({ root: 'rounded-none px-2' })
+    expect(patch.components?.button).toEqual({ base: 'rounded-none px-2' })
     expect(patch.components?.card).toEqual({ root: 'border-2 shadow-none' })
   })
 
@@ -23,6 +23,18 @@ describe('loadSkinFile', () => {
   it('не-строки в defaults и неизвестные компоненты — понятная ошибка', async () => {
     await expect(loadSkinFile('./skob-skin-bad.fixture.ts', stubs)).rejects.toThrow(
       /panel|buttony|extra/,
+    )
+  })
+
+  it('неверные формы components (строка вместо секции, форма pt, опечатка ключа) — ошибка по каждой', async () => {
+    await expect(loadSkinFile('./skob-skin-bad-forms.fixture.ts', stubs)).rejects.toThrow(
+      /components\.input\.field — ожидался объект секции/,
+    )
+    await expect(loadSkinFile('./skob-skin-bad-forms.fixture.ts', stubs)).rejects.toThrow(
+      /components\.card\.root — форма \{ class, style \}/,
+    )
+    await expect(loadSkinFile('./skob-skin-bad-forms.fixture.ts', stubs)).rejects.toThrow(
+      /components\.input\.filed — неизвестный ключ/,
     )
   })
 

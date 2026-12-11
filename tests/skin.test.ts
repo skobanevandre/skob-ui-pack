@@ -4,7 +4,7 @@ import { deriveSkinRoles, expandSkinDefaults } from '../src/skin/deriveRoles'
 import { remapLegacyPatch, usedLegacyTokens } from '../src/skin/legacyAliases'
 import { patchSkin, resolveSkin } from '../src/skin/resolveSkin'
 import { skSkinComponents, skSkinRoles } from '../src/skin/types'
-import { validateSkin } from '../src/skin/validateSkin'
+import { validateSkin, validateSkinComponents } from '../src/skin/validateSkin'
 import { skSkins } from '../src/skins/themes'
 
 /**
@@ -320,6 +320,65 @@ describe('validateSkin', () => {
     expect(soft.warnings.join(' ')).toContain('0.10')
     const hard = validateSkin(patched, {})
     expect(hard.errors.join(' ')).toContain('hover-overlay')
+  })
+})
+
+describe('validateSkinComponents: формы патча components', () => {
+  it('корректный патч (строки на местах строк, секции на местах секций) — без ошибок', () => {
+    expect(validateSkinComponents({
+      input: { field: { normal: 'border-border-default focus-within:border-accent' } },
+      card: { root: 'rounded-none' },
+      button: { severities: { default: { filled: { bg: 'accent-gradient' } } } },
+    })).toEqual([])
+  })
+
+  it('строка вместо секции-состояния — ошибка с путём и известными состояниями (ловушка из живого прогона)', () => {
+    const errs = validateSkinComponents({ input: { field: 'border-x' } })
+    expect(errs).toHaveLength(1)
+    expect(errs[0]).toContain('components.input.field')
+    expect(errs[0]).toContain('base, normal, error, disabled')
+  })
+
+  it('форма pt инстанса { class, style } в шкурке — ошибка (ловушка из живого прогона)', () => {
+    const errs = validateSkinComponents({ input: { field: { class: 'border-x' } } })
+    expect(errs.join(' ')).toContain('pt инстанса')
+    // та же форма на месте секции без состояний — тоже ошибка
+    const errs2 = validateSkinComponents({ card: { root: { class: 'x' } } })
+    expect(errs2.join(' ')).toContain('pt инстанса')
+  })
+
+  it('опечатка в ключе секции — ошибка, а не молчаливый noop (ловушка из живого прогона)', () => {
+    const errs = validateSkinComponents({ input: { filed: 'border-x' } })
+    expect(errs).toHaveLength(1)
+    expect(errs[0]).toContain('components.input.filed')
+    expect(errs[0]).toContain('root, wrapper, field') // подсказка со списком известных ключей
+    // и на уровне состояний секции
+    const errs2 = validateSkinComponents({ input: { field: { normaly: 'border-x' } } })
+    expect(errs2.join(' ')).toContain('components.input.field.normaly')
+    expect(errs2.join(' ')).toContain('base, normal')
+  })
+
+  it('неизвестный компонент — ошибка со списком известных', () => {
+    const errs = validateSkinComponents({ inputy: { root: 'x' } })
+    expect(errs).toHaveLength(1)
+    expect(errs[0]).toContain('неизвестный компонент')
+    expect(errs[0]).toContain('button')
+  })
+
+  it('объект вместо строки (секция без состояний) и не-строки в листе — ошибки', () => {
+    const errs = validateSkinComponents({ card: { root: { normal: 'x' } }, label: { root: 42 } })
+    expect(errs).toHaveLength(2)
+    expect(errs[0]).toContain('components.card.root')
+    expect(errs[1]).toContain('number')
+  })
+
+  it('undefined-значение — noop (deepMerge так же трактует), не ошибка', () => {
+    expect(validateSkinComponents({ input: { field: { normal: undefined } } })).toEqual([])
+  })
+
+  it('глубокий путь в сообщении: severities.default.filled', () => {
+    const errs = validateSkinComponents({ button: { severities: { default: { filledy: { bg: 'x' } } } } })
+    expect(errs.join(' ')).toContain('components.button.severities.default.filledy')
   })
 })
 
