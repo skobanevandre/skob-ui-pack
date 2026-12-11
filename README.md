@@ -2,13 +2,14 @@
 
 **English** · [Русский](README.ru.md)
 
-UI components for Nuxt: `Sk*` components, styles on Tailwind CSS, theming via
-CSS variables. Your project's Tailwind compiles the component classes itself,
-so its theme applies automatically. Works with Tailwind CSS 3 and 4.
+UI components for Nuxt: `Sk*` components, styles on Tailwind CSS. The looks
+are defined by a **skin** — a JSON of roles and vanilla Tailwind class
+strings: the pack ships no CSS, your project's Tailwind compiles the
+classes. Works with Tailwind CSS 3 and 4.
 
 Documentation and live examples — [ui.skobanev.ru](https://ui.skobanev.ru).
 
-> v0.9.2-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
+> v0.9.3-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
 > Checkbox, Toggle, Select, Autocomplete, SuggestInput, ColorPicker, DatePicker,
 > TimePicker,
 > OtpInput, ConfirmDialog, Dialog, Popover, Tooltip, Toaster, Icon,
@@ -36,8 +37,8 @@ export default defineNuxtConfig({
 })
 ```
 
-The module registers the components with the `Sk` prefix and connects the
-theme on its own. To check the install, drop a button into any template:
+The module registers the components with the `Sk` prefix and hands them the
+active skin. To check the install, drop a button into any template:
 
 ```vue
 <template>
@@ -54,7 +55,7 @@ export default defineNuxtConfig({
   modules: ['skob-ui'],
   skobUi: {
     prefix: 'Sk',       // component name prefix
-    skin: {},           // skin patch over the default: aliases and section strings
+    skin: {},           // skin patch over the default (layer 3): roles and sections
     skinFile: './skin.json', // skin file; inline `skin` wins over the file
     locale: 'ru',       // component texts locale: 'ru' | 'en'
   },
@@ -64,9 +65,10 @@ export default defineNuxtConfig({
 | Option | Default | What it does |
 |---|---|---|
 | `prefix` | `'Sk'` | Component name prefix: `SkButton`, `SkInput`… |
-| `skin` | `{}` | Skin patch (see "Theming" below): `defaults` aliases and `components` section strings, delta over the default skin |
-| `skinFile` | — | Skin file — TS (`export default { ... } satisfies SkSkinPatch`) or JSON; path from the project root. Inline `skin` wins over the file. Editing the file restarts the dev server, just like editing nuxt.config |
+| `skin` | `{}` | Skin patch (cascade layer 3, see "The skin" below): roles in `defaults` and section strings in `components`, a delta over the default skin |
+| `skinFile` | — | Skin file — TS (`export default { ... } satisfies SkSkinPatch`) or JSON; path from the project root. Inline `skin` wins over the file. Editing the file restarts the dev server, but the skin may stay stale until the dev process is fully restarted (see "The skin") |
 | `locale` | `'ru'` | Locale of built-in component texts — calendar months and weekdays, first day of week, date input mask (`DD.MM.YYYY` / `MM/DD/YYYY`), buttons, empty states, aria labels. An unknown value falls back to `ru` with a console warning |
+
 ## Localization
 
 Components carry no hardcoded texts: everything user-facing comes from the
@@ -88,17 +90,22 @@ texts components shipped with before localization existed.
 ## Tailwind 3 and 4
 
 The pack ships **no CSS at all** — the skin is plain strings of vanilla
-Tailwind classes, and the consumer's own Tailwind compiles them. The module
-only helps Tailwind see those strings:
+Tailwind classes, and the consumer's own Tailwind compiles them. You install
+the Tailwind compiler yourself — the module only helps it see those strings:
 
-- **Tailwind 4** — an `@source` pointing at the pack sources plus an
-  `@source inline(...)` with every class of the active (resolved) skin are
-  injected into the css right after `@import "tailwindcss"`. The inline list
-  matters because the resolver builds classes at load time: an alias stored
-  with a `bg-` head also feeds `text-…`/`border-…` classes that no source
-  file contains.
-- **Tailwind 3** — via the `tailwindcss:config` hook the pack's content
-  paths are added and the same resolved-skin class list goes to `safelist`.
+- **Tailwind 4** — `tailwindcss` and `@tailwindcss/vite` (or
+  `@tailwindcss/postcss`) in the project dependencies, `@import "tailwindcss"`
+  in the app css, the plugin in `vite.plugins` (nuxt.config). **Without the
+  plugin the page silently stays without styles** — no console error, no
+  utilities in the served css; check that a skin class rule exists in the
+  css. From there the module injects, right after `@import "tailwindcss"`,
+  an `@source` pointing at the pack sources plus an `@source inline(...)`
+  with every class of the active (resolved) skin: the resolver builds the
+  classes at load time, so a role stored with a `bg-` head also feeds
+  `text-…`/`border-…` classes that no source file contains.
+- **Tailwind 3** — the `@nuxtjs/tailwindcss` module in `modules`; via the
+  `tailwindcss:config` hook the pack's content paths are added and the same
+  resolved-skin class list goes to `safelist`.
 
 In projects with `@nuxtjs/tailwindcss`, `skob-ui` must stand in `modules`
 **before** `@nuxtjs/tailwindcss` — otherwise its config hook never fires.
@@ -106,52 +113,67 @@ The module warns about this in the console.
 
 Components ship as `.vue` sources — the consumer's Tailwind compiles the
 classes itself. There is no precompilation.
-## Theming: the skin
+
+## The skin
 
 All looks live in one **skin** — a pure JSON of two sections:
 
-- `defaults` — aliases: a name mapped to a literal Tailwind class
-  (`"panel": "bg-[rgb(22_26_32/0.55)]"`, `"control-round": "rounded-[10px]"`).
-  The single place to edit palette, radii and shadows.
-- `components` — pt-strings per component referencing the aliases (literals
+- `defaults` — **37 role slots**: a key name is a role (a place in the
+  design), the value is a literal Tailwind class (`"accent": "bg-[#b0b8c4]"`,
+  `"radius-m": "rounded-[10px]"`). The role is fixed, the value is free;
+  a single place to edit palette, radii and shadows. Storage heads:
+  statuses/surfaces/overlays — `bg-`, text roles — `text-`, borders —
+  `border-`, focus — `ring-` (only in the `ring-[…]` form).
+- `components` — pt-strings per component referencing the roles (literals
   are welcome too).
 
-At load time a small deterministic resolver substitutes the aliases into the
-strings — including inside variant tails
-(`focus-within:border-panel` → `focus-within:border-[…]`); a string with no
-known alias passes through as is. After resolution everything is vanilla
-Tailwind, and the consumer's Tailwind config is never touched — the pack
-takes nothing but the class strings.
+At load time a small deterministic resolver substitutes the roles into the
+strings — including inside variant tails (`focus-within:border-accent` →
+`focus-within:border-[…]`); a string with no known roles passes through as
+is. After resolution everything is vanilla Tailwind, and the consumer's
+Tailwind config is never touched — the pack takes nothing but the class
+strings.
 
-The cascade — every next layer wins, replacing the section **as a whole**
-(there is no merge engine):
+**Derived roles** are computed for you: `on-*` — text color on a fill (from
+`accent-contrast`), `*-subtle` — a status color with 0.08 opacity. They work
+only when the statuses and `accent-contrast` are written as `bg-[#rrggbb]`
+or `bg-[rgb(r_g_b)]`.
 
-1. **The default pack skin** — how the
-   [docs site](https://ui.skobanev.ru) looks (`skob-ui/skin` → `defaultSkin`).
-2. **The consumer patch** — the module's `skin` option or `skinFile`: same
-   JSON shape, only deltas. Overriding one alias (`defaults.panel`) repaints
-   every string that references it; overriding a section
-   (`components.button.root`) replaces that string entirely.
-3. **The `pt` prop** — the same replacement locally, at the component call
-   site: a passed section string replaces the default one completely
-   (`pt: { root: { class: 'w-full …' } }` — bring every class you want to
-   keep along).
+**The theming cascade has four layers**, the higher one wins:
+
+1. **Skin** — the pack's JSON, the default look (`skob-ui/skin` →
+   `defaultSkin`).
+2. **Composition** — a container adds classes for its nested children:
+   multi-cell components pass sections to the inner components
+   (ConfirmDialog's button sections go to the inner SkButtons; when no pt is
+   passed for the buttons, they follow their own cascade).
+3. **Patch** — the module's `skin` option or a `skinFile`: a delta over the
+   skin. Override one role (`defaults.accent`) — every string referencing it
+   repaints; override a section string (`components.button.base`) — the
+   whole string is replaced.
+4. **pt** — classes on a specific instance in code: a passed section
+   replaces the skin string entirely (`pt: { root: { class: 'w-full …' } }`
+   — bring every class you want to keep along).
+
+Layers 3–4 are deltas only: they describe the differences from what the
+layers below define. A bare component is the zero point, not a layer:
+without a patch and pt it looks exactly as the skin defines.
 
 ```ts
-// Layer 2: repaint the whole pack — one alias
+// Layer 3: repaint the whole pack — one role
 skobUi: {
   skin: {
-    defaults: { silver: 'bg-[#f59e0b]' },
+    defaults: { accent: 'bg-[#f59e0b]' },
   },
 }
 ```
 
 ```ts
-// Layer 2: or replace section strings per component
+// Layer 3: or replace section strings per component
 skobUi: {
   skin: {
     components: {
-      button: { root: 'rounded-none px-5 py-2.5 bg-none bg-[#0ea5e9] text-white border-transparent' },
+      button: { base: 'rounded-none px-5 py-2.5 bg-none bg-[#0ea5e9] text-white border-transparent' },
     },
   },
 }
@@ -164,7 +186,7 @@ The patch can live in a separate file — TS or JSON:
 import type { SkSkinPatch } from 'skob-ui/skin'
 
 export default {
-  defaults: { silver: 'bg-[#f59e0b]' },
+  defaults: { accent: 'bg-[#f59e0b]' },
 } satisfies SkSkinPatch
 ```
 
@@ -175,32 +197,53 @@ skobUi: {
 }
 ```
 
-The file is validated by the module: an unknown component in `components`
-fails with an error listing the known ones; inline `skin` wins over the file.
+**Validator.** The patch is checked at build time — no silent no-ops;
+build errors with human-readable text:
+
+- in `defaults`: an unknown key (a role-name typo), behavior utilities in
+  values (`transition-`, `duration-`, `z-`, `w-`…), bare arbitrary
+  properties, `ring-` outside the `ring-[…]` form;
+- in `components`: an unknown component, a string where a section-state
+  object is expected (`field: '…'` instead of `field: { normal: '…' }`),
+  the pt-instance form `{ class, style }` (that is layer 4's form, the skin
+  doesn't need it), a typo in a section key.
+
+A full skin (the default and the themes) carries all 37 roles. Old alias
+names (pre-roles canon) in patches keep working with a deprecation warning
+and a remap to the successor role — supported until 0.10, then an error.
+
+Editing `skinFile` restarts the dev server (the file is watched), but a
+known issue: the markup and CSS may stay with the old skin until the dev
+process is fully restarted — after editing the file, stop the dev server
+entirely and start it again.
+
 `useSkSkin()` reads the active resolved skin in your own code, and
-`setSkSkinPatch(patch)` switches skins at runtime — every component reading
-the skin repaints itself (this is how the docs site's skin picker works).
+`setSkSkinPatch(patch)` switches skins at runtime — every component
+repaints itself (this is how the docs site's skin picker works).
+
 ## The button skin excerpt
 
 This is what the button looks like in the default skin
-(`skob-ui/skin` → `defaultSkin`) — aliases in the strings resolve to the
-literal classes from `defaults`:
+(`skob-ui/skin` → `defaultSkin`) — roles in the strings resolve to the
+literal classes from `defaults` (`accent-gradient` →
+`bg-[linear-gradient(135deg,#b0b8c4,#9ca3af)]`, `radius-pill` →
+`rounded-[9999px]`):
 
 ```json
 {
   "components": {
     "button": {
-      "base": "inline-flex items-center justify-center gap-2 leading-none select-none font-semibold uppercase tracking-[0.12em] text-[11px] cursor-pointer transition-[transform,box-shadow,background-color,border-color,color] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.02] disabled:opacity-45 disabled:cursor-not-allowed",
+      "base": "inline-flex items-center justify-center gap-2 leading-none select-none font-semibold uppercase tracking-[0.12em] text-[11px] cursor-pointer transition-[transform,box-shadow,background-color,border-color,color] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.02] disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-[2px] focus-visible:outline-offset-[3px] focus-visible:outline-focus-ring",
       "geometry": {
-        "default": "px-5 py-2.5 border pill-round border-transparent",
-        "icon": "w-9 h-9 p-0 border pill-round border-transparent",
-        "text": "px-3 py-1.5 border border-transparent pill-round"
+        "default": "px-5 py-2.5 border radius-pill border-transparent",
+        "icon": "w-9 h-9 p-0 border radius-pill border-transparent",
+        "text": "px-3 py-1.5 border border-transparent radius-pill"
       },
       "severities": {
         "default": {
           "filled": {
-            "bg": "silver-gradient",
-            "text": "text-base-deep"
+            "bg": "accent-gradient",
+            "text": "text-on-accent"
           }
         }
       }
@@ -208,7 +251,12 @@ literal classes from `defaults`:
   }
 }
 ```
+
 ## Components
+
+> This section is a **showcase of twelve** early components, not a registry.
+> The pack has 45 components; the full list with live examples is in the
+> [site catalog](https://ui.skobanev.ru).
 
 - **SkButton** — a button. Two axes: `severity` (default / secondary /
   success / error / warn — the meaning of the action) × `variant`
@@ -226,8 +274,8 @@ literal classes from `defaults`:
 - **SkCheckbox** — a checkbox with a label (`label`, `labelPosition`).
 - **SkToggle** — a switch (`role="switch"`), a `stretch` mode for full width.
 - **SkSelect** — a select with a custom panel: single and `multiple` (chips),
-  `optionLabel`/`optionValue` for object arrays, `nullLabel` for the "All"
-  item, `visibleItems` sets the panel height in rows.
+  options are strings and numbers or objects with `optionLabel`/`optionValue`,
+  `nullLabel` for the "All" item, `visibleItems` sets the panel height in rows.
 - **SkConfirmDialog** — a modal confirmation dialog: title, message (prop or
   slot), cancel and confirm (`severity="error"` — a red button). Confirming
   does not close the dialog — clear the `v-model` in the `confirm` handler.
@@ -284,12 +332,13 @@ export default defineNuxtPlugin(() => {
   registerSkIcons({ logo })
 })
 ```
+
 ## Ready-made skins
 
 Besides the default dark skin, the pack ships seven ready-made ones — the
 former themes (`midnight`, `carbon`, `ember`, `light`, `mist`, `paper`,
-`crisp`), exported from `skob-ui/skin` as `skSkins`. Each is a complete
-`defaults` set: same component strings, different alias values — colors,
+`crisp`), exported from `skob-ui/skin` as `skSkins`. Each is a complete set
+of 37 roles: same component strings, different role values — colors,
 radii, shadows.
 
 Switching is runtime and reactive: feed the patch to `setSkSkinPatch` and
@@ -307,7 +356,8 @@ setSkSkinPatch(undefined)        // back to the default skin
 
 What the skins look like — the docs site's
 [skin editor](https://ui.skobanev.ru/skin): the component tree, editable
-section strings, the defaults section, a live render and JSON export.
+section strings, the roles section, a live render and JSON export.
+
 ## License
 
 MIT
