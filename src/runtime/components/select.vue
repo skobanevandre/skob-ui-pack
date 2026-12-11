@@ -36,8 +36,8 @@ interface Props {
   modelValue?: SkSelectValue
   /** Мульти-режим: несколько значений, панель не закрывается по выбору */
   multiple?: boolean
-  /** Список опций: любые объекты — поля для показа и значения выбирают optionLabel и optionValue */
-  options?: object[]
+  /** Список опций: строки и числа (строка/число — сразу подпись и значение) или любые объекты — поля для показа и значения выбирают optionLabel и optionValue */
+  options?: (object | string | number)[]
   /** Поле объекта опции, которое показывать в списке и на триггере */
   optionLabel?: string
   /** Поле объекта опции, которое отдавать в v-model */
@@ -94,6 +94,10 @@ const { dict } = useSkLocale()
 /** Ровный список опций: null-пункт (если задан nullLabel) + опции из массива */
 const list = computed<SkSelectOption[]>(() => {
   const mapped = props.options.map((option) => {
+    // Строка/число — сразу подпись и значение (манифест обещает оба вида)
+    if (typeof option === 'string' || typeof option === 'number') {
+      return { label: String(option), value: option }
+    }
     const record = option as Record<string, unknown>
     return {
       label: String(record[props.optionLabel] ?? ''),
