@@ -49,7 +49,7 @@ interface Props {
   closable?: boolean
   /** Клик по затемнению отменяет диалог */
   closeOnBackdrop?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkConfirmDialogPt
 }
 

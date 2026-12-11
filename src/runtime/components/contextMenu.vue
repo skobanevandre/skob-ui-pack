@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkContextMenuPt, SkDropdownMenuItem } from '../utils/passThrough'
-import { contextMenuPreset, resolveContextMenuItem, resolveContextMenuPt } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveContextMenuItem, resolveContextMenuPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().contextMenu)
 
 /**
  * SkContextMenu — меню по правому клику на обёрнутой зоне. Слот по
@@ -24,7 +26,7 @@ interface Props {
   items?: SkDropdownMenuItem[]
   /** Меню отключено: правый клик не открывает панель */
   disabled?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkContextMenuPt
 }
 
@@ -163,12 +165,12 @@ onUnmounted(() => {
 
     <Teleport to="body">
       <Transition
-        :enter-active-class="contextMenuPreset.transition.enterActive"
-        :enter-from-class="contextMenuPreset.transition.enterFrom"
-        :enter-to-class="contextMenuPreset.transition.enterTo"
-        :leave-active-class="contextMenuPreset.transition.leaveActive"
-        :leave-from-class="contextMenuPreset.transition.leaveFrom"
-        :leave-to-class="contextMenuPreset.transition.leaveTo"
+        :enter-active-class="skin.transition.enterActive"
+        :enter-from-class="skin.transition.enterFrom"
+        :enter-to-class="skin.transition.enterTo"
+        :leave-active-class="skin.transition.leaveActive"
+        :leave-from-class="skin.transition.leaveFrom"
+        :leave-to-class="skin.transition.leaveTo"
       >
         <div
           v-if="isOpen"

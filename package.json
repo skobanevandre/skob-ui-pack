@@ -1,7 +1,7 @@
 {
   "name": "skob-ui",
   "version": "0.9.2-alpha",
-  "description": "UI components for Nuxt: Sk* components, Tailwind-based styling (classes from JSON presets), CSS-variable theming, Tailwind 3 and 4.",
+  "description": "UI components for Nuxt: Sk* components, skinning via pure JSON (aliases -> literal Tailwind classes), no CSS shipped.",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -26,17 +26,7 @@
   "types": "./src/module.ts",
   "exports": {
     ".": "./src/module.ts",
-    "./theme": "./src/theme/types.ts",
-    "./theme.css": "./src/theme/tw4.css",
-    "./theme.light.css": "./src/theme/light.css",
-    "./theme.midnight.css": "./src/theme/midnight.css",
-    "./theme.carbon.css": "./src/theme/carbon.css",
-    "./theme.ember.css": "./src/theme/ember.css",
-    "./theme.paper.css": "./src/theme/paper.css",
-    "./theme.mist.css": "./src/theme/mist.css",
-    "./theme.crisp.css": "./src/theme/crisp.css",
-    "./tokens.css": "./src/theme/tokens.css",
-    "./tw3-plugin": "./src/theme/tw3Plugin.js",
+    "./skin": "./src/skin/index.ts",
     "./utils": "./src/utils.ts"
   },
   "files": [
@@ -46,8 +36,7 @@
   ],
   "dependencies": {
     "@nuxt/kit": "^4.0.0",
-    "jiti": "^2.7.0",
-    "tailwind-merge": "^3.7.0"
+    "jiti": "^2.7.0"
   },
   "peerDependencies": {
     "nuxt": "^4.0.0",

@@ -21,7 +21,7 @@ interface Props {
   icon?: string
   /** Отключённое состояние */
   disabled?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkButtonPt
 }
 

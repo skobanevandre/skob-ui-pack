@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative, dirname } from 'node:path'
 // module.ts при импорте исполняет defineNuxtModule — vi.mock ниже даёт
 // заглушку; vitest поднимает мок выше импортов, поэтому порядок текстом
 // не влияет на поведение
@@ -36,67 +36,54 @@ afterEach(() => {
   }
 })
 
-describe('createTw4InjectPlugin (TW4-инжекция)', () => {
-  it('G11: упоминание импорта темы в комментарии не блокирует инжекцию', async () => {
-    const plugin = createTw4InjectPlugin(runtimeDir, [])
-    const comment = '/* тема приедет из модуля: он сам вколачивает @import "skob-ui/theme.css" */'
-    const file = writeCss(`${comment}\n@import "tailwindcss";\n\nbody { color: red }`)
+function expectedSource(cssFile: string): string {
+  const rel = relative(dirname(cssFile), runtimeDir).replace(/\\/g, '/')
+  return `@source "${rel.startsWith('.') ? rel : `./${rel}`}";`
+}
+
+describe('createTw4InjectPlugin (@source-инжекция)', () => {
+  it('@source на runtime-каталог вколачивается после @import "tailwindcss"', async () => {
+    const plugin = createTw4InjectPlugin(runtimeDir)
+    const file = writeCss('@import "tailwindcss";\n\nbody { color: red }')
     const result = await plugin.load(file)
-    // инжекция состоялась — сразу после живого @import "tailwindcss"
-    expect(result).toContain('@import "tailwindcss";\n@import "skob-ui/theme.css";\n@source "')
+    expect(result).toContain(`@import "tailwindcss";\n${expectedSource(file)}`)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('повторная инжекция — тихий дубль-контроль: та же строка @source не дублируется', async () => {
+    const plugin = createTw4InjectPlugin(runtimeDir)
+    const probe = writeCss('@import "tailwindcss";\nbody {}')
+    const file = writeCss(`@import "tailwindcss";\n${expectedSource(probe)}\nbody {}`)
+    const result = await plugin.load(file)
+    expect(result).toBeNull()
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('G11: упоминание @source в комментарии не считается существующей инжекцией', async () => {
+    const plugin = createTw4InjectPlugin(runtimeDir)
+    const comment = `/* модуль сам добавит @source "${runtimeDir}" */`
+    const file = writeCss(`${comment}\n@import "tailwindcss";\nbody {}`)
+    const result = await plugin.load(file)
+    // ровно одна инжекция: комментарий замаскирован и не учтён
+    // (считаем вхождения вне восстановленного комментария)
+    const withoutComment = result!.replace(comment, '')
+    expect(withoutComment.match(/@source/g)).toHaveLength(1)
     // комментарий потребителя восстановлен без изменений
     expect(result).toContain(comment)
-    expect(warn).not.toHaveBeenCalled()
-  })
-
-  it('комментарий ПОСЛЕ импорта tailwindcss тоже не мешает и сохраняется', async () => {
-    const plugin = createTw4InjectPlugin(runtimeDir, [])
-    const comment = '/* @import "skob-ui/theme.css" добавится сборкой */'
-    const file = writeCss(`@import "tailwindcss";\n${comment}\nbody {}`)
-    const result = await plugin.load(file)
-    expect(result).toContain('@import "tailwindcss";\n@import "skob-ui/theme.css";')
-    expect(result).toContain(comment)
-    expect(warn).not.toHaveBeenCalled()
-  })
-
-  it('настоящий импорт темы — пропуск с warning-ом, не молча', async () => {
-    const plugin = createTw4InjectPlugin(runtimeDir, [])
-    const file = writeCss('@import "tailwindcss";\n@import "skob-ui/theme.css";\nbody {}')
-    const result = await plugin.load(file)
-    expect(result).toBeNull()
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('уже есть'))
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(file))
-  })
-
-  it('импорт темы с одинарными кавычками — тоже дубль', async () => {
-    const plugin = createTw4InjectPlugin(runtimeDir, [])
-    const file = writeCss(`@import "tailwindcss";\n@import 'skob-ui/theme.css';`)
-    const result = await plugin.load(file)
-    expect(result).toBeNull()
-    expect(warn).toHaveBeenCalledTimes(1)
   })
 
   it('закомментированный @import "tailwindcss" — не точка инжекции', async () => {
-    const plugin = createTw4InjectPlugin(runtimeDir, [])
+    const plugin = createTw4InjectPlugin(runtimeDir)
     const file = writeCss('/*\n@import "tailwindcss";\n*/\nbody { color: red }')
     const result = await plugin.load(file)
     expect(result).toBeNull()
-    expect(warn).not.toHaveBeenCalled()
   })
 
   it('файл без @import "tailwindcss" — тихий пропуск', async () => {
-    const plugin = createTw4InjectPlugin(runtimeDir, [])
+    const plugin = createTw4InjectPlugin(runtimeDir)
     const file = writeCss('body { color: red }')
     const result = await plugin.load(file)
     expect(result).toBeNull()
     expect(warn).not.toHaveBeenCalled()
-  })
-
-  it('классы глобальной темы попадают в @source inline', async () => {
-    const plugin = createTw4InjectPlugin(runtimeDir, ['rounded-pill', 'p-4'])
-    const file = writeCss('@import "tailwindcss";')
-    const result = await plugin.load(file)
-    expect(result).toContain('@source inline("rounded-pill p-4");')
   })
 })

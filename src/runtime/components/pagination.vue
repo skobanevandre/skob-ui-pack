@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { SkPaginationPt } from '../utils/passThrough'
-import { paginationPreset, resolvePaginationPt } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolvePaginationPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().pagination)
 
 /**
  * SkPagination — нативные кнопки страниц с живой логикой.
@@ -96,7 +98,7 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
       <button
         type="button"
         :disabled="isFirst"
-        :class="[resolved.prev.class, isFirst ? paginationPreset.disabledPrev : '']"
+        :class="[resolved.prev.class, isFirst ? skin.disabledPrev : '']"
         :style="resolved.prev.style"
         @click="prevPage"
       >
@@ -118,7 +120,7 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
       <button
         type="button"
         :disabled="isLast"
-        :class="[resolved.next.class, isLast ? paginationPreset.disabledNext : '']"
+        :class="[resolved.next.class, isLast ? skin.disabledNext : '']"
         :style="resolved.next.style"
         @click="nextPage"
       >

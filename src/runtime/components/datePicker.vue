@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, useSlots, watch } from 'vue'
 import type { SkDatePickerPt, SkLabelPosition } from '../utils/passThrough'
-import { datePickerPreset, resolveDatePickerDay, resolveDatePickerPt } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveDatePickerDay, resolveDatePickerPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 import { createSkDateMask } from '../utils/skDateMask'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().datePicker)
 
 /**
  * SkDatePicker — выпадающий календарь для выбора одной даты.
@@ -42,7 +44,7 @@ interface Props {
   labelPosition?: SkLabelPosition
   /** Поле и строка растягиваются на всю ширину обрамляющего блока */
   stretch?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkDatePickerPt
 }
 
@@ -476,12 +478,12 @@ const focusInput = () => {
 
     <Teleport to="body">
       <Transition
-        :enter-active-class="datePickerPreset.transition.enterActive"
-        :enter-from-class="datePickerPreset.transition.enterFrom"
-        :enter-to-class="datePickerPreset.transition.enterTo"
-        :leave-active-class="datePickerPreset.transition.leaveActive"
-        :leave-from-class="datePickerPreset.transition.leaveFrom"
-        :leave-to-class="datePickerPreset.transition.leaveTo"
+        :enter-active-class="skin.transition.enterActive"
+        :enter-from-class="skin.transition.enterFrom"
+        :enter-to-class="skin.transition.enterTo"
+        :leave-active-class="skin.transition.leaveActive"
+        :leave-from-class="skin.transition.leaveFrom"
+        :leave-to-class="skin.transition.leaveTo"
       >
         <div
           v-if="isOpen"
@@ -489,7 +491,7 @@ const focusInput = () => {
           :class="resolved.panel.class"
           :style="[{ ...panelStyle }, resolved.panel.style]"
         >
-          <div :class="datePickerPreset.nav">
+          <div :class="skin.nav">
             <button
               type="button"
               :aria-label="dict.datePicker.prevYear"
@@ -529,13 +531,13 @@ const focusInput = () => {
             </button>
           </div>
 
-          <div :class="datePickerPreset.grid">
+          <div :class="skin.grid">
             <div v-for="name in dict.datePicker.weekdays" :key="name" :class="resolved.weekDay.class" :style="resolved.weekDay.style">
               {{ name }}
             </div>
           </div>
 
-          <div :class="datePickerPreset.grid">
+          <div :class="skin.grid">
             <div
               v-for="day in calendarDays"
               :key="day.date"

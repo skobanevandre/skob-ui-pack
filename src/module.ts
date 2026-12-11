@@ -4,16 +4,13 @@
  *
  * Что делает:
  * 1. регистрирует компоненты из runtime/components с опцией префикса (`Sk` по умолчанию);
- * 2. подключает автоимпорт composables и утилит пресетов;
- * 3. TW3 (@nuxtjs/tailwindcss): вколачивает токены темы (tokens.css) в начало css
- *    приложения и через хук tailwindcss:config добавляет content-пути пака
- *    и theme.extend с цветами темы (сериализуемые строки — HMR сохраняется);
- * 4. TW4 (@tailwindcss/vite): вколачивает `@import "skob-ui/theme.css"` + `@source`
- *    в css потребителя сразу после `@import "tailwindcss"` — из него же приходят
- *    CSS-переменные темы;
- * 5. передаёт глобальную тему (опция `theme` или файл `themeFile`) и локаль
- *    текстов компонентов (опция `locale`) в runtimeConfig — useSkTheme()
- *    и useSkLocale(); компоненты учитывают их сами.
+ * 2. подключает автоимпорт composables и resolve-функций пресетов;
+ * 3. смешивает патч шкурки потребителя (опция `skin` или файл `skinFile`) и
+ *    вместе с локалью текстов (опция `locale`) кладёт в runtimeConfig —
+ *    useSkSkin() и useSkLocale(); компоненты учитывают их сами;
+ * 4. помогает Tailwind увидеть классы пака: TW4 — `@source` на runtime-каталог
+ *    в css потребителя, TW3 — content-путь. Никаких своих CSS, расширений
+ *    темы и safelist у пака нет: шкурка — это строки ванильных классов.
  */
 import { readdirSync, existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -26,9 +23,9 @@ import {
   logger
 } from '@nuxt/kit'
 import type { Nuxt } from '@nuxt/schema'
-import { skTw3Extend } from './theme/tw3Extend'
-import { loadThemeFile, mergeTheme } from './theme/loader'
-import { skThemeComponents, type SkThemeConfig } from './theme/types'
+import { loadSkinFile, } from './skin/loader'
+import { patchSkin } from './skin/resolveSkin'
+import { skSkinComponents, type SkSkinPatch } from './skin/types'
 import type { SkLocale } from './runtime/locales/types'
 
 /** Локали пака — для проверки опции `locale` на опечатки. */
@@ -37,54 +34,28 @@ const skLocales: readonly SkLocale[] = ['ru', 'en']
 export interface ModuleOptions {
   /** Префикс имён компонентов: `SkButton` при `Sk`. */
   prefix?: string
-  /** Подключать токены дефолтной темы (tokens.css) для Tailwind 3. Tailwind 4 получает их из theme.css. */
-  tokens?: boolean
-  /** Глобальная тема (уровень 2): классы секций поверх пресетов, по компонентам. */
-  theme?: SkThemeConfig
-  /** Файл глобальной темы (`export default { ... } satisfies SkThemeConfig`), путь от корня проекта. Инлайн `theme` поверх файла. */
-  themeFile?: string
+  /** Патч шкурки поверх дефолтной: { defaults, components } — дельта, секции заменяются целиком. */
+  skin?: SkSkinPatch
+  /** Файл шкурки (`export default { defaults, components } satisfies SkSkinPatch`, TS/JSON), путь от корня проекта. Инлайн `skin` поверх файла. */
+  skinFile?: string
   /** Локаль текстов компонентов (`'ru' | 'en'`), default `'ru'`. Переключение на лету — `useSkLocale().locale.value`. */
   locale?: SkLocale
 }
 
 declare module '@nuxt/schema' {
   interface PublicRuntimeConfig {
-    skobUi?: { theme?: SkThemeConfig; locale?: SkLocale }
+    skobUi?: { skin?: SkSkinPatch; locale?: SkLocale }
   }
 }
 
 /** Минимальная форма tailwind-конфига, доступная в хуке tailwindcss:config. */
 interface Tw3HookConfig {
   content?: string[] | { files?: string[] }
-  theme?: { extend?: Record<string, unknown> }
-  safelist?: string[]
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/** Ключ компонента из SkThemeConfig? (проверка глобальной темы на опечатки) */
-function isKnownComponent(key: string): key is (typeof skThemeComponents)[number] {
-  return (skThemeComponents as readonly string[]).includes(key)
-}
-
-/**
- * Глубокое слияние «theirs поверх defaults»: листовые значения theirs выигрывают,
- * отсутствующие добираются из defaults. Массивы и примитивы theirs заменяют целиком.
- */
-function mergeDefaults(
-  theirs: unknown,
-  defaults: unknown
-): unknown {
-  if (!isPlainObject(theirs) || !isPlainObject(defaults)) {
-    return theirs !== undefined && theirs !== null ? theirs : defaults
-  }
-  const out: Record<string, unknown> = { ...defaults }
-  for (const [key, value] of Object.entries(theirs)) {
-    out[key] = mergeDefaults(value, defaults[key])
-  }
-  return out
+/** Ключ компонента из шкурки? (проверка патча на опечатки) */
+function isKnownComponent(key: string): key is (typeof skSkinComponents)[number] {
+  return (skSkinComponents as readonly string[]).includes(key)
 }
 
 /** Разбить относительный путь компонента на сегменты и собрать PascalCase-имя. */
@@ -134,31 +105,9 @@ function hasTw3Module(nuxt: Nuxt): boolean {
 }
 
 /**
- * Все классы глобальной темы одним списком — без дублей, по секциям.
- * Классы из опции модуля живут в nuxt.config.ts, который Tailwind 4
- * не сканирует, — поэтому модуль сдал их в safelist сам: TW4 через
- * @source inline, TW3 через config.safelist.
- */
-function themeClassList(theme: SkThemeConfig): string[] {
-  const out: string[] = []
-  for (const sections of Object.values(theme)) {
-    if (!sections || typeof sections !== 'object') {
-      continue
-    }
-    for (const classes of Object.values(sections)) {
-      if (typeof classes === 'string' && classes.trim()) {
-        out.push(classes.trim())
-      }
-    }
-  }
-  return [...new Set(out.join(' ').split(/\s+/))].filter(Boolean)
-}
-
-/**
- * Vite-плагин для TW4-проектов: вколачивает импорт темы пака, @source
- * на runtime-пак и safelist классов глобальной темы сразу после
- * `@import "tailwindcss"` в css потребителя.
- * Без этого TW4 не знает про классы в node_modules и не видит наших theme-переменных.
+ * Vite-плагин для TW4-проектов: вколачивает `@source` на runtime-каталог пака
+ * в css потребителя сразу после `@import "tailwindcss"` — TW4 не сканирует
+ * node_modules, а классы пака живут в его исходниках.
  *
  * Хук load, а не transform: @tailwindcss/vite компилирует css своим
  * transform-хуком (тоже enforce:pre, но раньше в массиве плагинов), и transform
@@ -166,7 +115,7 @@ function themeClassList(theme: SkThemeConfig): string[] {
  *
  * Экспортирована для тестов (tests/module.test.ts).
  */
-export function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]) {
+export function createTw4InjectPlugin(runtimeDir: string) {
   return {
     name: 'skob-ui:tw4-inject',
     enforce: 'pre' as const,
@@ -182,43 +131,26 @@ export function createTw4InjectPlugin(runtimeDir: string, themeClasses: string[]
         return null
       }
       // Блочные комментарии маскируются плейсхолдерами до проверок и замены:
-      // упоминание импорта темы в /* … */ — это текст, а не существующий
-      // импорт (G11: у потребителя из-за такого комментария тема не
-      // приезжала вовсе — молча). Маскированный код служит и для замены:
-      // живой @import "tailwindcss" внутри закомментированного блока тоже
-      // не примется за точку инжекции. Плейсхолдеры восстанавливаются
-      // байт-в-байт, комментарии потребителя не трогаются.
+      // упоминание @source в /* … */ — это текст, а не существующая инжекция.
+      // Плейсхолдеры восстанавливаются байт-в-байт, комментарии потребителя не трогаются.
       const comments: string[] = []
       const masked = code.replace(/\/\*[\s\S]*?\*\//g, (m) => {
         comments.push(m)
         return `\u0000${comments.length - 1}\u0000`
       })
       const importRe = /^(\s*@import\s+["']tailwindcss(?:\/[^"']*)?["'][^;]*;)/m
-      // наш импорт мог прийти и с одинарными кавычками — считаем дублем обе формы
-      const themeImportRe = /@import\s+["']skob-ui\/theme\.css["']/
-      const hasTailwindImport = importRe.test(masked)
-      const hasThemeImport = themeImportRe.test(masked)
-      if (!hasTailwindImport) {
-        return null
-      }
-      if (hasThemeImport) {
-        // пропуск инжекции не молчит: у потребителя должен быть след,
-        // почему тема приехала из его кода, а не из модуля
-        logger.warn(
-          `skob-ui: импорт темы «skob-ui/theme.css» в ${file} уже есть — инжекция пропущена.`
-        )
+      if (!importRe.test(masked)) {
         return null
       }
       const rel = relative(dirname(file), runtimeDir).replace(/\\/g, '/')
       const relPath = rel.startsWith('.') ? rel : `./${rel}`
-      // классы theme-опции — в safelist: nuxt.config.ts Tailwind не сканирует
-      const safelist = themeClasses.length
-        ? `\n@source inline("${themeClasses.join(' ').replace(/["\\]/g, ' ')}");`
-        : ''
-      const injection = `@import "skob-ui/theme.css";\n@source "${relPath}";${safelist}`
+      const injection = `@source "${relPath}";`
+      if (masked.includes(injection)) {
+        return null
+      }
       return masked.replace(importRe, `$1\n${injection}`)
         // \u0000 в плейсхолдере — осознанно: NUL не встречается в исходном css,
-        // поэтому маска не спутается с содержимым комментария (G11)
+        // поэтому маска не спутается с содержимым комментария
         // eslint-disable-next-line no-control-regex
         .replace(/\u0000(\d+)\u0000/g, (_, i: string) => comments[Number(i)] ?? '')
     }
@@ -232,8 +164,7 @@ export default defineNuxtModule<ModuleOptions>({
   },
   defaults: {
     prefix: 'Sk',
-    tokens: true,
-    theme: {},
+    skin: {},
     locale: 'ru'
   },
   async setup(options, nuxt) {
@@ -242,28 +173,27 @@ export default defineNuxtModule<ModuleOptions>({
     const runtimeDir = resolver.resolve('./runtime')
     const componentsDir = resolver.resolve('./runtime/components')
 
-    // Глобальная тема (уровень 2): файл темы + инлайн поверх него.
-    // Грузится в setup, а не в рантайме: классы темы должны попасть
-    // в safelist TW3 и @source inline TW4 до сборки CSS.
-    let theme: SkThemeConfig = options.theme ?? {}
-    if (options.themeFile) {
-      const filePath = resolve(nuxt.options.rootDir, options.themeFile)
-      theme = mergeTheme(theme, await loadThemeFile(filePath, nuxt.options.rootDir))
+    // Патч шкурки: файл + инлайн поверх него. Грузится в setup, а не в
+    // рантайме: литеральные классы патча должны попасть в исходники,
+    // которые сканирует Tailwind, до сборки CSS.
+    let skin: SkSkinPatch | undefined = options.skin
+    if (options.skinFile) {
+      const filePath = resolve(nuxt.options.rootDir, options.skinFile)
+      skin = patchSkin(await loadSkinFile(filePath, nuxt.options.rootDir), skin)
       // правка файла перезапускает dev-сервер, как правка nuxt.config
       nuxt.options.watch.push(filePath)
     }
     // опечатка в ключе компонента должна кричать, а не молча ничего не делать
-    const unknownComponents = Object.keys(theme).filter((key) => !isKnownComponent(key))
+    const unknownComponents = Object.keys(skin?.components ?? {}).filter((key) => !isKnownComponent(key))
     if (unknownComponents.length) {
       logger.warn(
-        `skob-ui: глобальная тема содержит неизвестные компоненты: ${unknownComponents.join(', ')} — пропущены. ` +
-        `Известные: ${skThemeComponents.join(', ')}`
+        `skob-ui: шкурка содержит неизвестные компоненты: ${unknownComponents.join(', ')} — пропущены. ` +
+        `Известные: ${skSkinComponents.join(', ')}`
       )
     }
-    const knownTheme = Object.fromEntries(
-      Object.entries(theme).filter(([key]) => isKnownComponent(key))
-    ) as SkThemeConfig
-    const themeClasses = themeClassList(knownTheme)
+    const knownSkin: SkSkinPatch | undefined = skin
+      ? { ...skin, components: Object.fromEntries(Object.entries(skin.components ?? {}).filter(([key]) => isKnownComponent(key))) }
+      : undefined
 
     // Локаль текстов компонентов: опечатка должна кричать, а не молча
     // оставлять русский. Неизвестное значение — базовый ru с warning'ом.
@@ -283,52 +213,39 @@ export default defineNuxtModule<ModuleOptions>({
       })
     }
 
-    // 2. Автоимпорт composables (useSkTheme) и утилит пресетов (passThrough)
+    // 2. Автоимпорт composables (useSkSkin) и утилит пресетов (passThrough)
     addImportsDir(resolver.resolve('./runtime/composables'))
     addImportsDir(resolver.resolve('./runtime/utils'))
 
-    // 3. TW3: токены темы в начало css проекта — чтобы свои переопределения
-    //    в css потребителя всегда побеждали. TW4 не трогаем: переменные
-    //    приносит tw4.css (@theme), а :root-файл перекрыл бы @theme-оверрайды.
-    if (options.tokens !== false && hasTw3Module(nuxt)) {
-      nuxt.options.css.unshift(resolver.resolve('./theme/tokens.css'))
-    }
-
-    // 4. Глобальная тема (уровень 2) и локаль — в runtimeConfig
-    //    (для useSkTheme() и useSkLocale())
+    // 3. Шкурка и локаль — в runtimeConfig (для useSkSkin() и useSkLocale())
     const publicConfig = nuxt.options.runtimeConfig.public as Record<string, unknown>
     publicConfig.skobUi = {
       ...(publicConfig.skobUi as Record<string, unknown> | undefined),
-      theme: { ...knownTheme },
+      skin: knownSkin,
       locale
     }
 
-    // 5. TW3: content-пути пака + theme.extend (только сериализуемые строки)
-    // Хук 'tailwindcss:config' объявляет @nuxtjs/tailwindcss — его типов в devDeps
-    // пака нет, поэтому имя хука приведено к параметру nuxt.hook.
-    nuxt.hook('tailwindcss:config' as Parameters<typeof nuxt.hook>[0], (config: Tw3HookConfig) => {
-      // content приходит и массивом, и объектом { files: [...] } (форма TW3)
-      const skContent = `${runtimeDir}/**/*.{vue,ts,js}`
-      if (Array.isArray(config.content)) {
-        config.content.push(skContent)
-      } else if (config.content && Array.isArray(config.content.files)) {
-        config.content.files.push(skContent)
-      } else {
-        config.content = [skContent]
-      }
-      const theme = (config.theme ??= {})
-      theme.extend ??= {}
-      for (const [key, defaults] of Object.entries(skTw3Extend)) {
-        theme.extend[key] = mergeDefaults(theme.extend[key], defaults)
-      }
-      // классы theme-опции — в safelist: конфиг потребителя Tailwind не сканирует
-      if (themeClasses.length) {
-        config.safelist = [...(config.safelist ?? []), ...themeClasses]
-      }
-    })
-    warnIfTailwindModuleFirst(nuxt, 'skob-ui')
+    // 4. TW3: content-путь на исходники пака — чтобы Tailwind увидел наши
+    //    классы-строки. Никаких theme.extend и safelist: строки шкурки —
+    //    ванильные классы, чей CSS собирает сам Tailwind потребителя.
+    if (hasTw3Module(nuxt)) {
+      // Хук 'tailwindcss:config' объявляет @nuxtjs/tailwindcss — его типов в devDeps
+      // пака нет, поэтому имя хука приведено к параметру nuxt.hook.
+      nuxt.hook('tailwindcss:config' as Parameters<typeof nuxt.hook>[0], (config: Tw3HookConfig) => {
+        // content приходит и массивом, и объектом { files: [...] } (форма TW3)
+        const skContent = `${runtimeDir}/**/*.{vue,ts,js}`
+        if (Array.isArray(config.content)) {
+          config.content.push(skContent)
+        } else if (config.content && Array.isArray(config.content.files)) {
+          config.content.files.push(skContent)
+        } else {
+          config.content = [skContent]
+        }
+      })
+      warnIfTailwindModuleFirst(nuxt, 'skob-ui')
+    }
 
-    // 6. TW4: вколачивание импорта темы, @source и safelist темы в css потребителя
+    // 5. TW4: вколачивание @source на runtime-каталог в css потребителя
     nuxt.hook('vite:extendConfig', (config, ctx) => {
       if (!ctx || ctx.isClient !== true) {
         return
@@ -336,16 +253,15 @@ export default defineNuxtModule<ModuleOptions>({
       // plugins в типах Vite только для чтения — работаем через приведение
       const viteConfig = config as { plugins?: unknown[] }
       viteConfig.plugins = viteConfig.plugins ?? []
-      viteConfig.plugins.push(createTw4InjectPlugin(runtimeDir, themeClasses))
+      viteConfig.plugins.push(createTw4InjectPlugin(runtimeDir))
     })
 
-    // 7. Гарантировать обработку исходников пака сборщиком (SSR-бандл и пр.)
+    // 6. Гарантировать обработку исходников пака сборщиком (SSR-бандл и пр.)
     nuxt.options.build.transpile.push('skob-ui')
 
     logger.info(
       `skob-ui: префикс «${prefix}», компонентов: ${components.length}, ` +
-      `токены: ${options.tokens !== false ? 'да' : 'нет'}, ` +
-      `тема: ${options.themeFile ? `файл ${options.themeFile}` : 'nuxt.config'}, ` +
+      `шкурка: ${options.skinFile ? `файл ${options.skinFile}` : 'nuxt.config'}, ` +
       `локаль: ${locale}`
     )
   }

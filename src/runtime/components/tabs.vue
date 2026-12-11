@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, provide, ref, watch } from 'vue'
 import type { SkTabItem, SkTabsPt } from '../utils/passThrough'
-import { resolveTabsPt, twMerge } from '../utils/passThrough'
+import { resolveTabsPt } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
 
@@ -121,7 +121,7 @@ onMounted(() => nextTick(updateScrollState))
           :ref="(el) => registerTabRef(tab.value, el as HTMLElement | null)"
           type="button"
           :disabled="tab.disabled"
-          :class="twMerge(resolved.tab.class, props.modelValue === tab.value ? resolved.tabActive.class : '', tab.disabled ? resolved.disabled.class : '')"
+          :class="[resolved.tab.class, props.modelValue === tab.value ? resolved.tabActive.class : '', tab.disabled ? resolved.disabled.class : ''].filter(Boolean).join(' ')"
           :style="[resolved.tab.style, props.modelValue === tab.value ? resolved.tabActive.style : undefined]"
           @click="emit('update:modelValue', tab.value)"
         >

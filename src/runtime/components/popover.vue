@@ -25,7 +25,7 @@ interface Props {
   disabled?: boolean
   /** Доступное имя панели (aria-label); пустое — атрибут не ставится */
   label?: string
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkPopoverPt
 }
 

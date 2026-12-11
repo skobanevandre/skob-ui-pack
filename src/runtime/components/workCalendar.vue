@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import type { SkWorkCalendarPt } from '../utils/passThrough'
-import { resolveWorkCalendarDay, resolveWorkCalendarPt, workCalendarPreset } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveWorkCalendarDay, resolveWorkCalendarPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().workCalendar)
 
 /**
  * SkWorkCalendar — календарь рабочих дней: сетка месяца с точками на днях,
@@ -24,7 +26,7 @@ interface Props {
   selectedDate?: Date | null
   /** Заголовок над календарём */
   title?: string
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkWorkCalendarPt
 }
 
@@ -133,7 +135,7 @@ const resolved = computed(() => resolveWorkCalendarPt(props.pt))
     <div v-if="title" :class="resolved.title.class" :style="resolved.title.style">{{ title }}</div>
 
     <!-- Шапка: навигация по месяцам -->
-    <div :class="workCalendarPreset.header">
+    <div :class="skin.header">
       <button
         type="button"
         :aria-label="dict.workCalendar.prevMonth"
@@ -156,14 +158,14 @@ const resolved = computed(() => resolveWorkCalendarPt(props.pt))
     </div>
 
     <!-- Дни недели -->
-    <div :class="workCalendarPreset.grid">
+    <div :class="skin.grid">
       <div v-for="name in dict.workCalendar.weekdays" :key="name" :class="resolved.weekDay.class" :style="resolved.weekDay.style">
         {{ name }}
       </div>
     </div>
 
     <!-- Сетка дней: соседние месяцы блёклые и не выбираются -->
-    <div :class="workCalendarPreset.grid">
+    <div :class="skin.grid">
       <div
         v-for="day in calendarDays"
         :key="day.date"

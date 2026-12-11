@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, useSlots, watch } from 'vue'
 import type { SkTimePickerPt, SkLabelPosition } from '../utils/passThrough'
-import { resolveTimePickerPt, resolveTimePickerRow, timePickerPreset } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveTimePickerPt, resolveTimePickerRow } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
+const skin = computed(() => useSkSkin().timePicker)
 
 /**
  * SkTimePicker — выбор времени: печать с клавиатуры или два колеса
@@ -42,7 +44,7 @@ interface Props {
   labelPosition?: SkLabelPosition
   /** Поле и строка растягиваются на всю ширину обрамляющего блока */
   stretch?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkTimePickerPt
 }
 
@@ -617,12 +619,12 @@ const rowResolved = (active: boolean) => resolveTimePickerRow({ active }, props.
 
     <Teleport to="body">
       <Transition
-        :enter-active-class="timePickerPreset.transition.enterActive"
-        :enter-from-class="timePickerPreset.transition.enterFrom"
-        :enter-to-class="timePickerPreset.transition.enterTo"
-        :leave-active-class="timePickerPreset.transition.leaveActive"
-        :leave-from-class="timePickerPreset.transition.leaveFrom"
-        :leave-to-class="timePickerPreset.transition.leaveTo"
+        :enter-active-class="skin.transition.enterActive"
+        :enter-from-class="skin.transition.enterFrom"
+        :enter-to-class="skin.transition.enterTo"
+        :leave-active-class="skin.transition.leaveActive"
+        :leave-from-class="skin.transition.leaveFrom"
+        :leave-to-class="skin.transition.leaveTo"
       >
         <div
           v-if="open"
@@ -636,11 +638,11 @@ const rowResolved = (active: boolean) => resolveTimePickerRow({ active }, props.
               :class="resolved.band.class"
               :style="[{ top: `${ITEM_HEIGHT * 2}px`, height: `${ITEM_HEIGHT}px` }, resolved.band.style]"
             />
-            <div :class="timePickerPreset.fadeTop" />
-            <div :class="timePickerPreset.fadeBottom" />
+            <div :class="skin.fadeTop" />
+            <div :class="skin.fadeBottom" />
             <div
               ref="hoursRef"
-              :class="timePickerPreset.scroll"
+              :class="skin.scroll"
               @scroll.passive="onScrollHours"
               @wheel.prevent="onWheelHours"
             >
@@ -669,11 +671,11 @@ const rowResolved = (active: boolean) => resolveTimePickerRow({ active }, props.
               :class="resolved.band.class"
               :style="[{ top: `${ITEM_HEIGHT * 2}px`, height: `${ITEM_HEIGHT}px` }, resolved.band.style]"
             />
-            <div :class="timePickerPreset.fadeTop" />
-            <div :class="timePickerPreset.fadeBottom" />
+            <div :class="skin.fadeTop" />
+            <div :class="skin.fadeBottom" />
             <div
               ref="minutesRef"
-              :class="timePickerPreset.scroll"
+              :class="skin.scroll"
               @scroll.passive="onScrollMinutes"
               @wheel.prevent="onWheelMinutes"
             >

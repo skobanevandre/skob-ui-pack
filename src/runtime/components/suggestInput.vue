@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkLabelPosition, SkSuggestInputPt } from '../utils/passThrough'
-import { resolveSuggestInputOption, resolveSuggestInputPt, suggestInputPreset } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveSuggestInputOption, resolveSuggestInputPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().suggestInput)
 
 /**
  * SkSuggestInput — поле со свободным вводом и панелью подсказок.
@@ -56,7 +58,7 @@ interface Props {
   clearable?: boolean
   /** Отключено: приглушено и не отвечает */
   disabled?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkSuggestInputPt
 }
 
@@ -331,12 +333,12 @@ onUnmounted(() => {
 
     <Teleport to="body">
       <Transition
-        :enter-active-class="suggestInputPreset.transition.enterActive"
-        :enter-from-class="suggestInputPreset.transition.enterFrom"
-        :enter-to-class="suggestInputPreset.transition.enterTo"
-        :leave-active-class="suggestInputPreset.transition.leaveActive"
-        :leave-from-class="suggestInputPreset.transition.leaveFrom"
-        :leave-to-class="suggestInputPreset.transition.leaveTo"
+        :enter-active-class="skin.transition.enterActive"
+        :enter-from-class="skin.transition.enterFrom"
+        :enter-to-class="skin.transition.enterTo"
+        :leave-active-class="skin.transition.leaveActive"
+        :leave-from-class="skin.transition.leaveFrom"
+        :leave-to-class="skin.transition.leaveTo"
       >
         <div
           v-if="isOpen"

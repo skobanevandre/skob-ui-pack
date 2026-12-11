@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId } from 'vue'
 import type { SkLabelPosition, SkSelectOption, SkSelectPt } from '../utils/passThrough'
-import { resolveSelectOption, resolveSelectPt, selectPreset } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveSelectOption, resolveSelectPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().select)
 
 /**
  * SkSelect — выпадающий выбор из списка.
@@ -58,7 +60,7 @@ interface Props {
   clearable?: boolean
   /** Отключено: приглушено и не отвечает */
   disabled?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkSelectPt
 }
 
@@ -413,12 +415,12 @@ onUnmounted(() => {
 
     <Teleport to="body">
       <Transition
-        :enter-active-class="selectPreset.transition.enterActive"
-        :enter-from-class="selectPreset.transition.enterFrom"
-        :enter-to-class="selectPreset.transition.enterTo"
-        :leave-active-class="selectPreset.transition.leaveActive"
-        :leave-from-class="selectPreset.transition.leaveFrom"
-        :leave-to-class="selectPreset.transition.leaveTo"
+        :enter-active-class="skin.transition.enterActive"
+        :enter-from-class="skin.transition.enterFrom"
+        :enter-to-class="skin.transition.enterTo"
+        :leave-active-class="skin.transition.leaveActive"
+        :leave-from-class="skin.transition.leaveFrom"
+        :leave-to-class="skin.transition.leaveTo"
       >
         <div
           v-if="isOpen"

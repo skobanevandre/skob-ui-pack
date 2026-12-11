@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { SkCommandItem, SkCommandPalettePt } from '../utils/passThrough'
-import { commandPalettePreset, resolveCommandPalettePt } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveCommandPalettePt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 import { useSkModalLock } from '../composables/useSkModalLock'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().commandPalette)
 
 /**
  * SkCommandPalette — модальная палитра команд с поиском (как Ctrl+K в
@@ -29,7 +31,7 @@ interface Props {
   hotkey?: boolean
   /** Подсказка поля поиска; по умолчанию — словарь локали */
   placeholder?: string
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkCommandPalettePt
 }
 
@@ -196,12 +198,12 @@ onUnmounted(() => {
   <Teleport to="body">
     <!-- Затемнение: клик по нему закрывает палитру -->
     <Transition
-      :enter-active-class="commandPalettePreset.transition.backdrop.enterActive"
-      :enter-from-class="commandPalettePreset.transition.backdrop.enterFrom"
-      :enter-to-class="commandPalettePreset.transition.backdrop.enterTo"
-      :leave-active-class="commandPalettePreset.transition.backdrop.leaveActive"
-      :leave-from-class="commandPalettePreset.transition.backdrop.leaveFrom"
-      :leave-to-class="commandPalettePreset.transition.backdrop.leaveTo"
+      :enter-active-class="skin.transition.backdrop.enterActive"
+      :enter-from-class="skin.transition.backdrop.enterFrom"
+      :enter-to-class="skin.transition.backdrop.enterTo"
+      :leave-active-class="skin.transition.backdrop.leaveActive"
+      :leave-from-class="skin.transition.backdrop.leaveFrom"
+      :leave-to-class="skin.transition.backdrop.leaveTo"
     >
       <div
         v-if="modelValue"
@@ -214,14 +216,14 @@ onUnmounted(() => {
 
     <!-- Панель: обёртка-центровщик — служебная, вне pt -->
     <Transition
-      :enter-active-class="commandPalettePreset.transition.panel.enterActive"
-      :enter-from-class="commandPalettePreset.transition.panel.enterFrom"
-      :enter-to-class="commandPalettePreset.transition.panel.enterTo"
-      :leave-active-class="commandPalettePreset.transition.panel.leaveActive"
-      :leave-from-class="commandPalettePreset.transition.panel.leaveFrom"
-      :leave-to-class="commandPalettePreset.transition.panel.leaveTo"
+      :enter-active-class="skin.transition.panel.enterActive"
+      :enter-from-class="skin.transition.panel.enterFrom"
+      :enter-to-class="skin.transition.panel.enterTo"
+      :leave-active-class="skin.transition.panel.leaveActive"
+      :leave-from-class="skin.transition.panel.leaveFrom"
+      :leave-to-class="skin.transition.panel.leaveTo"
     >
-      <div v-if="modelValue" :class="commandPalettePreset.panelWrapper">
+      <div v-if="modelValue" :class="skin.panelWrapper">
         <div
           ref="panelRef"
           role="dialog"

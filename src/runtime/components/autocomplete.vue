@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkLabelPosition, SkSelectOption, SkAutocompletePt } from '../utils/passThrough'
-import { resolveAutocompleteOption, resolveAutocompletePt, autocompletePreset } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveAutocompleteOption, resolveAutocompletePt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().autocomplete)
 
 /**
  * SkAutocomplete — текстовое поле с панелью подсказок (combobox).
@@ -66,7 +68,7 @@ interface Props {
   disabled?: boolean
   /** Сколько опций видно в панели без прокрутки */
   visibleItems?: number
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkAutocompletePt
 }
 
@@ -410,12 +412,12 @@ onUnmounted(() => {
 
     <Teleport to="body">
       <Transition
-        :enter-active-class="autocompletePreset.transition.enterActive"
-        :enter-from-class="autocompletePreset.transition.enterFrom"
-        :enter-to-class="autocompletePreset.transition.enterTo"
-        :leave-active-class="autocompletePreset.transition.leaveActive"
-        :leave-from-class="autocompletePreset.transition.leaveFrom"
-        :leave-to-class="autocompletePreset.transition.leaveTo"
+        :enter-active-class="skin.transition.enterActive"
+        :enter-from-class="skin.transition.enterFrom"
+        :enter-to-class="skin.transition.enterTo"
+        :leave-active-class="skin.transition.leaveActive"
+        :leave-from-class="skin.transition.leaveFrom"
+        :leave-to-class="skin.transition.leaveTo"
       >
         <div
           v-if="isOpen"

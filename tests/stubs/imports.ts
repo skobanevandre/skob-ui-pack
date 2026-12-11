@@ -1,11 +1,11 @@
 /**
  * Заглушка '#imports' для юнит-тестов вне Nuxt.
- * Тему уровня 2 тесты задают через __setSkobUiTheme, отключение
+ * Патч шкурки тесты задают через __setSkobUiSkin, отключение
  * Nuxt-контекста — через __setNoNuxtContext.
  */
-import type { SkThemeConfig } from '../../src/theme/types'
+import type { SkSkinPatch } from '../../src/skin/types'
 
-let theme: SkThemeConfig = {}
+let skin: SkSkinPatch | undefined
 let noContext = false
 /** Локаль из runtimeConfig (задаётся крюком __setSkobUiLocale). */
 let locale: string | undefined
@@ -17,7 +17,7 @@ export function useRuntimeConfig() {
   if (noContext) {
     throw new Error('Nuxt-контекста нет (заглушка tests/stubs/imports.ts)')
   }
-  return { public: { skobUi: { theme, locale } } }
+  return { public: { skobUi: { skin, locale } } }
 }
 
 export function useState<T>(key: string, init?: () => T): { value: T } {
@@ -32,9 +32,9 @@ export function computed<T>(getter: () => T): { readonly value: T } {
   return { get value() { return getter() } }
 }
 
-/** Тестовый крюк: задать тему уровня 2. */
-export function __setSkobUiTheme(next: SkThemeConfig) {
-  theme = next
+/** Тестовый крюк: задать патч шкурки (опция модуля skin/skinFile). */
+export function __setSkobUiSkin(next: SkSkinPatch | undefined) {
+  skin = next
 }
 
 /** Тестовый крюк: задать локаль в runtimeConfig (опция модуля). */

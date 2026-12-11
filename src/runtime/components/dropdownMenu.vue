@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { SkDropdownMenuItem, SkDropdownMenuPt } from '../utils/passThrough'
-import { dropdownMenuPreset, resolveDropdownMenuItem, resolveDropdownMenuPt } from '../utils/passThrough'
+import { useSkSkin } from '../composables/useSkSkin'
+import { resolveDropdownMenuItem, resolveDropdownMenuPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+const skin = computed(() => useSkSkin().dropdownMenu)
 
 /**
  * SkDropdownMenu — выпадающее меню действий над объектом.
@@ -36,7 +38,7 @@ interface Props {
   items?: SkDropdownMenuItem[]
   /** Меню отключено: триггер не отвечает, открытая панель закрывается */
   disabled?: boolean
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkDropdownMenuPt
 }
 
@@ -260,12 +262,12 @@ onUnmounted(() => {
 
     <Teleport to="body">
       <Transition
-        :enter-active-class="dropdownMenuPreset.transition.enterActive"
-        :enter-from-class="dropdownMenuPreset.transition.enterFrom"
-        :enter-to-class="dropdownMenuPreset.transition.enterTo"
-        :leave-active-class="dropdownMenuPreset.transition.leaveActive"
-        :leave-from-class="dropdownMenuPreset.transition.leaveFrom"
-        :leave-to-class="dropdownMenuPreset.transition.leaveTo"
+        :enter-active-class="skin.transition.enterActive"
+        :enter-from-class="skin.transition.enterFrom"
+        :enter-to-class="skin.transition.enterTo"
+        :leave-active-class="skin.transition.leaveActive"
+        :leave-from-class="skin.transition.leaveFrom"
+        :leave-to-class="skin.transition.leaveTo"
       >
         <div
           v-if="isOpen"

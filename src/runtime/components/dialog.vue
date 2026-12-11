@@ -39,7 +39,7 @@ interface Props {
   showClose?: boolean
   /** Класс ширины панели (Tailwind): подставляется в секцию panel после пресета */
   maxWidth?: string
-  /** Секции { class, style } поверх пресета; конфликты решает tailwind-merge */
+  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkDialogPt
 }
 

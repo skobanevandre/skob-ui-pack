@@ -3,14 +3,10 @@
  * Публичный барель утилит (экспорт сабпаса `skob-ui/utils`).
  * Файл лежит ВНЕ runtime/utils, чтобы автоимпорт Nuxt не видел его
  * вместе с файлами-источниками (иначе имена импортируются дважды).
+ * Пресеты (строки классов) живут в шкурке — `skob-ui/skin`; здесь —
+ * resolve-функции и типы pt.
  */
 export {
-  bundlePreset,
-  buttonPreset,
-  checkboxPreset,
-  inputPreset,
-  selectPreset,
-  severitySchemes,
   skSeverities,
   skVariants,
   resolveButtonPt,
@@ -33,4 +29,3 @@ export type {
   SkTogglePt,
   SkVariant,
 } from './runtime/utils/passThrough'
-export type { SkComponentTheme, SkThemeConfig } from './theme/types'
