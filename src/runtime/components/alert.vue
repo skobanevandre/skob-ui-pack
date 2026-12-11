@@ -9,7 +9,7 @@ import SkIcon from './icon.vue'
 /**
  * SkAlert — inline-панель предупреждения (НЕ диалог, НЕ телепорт).
  * Цвет — схема severity (та же шкала, что у кнопки: заливная ипостась —
- * фон-градиент + text-base-deep). Иконка слева — смысловая по severity
+ * фон-градиент + text-on-accent). Иконка слева — смысловая по severity
  * (info/alert/check/warn из реестра SkIcon). Крестик закрытия опциональный
  * (проп closable): эмитит 'dismiss', сам панель не скрывает — решение о
  * снятии за вызывающим кодом (как confirm у SkConfirmDialog).

@@ -6,7 +6,7 @@ import { resolveBadgePt } from '../utils/passThrough'
 /**
  * SkBadge — маленький inline-span с цветовой схемой severity.
  * Без состояния и логики: геометрия одна, цвет — из severitySchemes (та же
- * шкала, что у кнопки: заливная ипостась — фон-градиент + text-base-deep).
+ * шкала, что у кнопки: заливная ипостась — фон-градиент + text-on-accent).
  * Презентационный (паттерн 05): принимает severity и pt через props.
  */
 defineOptions({ inheritAttrs: false })
