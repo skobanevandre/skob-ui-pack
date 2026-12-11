@@ -132,7 +132,7 @@ onMounted(() => nextTick(updateScrollState))
       <button
         v-if="canScrollLeft"
         type="button"
-        class="tabs-arrow absolute left-0 top-0 bottom-0 px-1 bg-gradient-to-r from-panel-overlay via-panel-overlay to-transparent text-slate-warm hover:text-ivory transition-colors z-10"
+        class="tabs-arrow absolute left-0 top-0 bottom-0 z-10 px-1" :class="resolved.arrow.class" :style="resolved.arrow.style"
         @click="scrollTabsBy(-1)"
       >
         <SkIcon name="arrowLeft" class="text-[12px]" />
@@ -140,7 +140,7 @@ onMounted(() => nextTick(updateScrollState))
       <button
         v-if="canScrollRight"
         type="button"
-        class="tabs-arrow absolute right-0 top-0 bottom-0 px-1 bg-gradient-to-l from-panel-overlay via-panel-overlay to-transparent text-slate-warm hover:text-ivory transition-colors z-10"
+        class="tabs-arrow absolute right-0 top-0 bottom-0 z-10 px-1" :class="resolved.arrow.class" :style="resolved.arrow.style"
         @click="scrollTabsBy(1)"
       >
         <SkIcon name="arrowRight" class="text-[12px]" />
@@ -152,10 +152,3 @@ onMounted(() => nextTick(updateScrollState))
     </div>
   </div>
 </template>
-
-<style scoped>
-.tabs-arrow:focus-visible {
-  outline: 2px solid var(--color-silver);
-  outline-offset: 2px;
-}
-</style>

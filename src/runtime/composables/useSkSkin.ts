@@ -11,14 +11,18 @@ import { computed, shallowRef } from 'vue'
 import { useRuntimeConfig } from '#imports'
 import { defaultSkin } from '../../skin/defaultSkin'
 import { patchSkin, resolveSkin } from '../../skin/resolveSkin'
+import { expandSkinDefaults } from '../../skin/deriveRoles'
+import { remapLegacyPatch } from '../../skin/legacyAliases'
 import type { SkSkinPatch } from '../../skin/types'
 
 const patchRef = shallowRef<SkSkinPatch>({})
 let initialized = false
 
-/** Задать патч шкурки поверх дефолтной (модуль при старте, потребитель — на лету). */
+/** Задать патч шкурки поверх дефолтной (модуль при старте, потребитель — на лету).
+ *  Legacy-ключи патча (бывшие алиасы) ремэпятся на роли-преемники — поддержка до 0.10. */
 export function setSkSkinPatch(patch: SkSkinPatch | undefined): void {
-  patchRef.value = patch ?? {}
+  const { defaults } = remapLegacyPatch(patch)
+  patchRef.value = defaults === undefined ? (patch ?? {}) : { ...patch, defaults }
 }
 
 /** Активная шкурка: дефолтная + патч, алиасы подставлены — строки ванильного Tailwind.
@@ -35,6 +39,7 @@ export function useSkSkin() {
   }
   return computed(() => {
     const merged = patchSkin(defaultSkin, patchRef.value)
-    return resolveSkin(merged, merged.defaults).components
+    // Резолв по расширенной карте: слоты + производные (on-*, *-subtle) + legacy-алиасы
+    return resolveSkin(merged, expandSkinDefaults(merged.defaults)).components
   }).value
 }

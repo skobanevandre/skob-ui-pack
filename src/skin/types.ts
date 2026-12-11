@@ -24,6 +24,71 @@ export interface SkSkinPatch {
 }
 
 /**
+ * Слоты шкурки — фиксированный enum ролей (канон 2026-12-11, роли 2026-12-11).
+ * Имя ключа = роль, роль не меняется между темами; значение может быть любым.
+ * NOT NULL: полная шкурка (defaultSkin, темы) несёт все 37 слотов; патч
+ * потребителя — дельту. Производные (on-*, *-subtle, text-on-accent) и
+ * legacy-алиасы слотами не являются и в defaults шкурки не хранятся.
+ *
+ * Головы хранения: цвета статусов/акцентов/поверхностей/оверлеев — bg-,
+ * текстовые роли — text-, рамочные — border-, focus-ring — ring-
+ * (ring- в теме допустим только как ring-[…]).
+ */
+export const skSkinRoles = [
+  // Акцент и статусы
+  'accent',
+  'accent-gradient',
+  'accent-contrast',
+  'success',
+  'warning',
+  'danger',
+  'info',
+  // Поверхности
+  'surface-base',
+  'surface-sunken',
+  'surface-raised',
+  'surface-overlay',
+  'surface-backdrop',
+  'surface-inverse',
+  // Текст
+  'text-primary',
+  'text-secondary',
+  'text-muted',
+  'text-disabled',
+  'text-inverse',
+  // Типографика
+  'text-size-caption',
+  'text-size-body',
+  'text-size-title',
+  // Рамки
+  'border-subtle',
+  'border-default',
+  'border-strong',
+  // Состояния
+  'focus-ring',
+  'hover-overlay',
+  'pressed-overlay',
+  'disabled-bg',
+  'disabled-text',
+  // Глубина и форма
+  'shadow-1',
+  'shadow-2',
+  'shadow-overlay',
+  // Радиусы
+  'radius-xs',
+  'radius-s',
+  'radius-m',
+  'radius-l',
+  'radius-pill',
+] as const
+
+/** Имя роли шкурки. */
+export type SkSkinRole = (typeof skSkinRoles)[number]
+
+/** Полный набор слотов шкурки (defaultSkin, готовые темы). */
+export type SkSkinDefaults = Record<SkSkinRole, string>
+
+/**
  * Компоненты, темизируемые через шкурку. Загрузчик патча проверяет ключи
  * components по этому списку: опечатка в имени должна кричать, а не молча
  * ничего не делать.

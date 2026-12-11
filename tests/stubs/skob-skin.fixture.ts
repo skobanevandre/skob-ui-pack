@@ -7,7 +7,7 @@ import type { SkSkinPatch } from '../../src/skin/types'
 
 export default {
   defaults: {
-    panel: 'bg-[#101010]',
+    'surface-sunken': 'bg-[#101010]',
   },
   components: {
     button: { root: 'rounded-none px-2' },

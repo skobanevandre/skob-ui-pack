@@ -9,6 +9,7 @@
  */
 import { resolve } from 'node:path'
 import { createJiti } from 'jiti'
+import { validateSkin } from './validateSkin'
 import { skSkinComponents } from './types'
 import type { SkSkinPatch } from './types'
 
@@ -28,7 +29,7 @@ function validSection(value: unknown, path: string, errors: string[]): void {
   errors.push(`${path} — ожидалась строка или объект, получен ${typeof value}`)
 }
 
-function skinFromModule(mod: unknown, file: string): SkSkinPatch {
+function skinFromModule(mod: unknown, file: string): { patch: SkSkinPatch; warnings: string[] } {
   if (!isPlainObject(mod)) {
     throw new Error(`skob-ui: файл шкурки ${file} не экспортирует объект. Ожидается \`export default { defaults, components } satisfies SkSkinPatch\`.`)
   }
@@ -58,14 +59,18 @@ function skinFromModule(mod: unknown, file: string): SkSkinPatch {
   if (unknownKeys.length) {
     errors.push(`неизвестные разделы: ${unknownKeys.join(', ')} (ожидались defaults и components)`)
   }
+  // Роли: ключи из enum, значения с разрешёнными утилитами. Патч — дельта
+  // (requireAll: false); legacy-ключи потребителей разрешены с warning'ом до 0.10.
+  const validation = validateSkin(patch, { requireAll: false, allowLegacy: true })
+  errors.push(...validation.errors)
   if (errors.length) {
     throw new Error(`skob-ui: файл шкурки ${file} некорректен:\n- ${errors.join('\n- ')}`)
   }
-  return patch
+  return { patch, warnings: validation.warnings }
 }
 
 /** Загрузить файл шкурки: путь (от корня проекта или абсолютный), патч — из `export default`. */
-export async function loadSkinFile(path: string, resolveFrom: string): Promise<SkSkinPatch> {
+export async function loadSkinFile(path: string, resolveFrom: string): Promise<{ patch: SkSkinPatch; warnings: string[] }> {
   const filePath = resolve(resolveFrom, path)
   const jiti = createJiti(import.meta.url)
   const loaded: unknown = await jiti.import(filePath)

@@ -129,10 +129,3 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
     </div>
   </div>
 </template>
-
-<style scoped>
-button:focus-visible {
-  outline: 2px solid var(--color-silver);
-  outline-offset: 2px;
-}
-</style>

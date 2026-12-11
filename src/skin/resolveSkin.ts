@@ -29,7 +29,7 @@ function classArg(cls: string): string {
   return dash > -1 ? cls.slice(dash + 1) : cls
 }
 
-function resolveString(str: string, aliases: string[], defaults: Record<string, string>): string {
+function resolveString(str: string, aliases: string[], defaults: Record<string, string | undefined>): string {
   return str.split(' ').map((token) => {
     if (!token) return token
     for (const alias of aliases) {
@@ -48,8 +48,10 @@ function resolveString(str: string, aliases: string[], defaults: Record<string, 
   }).join(' ')
 }
 
-/** Глубокая подстановка алиасов: строки заменяются, объекты проходятся. */
-export function resolveSkin<S>(skin: S, defaults: Record<string, string>): S {
+/** Глубокая подстановка алиасов: строки заменяются, объекты проходятся.
+ *  Карта может быть расширенной (производные роли, legacy-алиасы) —
+ *  отсутствующие значения пропускают токен как есть. */
+export function resolveSkin<S>(skin: S, defaults: Record<string, string | undefined>): S {
   const aliases = Object.keys(defaults).sort((a, b) => b.length - a.length)
   const walk = (node: unknown): unknown => {
     if (typeof node === 'string') return resolveString(node, aliases, defaults)

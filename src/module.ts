@@ -25,6 +25,9 @@ import {
 import type { Nuxt } from '@nuxt/schema'
 import { loadSkinFile, } from './skin/loader'
 import { patchSkin, resolveSkin } from './skin/resolveSkin'
+import { expandSkinDefaults } from './skin/deriveRoles'
+import { remapLegacyPatch, usedLegacyTokens } from './skin/legacyAliases'
+import { validateSkin } from './skin/validateSkin'
 import { defaultSkin } from './skin/defaultSkin'
 import { skSkinComponents, type SkSkinPatch } from './skin/types'
 import type { SkLocale } from './runtime/locales/types'
@@ -124,6 +127,18 @@ function skinClassList(skin: { defaults: Record<string, string>; components: unk
   return [...new Set(out.filter(Boolean))]
 }
 
+/** Все строки дерева (для поиска legacy-токенов в сырых строках патча). */
+function collectRawStrings(node: unknown): string[] {
+  const out: string[] = []
+  const walk = (item: unknown): void => {
+    if (typeof item === 'string') out.push(item)
+    else if (Array.isArray(item)) item.forEach(walk)
+    else if (item && typeof item === 'object') Object.values(item).forEach(walk)
+  }
+  walk(node)
+  return out
+}
+
 /**
  * Vite-плагин для TW4-проектов: вколачивает `@source` на runtime-каталог пака
  * в css потребителя сразу после `@import "tailwindcss"` — TW4 не сканирует
@@ -200,13 +215,32 @@ export default defineNuxtModule<ModuleOptions>({
 
     // Патч шкурки: файл + инлайн поверх него. Грузится в setup, а не в
     // рантайме: литеральные классы патча должны попасть в исходники,
-    // которые сканирует Tailwind, до сборки CSS.
+    // которые сканирует Tailwind, до сборки CSS. Legacy-ключи патчей
+    // (бывшие алиасы) ремэпятся на роли-преемники с deprecation-warning
+    // — поддержка до 0.10, затем ошибка валидатора.
+    const warnLegacyKeys = (source: string, remapped: string[]): void => {
+      if (remapped.length) {
+        logger.warn(`skob-ui: ${source} использует устаревшие ключи шкурки (алиасы): ${remapped.join(', ')} — замените на роли, поддержка до 0.10`)
+      }
+    }
     let skin: SkSkinPatch | undefined = options.skin
     if (options.skinFile) {
       const filePath = resolve(nuxt.options.rootDir, options.skinFile)
-      skin = patchSkin(await loadSkinFile(filePath, nuxt.options.rootDir), skin)
+      const { patch, warnings } = await loadSkinFile(filePath, nuxt.options.rootDir)
+      for (const warning of warnings) logger.warn(`skob-ui: ${filePath}: ${warning}`)
+      const remapped = remapLegacyPatch(patch)
+      warnLegacyKeys(`файл шкурки ${options.skinFile}`, remapped.remapped)
+      skin = patchSkin({ ...patch, defaults: remapped.defaults }, skin)
       // правка файла перезапускает dev-сервер, как правка nuxt.config
       nuxt.options.watch.push(filePath)
+    }
+    const inlineRemapped = remapLegacyPatch(skin)
+    warnLegacyKeys('опция skin', inlineRemapped.remapped)
+    skin = inlineRemapped.defaults === skin?.defaults ? skin : { ...skin, defaults: inlineRemapped.defaults }
+    // Неизвестные ключи патча (после ремэпа) — ошибка сборки, не молчание
+    const patchCheck = validateSkin(skin ?? {}, { requireAll: false })
+    if (patchCheck.errors.length) {
+      throw new Error(`skob-ui: патч шкурки некорректен:\n- ${patchCheck.errors.join('\n- ')}`)
     }
     // опечатка в ключе компонента должна кричать, а не молча ничего не делать
     const unknownComponents = Object.keys(skin?.components ?? {}).filter((key) => !isKnownComponent(key))
@@ -220,9 +254,20 @@ export default defineNuxtModule<ModuleOptions>({
       ? { ...skin, components: Object.fromEntries(Object.entries(skin.components ?? {}).filter(([key]) => isKnownComponent(key))) }
       : undefined
     // Активная шкурка целиком резолвится при сборке: её классы уходят в
-    // safelist TW3 и @source inline TW4 (см. skinClassList).
+    // safelist TW3 и @source inline TW4 (см. skinClassList). Резолв — по
+    // расширенной карте: слоты + производные роли (on-*, *-subtle) +
+    // legacy-алиасы (expandSkinDefaults).
     const mergedSkin = patchSkin(defaultSkin, knownSkin)
-    const skinClasses = skinClassList(resolveSkin(mergedSkin, mergedSkin.defaults) as typeof defaultSkin)
+    const mergedCheck = validateSkin(mergedSkin, { requireAll: true })
+    if (mergedCheck.errors.length) {
+      throw new Error(`skob-ui: шкурка некорректна:\n- ${mergedCheck.errors.join('\n- ')}`)
+    }
+    // Старые имена алиасов в строках компонентов — warn один раз на сборку.
+    const legacyTokens = usedLegacyTokens(collectRawStrings(knownSkin?.components))
+    if (legacyTokens.length) {
+      logger.warn(`skob-ui: в строках шкурки используются устаревшие алиасы: ${legacyTokens.join(', ')} — замените на роли, поддержка до 0.10`)
+    }
+    const skinClasses = skinClassList(resolveSkin(mergedSkin, expandSkinDefaults(mergedSkin.defaults)) as typeof defaultSkin)
 
     // Локаль текстов компонентов: опечатка должна кричать, а не молча
     // оставлять русский. Неизвестное значение — базовый ru с warning'ом.

@@ -66,11 +66,3 @@ const iconName = computed<SkSeverity | 'info' | 'check' | 'alert'>(() => {
     </button>
   </div>
 </template>
-
-<style scoped>
-/* Видимый фокус у крестика закрытия (доступность) */
-button:focus-visible {
-  outline: 2px solid var(--color-silver);
-  outline-offset: 2px;
-}
-</style>

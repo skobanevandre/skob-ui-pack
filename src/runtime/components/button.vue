@@ -65,11 +65,3 @@ const resolved = computed(() => resolveButtonPt(props.severity, props.variant, p
     <slot />
   </button>
 </template>
-
-<style scoped>
-/* Единственная собственная стилизация — видимый фокус (доступность) */
-button:focus-visible {
-  outline: 2px solid var(--color-silver);
-  outline-offset: 3px;
-}
-</style>

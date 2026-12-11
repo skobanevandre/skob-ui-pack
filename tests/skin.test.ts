@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSkin } from '../src/skin/defaultSkin'
+import { deriveSkinRoles, expandSkinDefaults } from '../src/skin/deriveRoles'
+import { remapLegacyPatch, usedLegacyTokens } from '../src/skin/legacyAliases'
 import { patchSkin, resolveSkin } from '../src/skin/resolveSkin'
-import { skSkinComponents } from '../src/skin/types'
+import { skSkinComponents, skSkinRoles } from '../src/skin/types'
+import { validateSkin } from '../src/skin/validateSkin'
 import { skSkins } from '../src/skins/themes'
 
-/** Имена алиасов, оставшиеся в строке после резолва, — признак недоразолвленной строки. */
-const ALIAS_NAMES = Object.keys(defaultSkin.defaults)
+/**
+ * Имена, оставшиеся в строке после резолва, — признак недорезолвленной строки.
+ * Проверяем по расширенной карте (слоты + производные + legacy) — именно так
+ * резолвит модуль и useSkSkin.
+ */
+const EXPANDED = expandSkinDefaults(defaultSkin.defaults)
+const KNOWN_NAMES = Object.keys(EXPANDED)
 
 function unresolvedTokens(str: string): string[] {
   return str.split(' ').filter((token) =>
-    ALIAS_NAMES.some((alias) => token === alias || token.endsWith(`-${alias}`)),
+    KNOWN_NAMES.some((alias) => token === alias || token.endsWith(`-${alias}`)),
   )
 }
 
@@ -22,17 +30,26 @@ function collectStrings(node: unknown, out: string[] = []): string[] {
 }
 
 describe('defaultSkin', () => {
-  it('defaults — непустые литеральные классы, компоненты перечислены полностью', () => {
-    expect(Object.keys(defaultSkin.defaults).length).toBeGreaterThan(20)
-    for (const [alias, value] of Object.entries(defaultSkin.defaults)) {
-      expect(value, alias).toMatch(/^[\w[\]#(),.:/_&\s-]+$/)
-      expect(value, alias).not.toContain('var(--')
+  it('defaults — ровно 37 слотов-ролей, литеральные классы, компоненты перечислены полностью', () => {
+    expect([...Object.keys(defaultSkin.defaults)].sort()).toEqual([...skSkinRoles].sort())
+    expect(Object.keys(defaultSkin.defaults)).toHaveLength(37)
+    for (const [role, value] of Object.entries(defaultSkin.defaults)) {
+      expect(value, role).toMatch(/^[\w[\]#(),.:/_&\s-]+$/)
+      expect(value, role).not.toContain('var(--')
     }
     expect(Object.keys(defaultSkin.components).sort()).toEqual([...skSkinComponents].sort())
   })
 
-  it('после резолва в строках шкурки не остаётся алиасов — ванильный Tailwind', () => {
-    const resolved = resolveSkin(defaultSkin, defaultSkin.defaults)
+  it('валидатор: дефолтная шкурка и все темы полны (NOT NULL) и без ошибок', () => {
+    expect(validateSkin(defaultSkin, { requireAll: true }).errors).toEqual([])
+    for (const [slug, patch] of Object.entries(skSkins)) {
+      const merged = patchSkin(defaultSkin, patch)
+      expect(validateSkin(merged, { requireAll: true }).errors, slug).toEqual([])
+    }
+  })
+
+  it('после резолва в строках шкурки не остаётся ролей/алиасов — ванильный Tailwind', () => {
+    const resolved = resolveSkin(defaultSkin, EXPANDED)
     const strings = collectStrings(resolved.components)
     expect(strings.length).toBeGreaterThan(300)
     for (const str of strings) {
@@ -41,19 +58,86 @@ describe('defaultSkin', () => {
   })
 
   it('вариант без утилиты над радиусом — литерал: skipLink-фокус даёт rounded-[10px]', () => {
-    const resolved = resolveSkin(defaultSkin, defaultSkin.defaults) as typeof defaultSkin
+    const resolved = resolveSkin(defaultSkin, EXPANDED) as typeof defaultSkin
     expect(resolved.components.skipLink.root).toContain('focus:rounded-[10px]')
     expect(resolved.components.skipLink.root).not.toContain('-round')
     expect(resolved.components.skipLink.root).not.toContain('focus:rounded-[]')
   })
 
-  it('алиас подставляется с любой головой: bg-panel, text-ivory, focus-within:border-silver', () => {
-    const resolved = resolveSkin(defaultSkin, defaultSkin.defaults) as typeof defaultSkin
+  it('роли подставляются с любой головой: bg-surface-sunken, text-primary, focus-within:border-accent', () => {
+    const resolved = resolveSkin(defaultSkin, EXPANDED) as typeof defaultSkin
     expect(resolved.components.input.field.base).toContain('bg-[rgb(22_26_32/0.55)]')
     expect(resolved.components.input.label).toContain('text-[#e5e7eb]')
     expect(resolved.components.input.field.normal).toContain('focus-within:border-[#b0b8c4]')
     expect(resolved.components.checkbox.box.base).toContain('rounded-[5px]')
     expect(resolved.components.card.root).toContain('shadow-[0_8px_30px_rgb(0_0_0/0.35)]')
+  })
+
+  it('размеры текста — слоты: caption/body/title резолвятся в text-xs/sm/base', () => {
+    const resolved = resolveSkin(defaultSkin, EXPANDED) as typeof defaultSkin
+    expect(resolved.components.label.root).toContain('text-xs')
+    expect(resolved.components.input.input).toContain('text-sm')
+    expect(resolved.components.card.headerTitle).toContain('text-base')
+    expect(EXPANDED['text-size-caption']).toBe('text-xs')
+    expect(EXPANDED['text-size-body']).toBe('text-sm')
+    expect(EXPANDED['text-size-title']).toBe('text-base')
+  })
+})
+
+describe('биндинги вариантов (п.5 контракта ролей)', () => {
+  const resolved = resolveSkin(defaultSkin, EXPANDED) as typeof defaultSkin
+  const button = defaultSkin.components.button as typeof defaultSkin.components.button
+
+  it('button-primary (severity default, filled): accent-gradient + on-accent + radius-pill', () => {
+    expect(button.severities.default.filled.bg).toBe('accent-gradient')
+    expect(button.severities.default.filled.text).toBe('text-on-accent')
+    expect(button.geometry.default).toContain('radius-pill')
+    expect(resolved.components.button.severities.default.filled.bg).toBe('bg-[linear-gradient(135deg,#b0b8c4,#9ca3af)]')
+  })
+
+  it('button-secondary: прозрачный фон, border-subtle, text-secondary, hover-overlay', () => {
+    // Отступление от буквы п.5 осознанное: сохранены текущие значения
+    // (secondary-текст серый, рамка та же, что у card — border-subtle).
+    expect(button.severities.secondary.filled.bg).toBe('')
+    expect(button.severities.secondary.filled.border).toBe('border-subtle')
+    expect(button.severities.secondary.filled.text).toBe('text-secondary')
+    expect(button.severities.secondary.filled.hoverBg).toBe('hover:bg-hover-overlay')
+  })
+
+  it('button-danger (severity error): danger + on-danger; warn -> warning', () => {
+    // Проп severity не переименовывался (API): error/warn — имена вариантов,
+    // danger/warning — роли, в которые они красятся.
+    expect(button.severities.error.filled.bg).toBe('bg-danger')
+    expect(button.severities.error.filled.text).toBe('text-on-danger')
+    expect(button.severities.warn.filled.bg).toBe('bg-warning')
+    expect(button.severities.warn.filled.text).toBe('text-on-warning')
+    expect(button.severities.error.text.hoverBg).toBe('hover:bg-danger-subtle')
+  })
+
+  it('badge-info: info-subtle + text-info (новая severity info)', () => {
+    const badge = defaultSkin.components.badge as typeof defaultSkin.components.badge
+    expect(badge.severities.info.filled.bg).toBe('info-subtle')
+    expect(badge.severities.info.filled.text).toBe('text-info')
+  })
+
+  it('card: surface-raised + border-subtle + shadow-1 + radius-l', () => {
+    const root = defaultSkin.components.card.root
+    expect(root).toContain('surface-raised')
+    expect(root).toContain('border-subtle')
+    expect(root).toContain('shadow-1')
+    expect(root).toContain('radius-l')
+  })
+
+  it('toaster: info-иконка — роль info (значение = серебро акцента)', () => {
+    const toaster = defaultSkin.components.toaster as typeof defaultSkin.components.toaster
+    expect(toaster.severities.info).toBe('text-info')
+    expect(resolved.components.toaster.severities.info).toBe('text-[#b0b8c4]')
+  })
+
+  it('фокус-обводка живёт в шкурке: цвет — focus-ring, толщина/offset — классы компонентов', () => {
+    expect(defaultSkin.defaults['focus-ring']).toMatch(/^ring-\[/)
+    expect(button.base).toContain('focus-visible:outline-[2px]')
+    expect(button.base).toContain('focus-visible:outline-focus-ring')
   })
 })
 
@@ -98,10 +182,10 @@ describe('resolveSkin: правила подстановки', () => {
 })
 
 describe('patchSkin', () => {
-  it('дельта по алиасам: перекрывается значение, остальное добирается из дефолта', () => {
-    const patched = patchSkin(defaultSkin, { defaults: { panel: 'bg-[#000000]' } })
-    expect(patched.defaults.panel).toBe('bg-[#000000]')
-    expect(patched.defaults.silver).toBe(defaultSkin.defaults.silver)
+  it('дельта по ролям: перекрывается значение, остальное добирается из дефолта', () => {
+    const patched = patchSkin(defaultSkin, { defaults: { 'surface-sunken': 'bg-[#000000]' } })
+    expect(patched.defaults['surface-sunken']).toBe('bg-[#000000]')
+    expect(patched.defaults.accent).toBe(defaultSkin.defaults.accent)
   })
 
   it('дельта по секциям: строка секции заменяется целиком, остальные остаются', () => {
@@ -110,25 +194,32 @@ describe('patchSkin', () => {
     expect((patched.components as Record<string, Record<string, string>>).card!.body).toBe(defaultSkin.components.card.body)
   })
 
-  it('резолв после патча: новый алиас подставляется в строки шкурки', () => {
-    const patched = patchSkin(defaultSkin, {
-      defaults: { panel: 'bg-[#123456]' },
-    })
-    const resolved = resolveSkin(patched, patched.defaults) as typeof defaultSkin
+  it('резолв после патча: новая роль подставляется в строки шкурки', () => {
+    const patched = patchSkin(defaultSkin, { defaults: { 'surface-sunken': 'bg-[#123456]' } })
+    const resolved = resolveSkin(patched, expandSkinDefaults(patched.defaults)) as typeof defaultSkin
     expect(resolved.components.input.field.base).toContain('bg-[#123456]')
   })
 
   it('undefined-патч — база без изменений', () => {
     expect(patchSkin(defaultSkin, undefined)).toEqual(defaultSkin)
   })
+
+  it('legacy-ключ патча ремэпится на роль-преемника', () => {
+    const remapped = remapLegacyPatch({ defaults: { silver: 'bg-[#ff0000]', 'нет-такого': 'x' } })
+    expect(remapped.defaults).toEqual({ accent: 'bg-[#ff0000]', 'нет-такого': 'x' })
+    expect(remapped.remapped).toEqual(['silver -> accent'])
+    const patched = patchSkin(defaultSkin, { defaults: remapped.defaults })
+    expect(patched.defaults.accent).toBe('bg-[#ff0000]')
+  })
 })
 
-describe('skSkins: восемь готовых шкурок', () => {
-  it('каждая шкурка — полный набор алиасов и резолвится без остатка', () => {
+describe('skSkins: семь готовых шкурок', () => {
+  it('каждая шкурка — полный набор слотов и резолвится без остатка', () => {
     expect(Object.keys(skSkins)).toHaveLength(7) // default — сама база, не в реестре
     for (const [slug, patch] of Object.entries(skSkins)) {
+      expect(Object.keys(patch.defaults ?? {}).sort(), slug).toEqual([...skSkinRoles].sort())
       const merged = patchSkin(defaultSkin, patch)
-      const resolved = resolveSkin(merged, merged.defaults)
+      const resolved = resolveSkin(merged, expandSkinDefaults(merged.defaults))
       for (const str of collectStrings((resolved as typeof defaultSkin).components)) {
         expect(unresolvedTokens(str), `${slug}: ${str}`).toEqual([])
       }
@@ -137,21 +228,107 @@ describe('skSkins: восемь готовых шкурок', () => {
 
   it('midnight: крупнее радиусы и синее серебро; carbon: без теней', () => {
     const midnightMerged = patchSkin(defaultSkin, skSkins.midnight!)
-    const midnight = resolveSkin(midnightMerged, midnightMerged.defaults) as typeof defaultSkin
+    const midnight = resolveSkin(midnightMerged, expandSkinDefaults(midnightMerged.defaults)) as typeof defaultSkin
     expect(midnight.components.input.field.base).toContain('rounded-[14px]')
     expect(midnight.components.input.field.base).toContain('bg-[rgb(13_18_34/0.5)]')
 
     const carbonMerged = patchSkin(defaultSkin, skSkins.carbon!)
-    const carbon = resolveSkin(carbonMerged, carbonMerged.defaults) as typeof defaultSkin
+    const carbon = resolveSkin(carbonMerged, expandSkinDefaults(carbonMerged.defaults)) as typeof defaultSkin
     expect(carbon.components.card.root).toContain('shadow-none')
-    expect(carbon.defaults['panel-shadow']).toBe('shadow-none')
+    expect(carbon.defaults['shadow-1']).toBe('shadow-none')
+    expect(carbon.defaults['shadow-2']).toBe('shadow-none')
   })
 
   it('light-семейство: тёмный текст на светлых панелях, градиент кнопки пересчитан', () => {
     const paperMerged = patchSkin(defaultSkin, skSkins.paper!)
-    const paper = resolveSkin(paperMerged, paperMerged.defaults) as typeof defaultSkin
+    const paper = resolveSkin(paperMerged, expandSkinDefaults(paperMerged.defaults)) as typeof defaultSkin
     expect(paper.components.input.label).toContain('text-[#26211a]')
     expect(paper.components.button.severities.default.filled.bg)
       .toBe('bg-[linear-gradient(135deg,#4e463b,#6f6557)]')
+  })
+
+  it('light не потерял радиусы: явные слоты совпадают с прежним фолбэком дефолта', () => {
+    const light = patchSkin(defaultSkin, skSkins.light!)
+    expect(light.defaults['radius-xs']).toBe(defaultSkin.defaults['radius-xs'])
+    expect(light.defaults['radius-pill']).toBe(defaultSkin.defaults['radius-pill'])
+  })
+})
+
+describe('deriveSkinRoles: производные роли', () => {
+  it('on-* — text- от accent-contrast, для всех статусов', () => {
+    const derived = deriveSkinRoles({ 'accent-contrast': 'bg-[#0f1115]' })
+    expect(derived).toEqual({
+      'on-accent': 'text-[#0f1115]',
+      'on-success': 'text-[#0f1115]',
+      'on-warning': 'text-[#0f1115]',
+      'on-danger': 'text-[#0f1115]',
+      'on-info': 'text-[#0f1115]',
+    })
+  })
+
+  it('*-subtle — цвет статуса с прозрачностью 0.08', () => {
+    const derived = deriveSkinRoles({ success: 'bg-[#4ade80]', warning: 'bg-[rgb(251_191_36)]', danger: 'bg-[linear-gradient(135deg,#f00,#900)]' })
+    expect(derived['success-subtle']).toBe('bg-[rgba(74,222,128,0.08)]')
+    expect(derived['warning-subtle']).toBe('bg-[rgba(251,191,36,0.08)]')
+    expect(derived['danger-subtle']).toBeUndefined() // градиент не разбирается
+  })
+})
+
+describe('validateSkin', () => {
+  it('полная шкурка проходит без замечаний', () => {
+    const v = validateSkin(defaultSkin, { requireAll: true })
+    expect(v.errors).toEqual([])
+    expect(v.warnings).toEqual([])
+  })
+
+  it('неизвестный ключ — ошибка в обоих режимах', () => {
+    const v = validateSkin({ defaults: { silver: 'bg-[#f00]' } }, { allowLegacy: false })
+    expect(v.errors.join(' ')).toContain('silver')
+    expect(v.errors.join(' ')).toContain('accent')
+  })
+
+  it('NOT NULL: отсутствующий слот — ошибка при requireAll', () => {
+    const v = validateSkin({ defaults: { accent: 'bg-[#fff]' } }, { requireAll: true })
+    expect(v.errors.filter((e) => e.includes('surface-base'))).toHaveLength(1)
+    const v2 = validateSkin({ defaults: { accent: 'bg-[#fff]' } }, {})
+    expect(v2.errors).toEqual([])
+  })
+
+  it('transition в значении — поведение, ошибка', () => {
+    const v = validateSkin({ defaults: { accent: 'bg-[#fff] transition-colors duration-200' } })
+    expect(v.errors).toHaveLength(2)
+    expect(v.errors.join(' ')).toContain('поведение')
+  })
+
+  it('утилита вне белого списка и голое arbitrary — ошибки', () => {
+    const v = validateSkin({ defaults: { accent: 'w-10 [scrollbar-width:none]' } })
+    expect(v.errors).toHaveLength(2)
+  })
+
+  it('ring- в теме — только ring-[…] (контракт голов)', () => {
+    const bad = validateSkin({ defaults: { 'focus-ring': 'ring-2' } })
+    expect(bad.errors.join(' ')).toContain('ring-[')
+    const good = validateSkin({ defaults: { 'focus-ring': 'ring-[#b0b8c4]' } })
+    expect(good.errors).toEqual([])
+  })
+
+  it('legacy-ключ: allowLegacy — предупреждение, без — ошибка', () => {
+    const patched = { defaults: { wash: 'bg-[rgb(9_9_9/0.5)]' } }
+    const soft = validateSkin(patched, { allowLegacy: true })
+    expect(soft.errors).toEqual([])
+    expect(soft.warnings.join(' ')).toContain('hover-overlay')
+    expect(soft.warnings.join(' ')).toContain('0.10')
+    const hard = validateSkin(patched, {})
+    expect(hard.errors.join(' ')).toContain('hover-overlay')
+  })
+})
+
+describe('usedLegacyTokens', () => {
+  it('находит старые имена в сырых строках, новые не считает', () => {
+    const found = usedLegacyTokens([
+      'bg-panel hover:text-ivory focus:rounded-[10px] scrollbar-none',
+      'bg-surface-sunken text-primary',
+    ])
+    expect(found).toEqual(['ivory', 'panel', 'scrollbar-none'])
   })
 })

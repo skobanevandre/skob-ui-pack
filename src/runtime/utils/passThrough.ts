@@ -56,10 +56,10 @@ export function resetPtShapeWarnings(): void {
   ptShapeWarned.clear()
 }
 
-export type SkSeverity = 'default' | 'secondary' | 'success' | 'error' | 'warn'
+export type SkSeverity = 'default' | 'secondary' | 'success' | 'error' | 'warn' | 'info'
 export type SkVariant = 'default' | 'icon' | 'text'
 
-export const skSeverities: SkSeverity[] = ['default', 'secondary', 'success', 'error', 'warn']
+export const skSeverities: SkSeverity[] = ['default', 'secondary', 'success', 'error', 'warn', 'info']
 export const skVariants: SkVariant[] = ['default', 'icon', 'text']
 
 /** Секция pt: классы + inline-стили (как pass-through у PrimeVue) */
@@ -490,6 +490,10 @@ export interface SkTablePt {
   empty?: SkPtSection
   /** Контейнер пагинации под таблицей */
   pagination?: SkPtSection
+  /** Кнопка «назад» встроенной пагинации таблицы */
+  paginationPrev?: SkPtSection
+  /** Кнопка «вперёд» встроенной пагинации таблицы */
+  paginationNext?: SkPtSection
 }
 /**
  * Таблица: композиция пресета (обёртка + нативная таблица + липкая шапка +
@@ -523,6 +527,8 @@ export function resolveTablePt(
   cell: { class: string; style?: Record<string, string> }
   empty: { class: string; style?: Record<string, string> }
   pagination: { class: string; style?: Record<string, string> }
+  paginationPrev: { class: string; style?: Record<string, string> }
+  paginationNext: { class: string; style?: Record<string, string> }
 } {
   warnPtShape('SkTable', pt)
   const preset = useSkSkin().table
@@ -581,6 +587,14 @@ export function resolveTablePt(
     pagination: {
       class: (pt?.pagination?.class ?? ''),
       style: pt?.pagination?.style,
+    },
+    paginationPrev: {
+      class: (pt?.paginationPrev?.class ?? preset.paginationPrev),
+      style: pt?.paginationPrev?.style,
+    },
+    paginationNext: {
+      class: (pt?.paginationNext?.class ?? preset.paginationNext),
+      style: pt?.paginationNext?.style,
     },
   }
 }
@@ -771,6 +785,8 @@ export interface SkTabsPt {
   panels?: SkPtSection
   /** Одна панель содержимого */
   panel?: SkPtSection
+  /** Кнопки прокрутки таб-бара (стрелки; геометрия в шаблоне) */
+  arrow?: SkPtSection
 }
 /**
  * Табы: композиция пресета (корень + бар + список + вкладка + активная +
@@ -787,6 +803,7 @@ export function resolveTabsPt(pt?: SkTabsPt): {
   indicator: { class: string; style?: Record<string, string> }
   panels: { class: string; style?: Record<string, string> }
   panel: { class: string; style?: Record<string, string> }
+  arrow: { class: string; style?: Record<string, string> }
   disabled: { class: string }
 } {
   warnPtShape('SkTabs', pt)
@@ -800,6 +817,7 @@ export function resolveTabsPt(pt?: SkTabsPt): {
     indicator: { class: (pt?.indicator?.class ?? preset.indicator), style: pt?.indicator?.style },
     panels: { class: (pt?.panels?.class ?? preset.panels), style: pt?.panels?.style },
     panel: { class: (pt?.panel?.class ?? preset.panel), style: pt?.panel?.style },
+    arrow: { class: (pt?.arrow?.class ?? preset.arrow), style: pt?.arrow?.style },
     disabled: { class: preset.disabled },
   }
 }

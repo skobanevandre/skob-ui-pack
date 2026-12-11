@@ -238,46 +238,13 @@ const stickyLeftStyle = (index: number) => (
         {{ dict.table.info(currentPage, totalPages, sortedRows.length) }}
       </span>
       <div class="flex items-center gap-2">
-        <button type="button" :disabled="currentPage <= 1" class="pagination-btn" @click="prevPage">
+        <button type="button" :disabled="currentPage <= 1" :class="resolved.paginationPrev.class" :style="resolved.paginationPrev.style" @click="prevPage">
           <SkIcon name="arrowLeft" class="text-[11px]" /> {{ dict.table.prev }}
         </button>
-        <button type="button" :disabled="currentPage >= totalPages" class="pagination-btn" @click="nextPage">
+        <button type="button" :disabled="currentPage >= totalPages" :class="resolved.paginationNext.class" :style="resolved.paginationNext.style" @click="nextPage">
           {{ dict.table.next }} <SkIcon name="arrowRight" class="text-[11px]" />
         </button>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-/* Видимый фокус у кликабельных заголовков и кнопок пагинации (доступность) */
-th[scope='col']:focus-visible,
-.pagination-btn:focus-visible {
-  outline: 2px solid var(--color-silver);
-  outline-offset: 2px;
-}
-
-.pagination-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--color-panel-border);
-  background: var(--color-panel);
-  color: var(--color-ivory-muted);
-  font-size: 12px;
-  cursor: pointer;
-  transition: color 0.2s ease, background-color 0.2s ease;
-}
-
-.pagination-btn:hover:not(:disabled) {
-  color: var(--color-ivory);
-  background: var(--color-wash);
-}
-
-.pagination-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-</style>

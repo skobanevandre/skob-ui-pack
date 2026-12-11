@@ -6,13 +6,21 @@ const stubs = fileURLToPath(new URL('./stubs', import.meta.url))
 
 describe('loadSkinFile', () => {
   it('export default объекта шкурки грузится через jiti', async () => {
-    const skin = await loadSkinFile('./skob-skin.fixture.ts', stubs)
-    expect(skin.defaults?.panel).toBe('bg-[#101010]')
-    expect(skin.components?.button).toEqual({ root: 'rounded-none px-2' })
-    expect(skin.components?.card).toEqual({ root: 'border-2 shadow-none' })
+    const { patch } = await loadSkinFile('./skob-skin.fixture.ts', stubs)
+    expect(patch.defaults?.['surface-sunken']).toBe('bg-[#101010]')
+    expect(patch.components?.button).toEqual({ root: 'rounded-none px-2' })
+    expect(patch.components?.card).toEqual({ root: 'border-2 shadow-none' })
   })
 
-  it('чужие ключи, не-строки в defaults и неизвестные компоненты — понятная ошибка', async () => {
+  it('legacy-ключ патча — не ошибка, а deprecation-warning с подсказкой роли (ремэп делает модуль)', async () => {
+    const { patch, warnings } = await loadSkinFile('./skob-skin-legacy.fixture.ts', stubs)
+    expect(patch.defaults?.silver).toBe('bg-[#ff0000]')
+    expect(warnings.join(' ')).toContain('silver')
+    expect(warnings.join(' ')).toContain('accent')
+    expect(warnings.join(' ')).toContain('0.10')
+  })
+
+  it('не-строки в defaults и неизвестные компоненты — понятная ошибка', async () => {
     await expect(loadSkinFile('./skob-skin-bad.fixture.ts', stubs)).rejects.toThrow(
       /panel|buttony|extra/,
     )
