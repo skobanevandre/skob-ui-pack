@@ -79,6 +79,13 @@ describe('createTw4InjectPlugin (@source-инжекция)', () => {
     expect(result).toBeNull()
   })
 
+  it('классы резолвнутой шкурки попадают в @source inline', async () => {
+    const plugin = createTw4InjectPlugin(runtimeDir, ['rounded-[9999px]', 'text-[#e5e7eb]'])
+    const file = writeCss('@import "tailwindcss";')
+    const result = await plugin.load(file)
+    expect(result).toContain('@source inline("rounded-[9999px] text-[#e5e7eb]");')
+  })
+
   it('файл без @import "tailwindcss" — тихий пропуск', async () => {
     const plugin = createTw4InjectPlugin(runtimeDir)
     const file = writeCss('body { color: red }')

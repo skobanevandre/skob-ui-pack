@@ -850,7 +850,7 @@ export const defaultSkin = {
       disabled: 'opacity-45 cursor-not-allowed',
     },
     skipLink: {
-      root: 'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9995] focus:inline-flex focus:items-center focus:control-round focus:border focus:border-panel-border focus:bg-panel-overlay focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ivory focus:shadow-panel-shadow focus:cursor-pointer',
+      root: 'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9995] focus:inline-flex focus:items-center focus:rounded-[10px] focus:border focus:border-panel-border focus:bg-panel-overlay focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ivory focus:shadow-panel-shadow focus:cursor-pointer',
     },
     contextMenu: {
       root: 'contents',

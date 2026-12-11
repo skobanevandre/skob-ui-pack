@@ -24,7 +24,8 @@ import {
 } from '@nuxt/kit'
 import type { Nuxt } from '@nuxt/schema'
 import { loadSkinFile, } from './skin/loader'
-import { patchSkin } from './skin/resolveSkin'
+import { patchSkin, resolveSkin } from './skin/resolveSkin'
+import { defaultSkin } from './skin/defaultSkin'
 import { skSkinComponents, type SkSkinPatch } from './skin/types'
 import type { SkLocale } from './runtime/locales/types'
 
@@ -51,6 +52,7 @@ declare module '@nuxt/schema' {
 /** Минимальная форма tailwind-конфига, доступная в хуке tailwindcss:config. */
 interface Tw3HookConfig {
   content?: string[] | { files?: string[] }
+  safelist?: string[]
 }
 
 /** Ключ компонента из шкурки? (проверка патча на опечатки) */
@@ -105,6 +107,24 @@ function hasTw3Module(nuxt: Nuxt): boolean {
 }
 
 /**
+ * Все классы активной шкурки одним списком — без дублей. Шкурка резолвится
+ * при сборке, а Tailwind потребителя видит только исходники: классы с
+ * головами, которых нет в исходниках (text-… из алиаса с bg-головой),
+ * он сам не сгенерирует — поэтому список сдаётся в safelist (TW3) и
+ * @source inline (TW4).
+ */
+function skinClassList(skin: { defaults: Record<string, string>; components: unknown }): string[] {
+  const out: string[] = []
+  const walk = (node: unknown): void => {
+    if (typeof node === 'string') out.push(...node.split(' '))
+    else if (Array.isArray(node)) node.forEach(walk)
+    else if (node && typeof node === 'object') Object.values(node).forEach(walk)
+  }
+  walk(skin.components)
+  return [...new Set(out.filter(Boolean))]
+}
+
+/**
  * Vite-плагин для TW4-проектов: вколачивает `@source` на runtime-каталог пака
  * в css потребителя сразу после `@import "tailwindcss"` — TW4 не сканирует
  * node_modules, а классы пака живут в его исходниках.
@@ -115,7 +135,7 @@ function hasTw3Module(nuxt: Nuxt): boolean {
  *
  * Экспортирована для тестов (tests/module.test.ts).
  */
-export function createTw4InjectPlugin(runtimeDir: string) {
+export function createTw4InjectPlugin(runtimeDir: string, skinClasses: string[] = []) {
   return {
     name: 'skob-ui:tw4-inject',
     enforce: 'pre' as const,
@@ -144,7 +164,12 @@ export function createTw4InjectPlugin(runtimeDir: string) {
       }
       const rel = relative(dirname(file), runtimeDir).replace(/\\/g, '/')
       const relPath = rel.startsWith('.') ? rel : `./${rel}`
-      const injection = `@source "${relPath}";`
+      // классы резолвнутой шкурки — в @source inline: nuxt.config и файл
+      // шкурки Tailwind по головам не увидит
+      const safelist = skinClasses.length
+        ? `\n@source inline("${skinClasses.join(' ').replace(/["\\]/g, ' ')}");`
+        : ''
+      const injection = `@source "${relPath}";${safelist}`
       if (masked.includes(injection)) {
         return null
       }
@@ -194,6 +219,10 @@ export default defineNuxtModule<ModuleOptions>({
     const knownSkin: SkSkinPatch | undefined = skin
       ? { ...skin, components: Object.fromEntries(Object.entries(skin.components ?? {}).filter(([key]) => isKnownComponent(key))) }
       : undefined
+    // Активная шкурка целиком резолвится при сборке: её классы уходят в
+    // safelist TW3 и @source inline TW4 (см. skinClassList).
+    const mergedSkin = patchSkin(defaultSkin, knownSkin)
+    const skinClasses = skinClassList(resolveSkin(mergedSkin, mergedSkin.defaults) as typeof defaultSkin)
 
     // Локаль текстов компонентов: опечатка должна кричать, а не молча
     // оставлять русский. Неизвестное значение — базовый ru с warning'ом.
@@ -241,6 +270,10 @@ export default defineNuxtModule<ModuleOptions>({
         } else {
           config.content = [skContent]
         }
+        // классы резолвнутой шкурки — в safelist: конфиг потребителя их голов не видит
+        if (skinClasses.length) {
+          config.safelist = [...(config.safelist ?? []), ...skinClasses]
+        }
       })
       warnIfTailwindModuleFirst(nuxt, 'skob-ui')
     }
@@ -253,7 +286,7 @@ export default defineNuxtModule<ModuleOptions>({
       // plugins в типах Vite только для чтения — работаем через приведение
       const viteConfig = config as { plugins?: unknown[] }
       viteConfig.plugins = viteConfig.plugins ?? []
-      viteConfig.plugins.push(createTw4InjectPlugin(runtimeDir))
+      viteConfig.plugins.push(createTw4InjectPlugin(runtimeDir, skinClasses))
     })
 
     // 6. Гарантировать обработку исходников пака сборщиком (SSR-бандл и пр.)

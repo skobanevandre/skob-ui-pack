@@ -40,6 +40,13 @@ describe('defaultSkin', () => {
     }
   })
 
+  it('вариант без утилиты над радиусом — литерал: skipLink-фокус даёт rounded-[10px]', () => {
+    const resolved = resolveSkin(defaultSkin, defaultSkin.defaults) as typeof defaultSkin
+    expect(resolved.components.skipLink.root).toContain('focus:rounded-[10px]')
+    expect(resolved.components.skipLink.root).not.toContain('-round')
+    expect(resolved.components.skipLink.root).not.toContain('focus:rounded-[]')
+  })
+
   it('алиас подставляется с любой головой: bg-panel, text-ivory, focus-within:border-silver', () => {
     const resolved = resolveSkin(defaultSkin, defaultSkin.defaults) as typeof defaultSkin
     expect(resolved.components.input.field.base).toContain('bg-[rgb(22_26_32/0.55)]')
