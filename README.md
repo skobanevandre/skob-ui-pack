@@ -9,7 +9,7 @@ classes. Works with Tailwind CSS 3 and 4.
 
 Documentation and live examples — [ui.skobanev.ru](https://ui.skobanev.ru).
 
-> v0.9.3-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
+> v0.9.4-alpha. The pack ships: Button, Input, EmailInput, PhoneInput, Label,
 > Checkbox, Toggle, Select, Autocomplete, SuggestInput, ColorPicker, DatePicker,
 > TimePicker,
 > OtpInput, ConfirmDialog, Dialog, Popover, Tooltip, Toaster, Icon,
