@@ -4,6 +4,7 @@ import {
   resolveButtonPt,
   resolveCardPt,
   resolveCheckboxPt,
+  resolveConfirmDialogPt,
   resolveDatePickerPt,
   resolveInputPt,
   resolveLabelPt,
@@ -270,5 +271,25 @@ describe('warnPtShape (E20)', () => {
     resolveCardPt(broken(undefined))
     warnPtShape('SkBadge', { root: undefined })
     expect(warnSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('resolveConfirmDialogPt: кнопки в каскаде (E26)', () => {
+  it('без pt секции кнопок не выдаются вовсе — кнопки идут по собственному каскаду', () => {
+    const resolved = resolveConfirmDialogPt(undefined)
+    expect(resolved.cancelButton).toBeUndefined()
+    expect(resolved.confirmButton).toBeUndefined()
+    // панель при этом одета пресетом как обычно
+    expect(resolved.panel.class).toContain('rounded-[14px]')
+  })
+
+  it('с pt.cancelButton секция проходит как есть; строка кнопки заменяет пресет целиком', () => {
+    const resolved = resolveConfirmDialogPt({ cancelButton: { root: { class: 'my-cancel' } } })
+    expect(resolved.cancelButton).toEqual({ root: { class: 'my-cancel' } })
+    const replaced = resolveButtonPt('secondary', 'default', resolved.cancelButton)
+    expect(replaced.root.class).toBe('my-cancel')
+    // соседняя кнопка без pt собирается из пресета
+    const plain = resolveButtonPt('secondary', 'default', undefined)
+    expect(plain.root.class).toContain('inline-flex')
   })
 })

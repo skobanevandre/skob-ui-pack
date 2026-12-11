@@ -3,6 +3,7 @@
  * Патч шкурки тесты задают через __setSkobUiSkin, отключение
  * Nuxt-контекста — через __setNoNuxtContext.
  */
+import { ref } from 'vue'
 import type { SkSkinPatch } from '../../src/skin/types'
 
 let skin: SkSkinPatch | undefined
@@ -10,7 +11,11 @@ let noContext = false
 /** Локаль из runtimeConfig (задаётся крюком __setSkobUiLocale). */
 let locale: string | undefined
 
-/** Состояния useState по ключам — как в Nuxt, одно на ключ. */
+/** Состояния useState по ключам — как в Nuxt, одно на ключ.
+ *  Значение — настоящий Vue-ref: компоненты читают состояние в computed и
+ *  шаблонах, где работает только реактивный источник (раньше был плоский
+ *  объект — настоящий computed кэшировал навсегда и переключение locale
+ *  на лету переставало быть видимым). */
 const stateMap = new Map<string, { value: unknown }>()
 
 export function useRuntimeConfig() {
@@ -20,17 +25,19 @@ export function useRuntimeConfig() {
   return { public: { skobUi: { skin, locale } } }
 }
 
-export function useState<T>(key: string, init?: () => T): { value: T } {
+export function useState<T>(key: string, init?: () => T) {
   if (!stateMap.has(key)) {
-    stateMap.set(key, { value: init ? init() : (undefined as T) })
+    stateMap.set(key, ref(init ? init() : (undefined as T)))
   }
   return stateMap.get(key) as { value: T }
 }
 
-/** Минимальный computed: без кэша — вычисление на каждое чтение (тестам хватает). */
-export function computed<T>(getter: () => T): { readonly value: T } {
-  return { get value() { return getter() } }
-}
+/**
+ * computed — настоящий из Vue: объекты-компоненты читают его в ШАБЛОНАХ,
+ * где разворачивание работает только по __v_isRef. Раньше стоял самодельный
+ * без кэша — рендер-тесты (confirmDialogRender) падали на dict.common.
+ */
+export { computed } from 'vue'
 
 /** Тестовый крюк: задать патч шкурки (опция модуля skin/skinFile). */
 export function __setSkobUiSkin(next: SkSkinPatch | undefined) {

@@ -945,17 +945,18 @@ export interface SkConfirmDialogPt {
   footer?: SkPtSection
   /** Крестик закрытия */
   close?: SkPtSection
-  /** Кнопка отмены — секции SkButton (root, icon) поверх её собственного пресета */
+  /** Кнопка отмены — секции SkButton (root, icon). Слой 2 (композиция): без pt кнопки идут по собственному каскаду; переданный root.class заменяет пресет кнопки целиком */
   cancelButton?: SkButtonPt
-  /** Кнопка подтверждения — секции SkButton (root, icon) поверх её собственного пресета */
+  /** Кнопка подтверждения — секции SkButton (root, icon). Слой 2 (композиция): без pt кнопки идут по собственному каскаду; переданный root.class заменяет пресет кнопки целиком */
   confirmButton?: SkButtonPt
 }
 /**
  * Подтверждение: пресет + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний
  * нет — секции собираются одинаково при каждом вызове. Секции cancelButton
- * и confirmButton имеют форму SkButton: их root и icon уходят во внутренние
- * SkButton поверх их собственного пресета (первый пример пробрасывания pt
- * многоклеточного компонента во вложенные).
+ * и confirmButton имеют форму SkButton и передаются внутренним SkButton как
+ * есть (слой 2 каскада — композиция): pt не передан — секции не выдаются
+ * вовсе и кнопки идут по собственному каскаду; переданный root.class
+ * заменяет пресет кнопки целиком, как любая pt-строка (замена, не мердж).
  */
 export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
   backdrop: { class: string; style?: Record<string, string> }
@@ -965,8 +966,8 @@ export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
   message: { class: string; style?: Record<string, string> }
   footer: { class: string; style?: Record<string, string> }
   close: { class: string; style?: Record<string, string> }
-  cancelButton: SkButtonPt
-  confirmButton: SkButtonPt
+  cancelButton?: SkButtonPt
+  confirmButton?: SkButtonPt
   transition: {
     backdrop: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
     panel: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
@@ -1002,26 +1003,11 @@ export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
       class: (pt?.close?.class ?? preset.close),
       style: pt?.close?.style,
     },
-    cancelButton: {
-      root: {
-        class: (pt?.cancelButton?.root?.class ?? ''),
-        style: pt?.cancelButton?.root?.style,
-      },
-      icon: {
-        class: pt?.cancelButton?.icon?.class,
-        style: pt?.cancelButton?.icon?.style,
-      },
-    },
-    confirmButton: {
-      root: {
-        class: (pt?.confirmButton?.root?.class ?? ''),
-        style: pt?.confirmButton?.root?.style,
-      },
-      icon: {
-        class: pt?.confirmButton?.icon?.class,
-        style: pt?.confirmButton?.icon?.style,
-      },
-    },
+    // Слой 2 (композиция): секции кнопок передаются внутренним SkButton как
+    // есть. Раньше здесь шился объект с root.class ?? '' — пустая строка
+    // побеждала пресет кнопки в resolveButtonPt и оставляла её голой (E26).
+    cancelButton: pt?.cancelButton,
+    confirmButton: pt?.confirmButton,
     transition: preset.transition,
   }
 }
