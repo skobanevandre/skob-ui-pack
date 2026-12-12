@@ -7,6 +7,7 @@
  * читается jiti в setup модуля, а не в рантайме: литеральные классы патча
  * должны попасть в исходники, которые сканирует Tailwind, до сборки CSS.
  */
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createJiti } from 'jiti'
 import { validateSkin, validateSkinComponents } from './validateSkin'
@@ -64,7 +65,20 @@ function skinFromModule(mod: unknown, file: string): { patch: SkSkinPatch; warni
 /** Загрузить файл шкурки: путь (от корня проекта или абсолютный), патч — из `export default`. */
 export async function loadSkinFile(path: string, resolveFrom: string): Promise<{ patch: SkSkinPatch; warnings: string[] }> {
   const filePath = resolve(resolveFrom, path)
-  const jiti = createJiti(import.meta.url)
-  const loaded: unknown = await jiti.import(filePath)
+  let loaded: unknown
+  if (filePath.endsWith('.json')) {
+    // JSON — мимо jiti (G18): нативный импорт JSON кэшируется Node на весь
+    // процесс (ESM-кэш опциями jiti не отключается), и повторная загрузка
+    // после правки файла отдавала старую шкурку. Читаем с диска как данные.
+    loaded = JSON.parse(readFileSync(filePath, 'utf8'))
+  } else {
+    // Кэши jiti выключены (G18): moduleCache у jiti общий между инстансами и
+    // переживает рестарт Nuxt внутри того же процесса — после правки skinFile
+    // setup перезапускался, но jiti.import отдавал старый модуль, и шкурка
+    // оставалась прежней до убийства процесса dev. Файл читается один раз за
+    // setup — кэшировать нечего.
+    const jiti = createJiti(import.meta.url, { moduleCache: false, fsCache: false })
+    loaded = await jiti.import(filePath)
+  }
   return skinFromModule(loaded, filePath)
 }

@@ -16,6 +16,7 @@ vi.mock('@nuxt/kit', () => ({
   createResolver: vi.fn(),
   addComponent: vi.fn(),
   addImportsDir: vi.fn(),
+  addTemplate: vi.fn(),
 }))
 
 const runtimeDir = '/tmp/skob-fixture/node_modules/skob-ui/src/runtime'

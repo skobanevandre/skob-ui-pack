@@ -57,6 +57,7 @@ export default defineNuxtConfig({
     prefix: 'Sk',       // component name prefix
     skin: {},           // skin patch over the default (layer 3): roles and sections
     skinFile: './skin.json', // skin file; inline `skin` wins over the file
+    skins: ['light', 'midnight'], // ready-made skins for runtime switching (setSkSkin)
     locale: 'ru',       // component texts locale: 'ru' | 'en'
   },
 })
@@ -66,7 +67,8 @@ export default defineNuxtConfig({
 |---|---|---|
 | `prefix` | `'Sk'` | Component name prefix: `SkButton`, `SkInput`… |
 | `skin` | `{}` | Skin patch (cascade layer 3, see "The skin" below): roles in `defaults` and section strings in `components`, a delta over the default skin |
-| `skinFile` | — | Skin file — TS (`export default { ... } satisfies SkSkinPatch`) or JSON; path from the project root. Inline `skin` wins over the file. Editing the file restarts the dev server, but the skin may stay stale until the dev process is fully restarted (see "The skin") |
+| `skinFile` | — | Skin file — TS (`export default { ... } satisfies SkSkinPatch`) or JSON; path from the project root. Inline `skin` wins over the file. Editing the file restarts the dev server and the skin is rebuilt with it |
+| `skins` | `[]` | Slugs of ready-made skins from `skSkins` (`'light'`, `'midnight'`…) that `setSkSkin` can switch between: their kits are built at app build time and shipped in the bundle. An unknown slug is a build error |
 | `locale` | `'ru'` | Locale of built-in component texts — calendar months and weekdays, first day of week, date input mask (`DD.MM.YYYY` / `MM/DD/YYYY`), buttons, empty states, aria labels. An unknown value falls back to `ru` with a console warning |
 
 ## Localization
@@ -212,14 +214,21 @@ A full skin (the default and the themes) carries all 37 roles. Old alias
 names (pre-roles canon) in patches keep working with a deprecation warning
 and a remap to the successor role — supported until 0.10, then an error.
 
-Editing `skinFile` restarts the dev server (the file is watched), but a
-known issue: the markup and CSS may stay with the old skin until the dev
-process is fully restarted — after editing the file, stop the dev server
-entirely and start it again.
+Editing `skinFile` restarts the dev server (the file is watched) and the
+skin is rebuilt with it — no separate process restart is needed.
 
-`useSkSkin()` reads the active resolved skin in your own code, and
-`setSkSkinPatch(patch)` switches skins at runtime — every component
-repaints itself (this is how the docs site's skin picker works).
+**The skin build rule.** The skin is data, and its assembly (substituting
+roles into strings) happens only before the page is shown: at project start
+and at page load — for every kit you can switch between, all at once. After
+the page is shown the assembly never runs: opening a dialog, changing the
+theme — it is all picking a ready-made kit, not assembling one.
+
+`useSkSkin()` returns the ready kit of the active skin (nothing is
+assembled per call). Switching to a ready-made skin — `setSkSkin(slug)`:
+components repaint themselves (this is how the docs site's skin picker
+works). An arbitrary runtime patch, `setSkSkinPatch(patch)`, remains the
+skin editor's tool (`/skin` on the docs site): the kit for it is assembled
+once per call.
 
 ## The button skin excerpt
 
@@ -335,24 +344,40 @@ export default defineNuxtPlugin(() => {
 
 ## Ready-made skins
 
-Besides the default dark skin, the pack ships seven ready-made ones — the
-former themes (`midnight`, `carbon`, `ember`, `light`, `mist`, `paper`,
-`crisp`), exported from `skob-ui/skin` as `skSkins`. Each is a complete set
-of 37 roles: same component strings, different role values — colors,
-radii, shadows.
+Besides the default dark skin, the pack ships ready-made ones — `midnight`,
+`carbon`, `ember`, `light`, `mist`, `paper`, `crisp` and the donor reference
+clone `trademind`, — exported from `skob-ui/skin` as `skSkins`. Each is a
+complete set of 37 roles: the classic skins share the same component
+strings, differing in role values — colors, radii, shadows.
 
-Switching is runtime and reactive: feed the patch to `setSkSkinPatch` and
-every component repaints without a reload (the docs site's header picker
-does exactly this):
+Switching is runtime and reactive, with no assembly: list the slugs in the
+`skins` option and the module builds their kits at startup (together with
+the CSS classes in safelist/`@source inline`); switching is `setSkSkin`
+(auto-imported in Nuxt):
 
 ```ts
-import { skSkins } from 'skob-ui/skin'
-import { setSkSkinPatch } from '#imports' // auto-imported in Nuxt
-
-setSkSkinPatch(skSkins.midnight) // midnight
-setSkSkinPatch(skSkins.paper)    // paper
-setSkSkinPatch(undefined)        // back to the default skin
+export default defineNuxtConfig({
+  skobUi: { skins: ['midnight', 'light'] },
+})
 ```
+
+```vue
+<script setup>
+function toMidnight() {
+  setSkSkin('midnight') // components repaint themselves
+}
+function backToActive() {
+  setSkSkin('default') // the active skin: default + your skin/skinFile patch
+}
+</script>
+```
+
+A skin that is not in `skins` — `setSkSkin` will not switch to it and will
+print a console error explaining how to fix that: the CSS for such a skin
+does not exist, and the components would lose their colors. An arbitrary
+runtime patch remains the editor's tool — `setSkSkinPatch(patch)` (warns
+once per session in dev); returning to the active skin is
+`setSkSkin('default')`.
 
 What the skins look like — the docs site's
 [skin editor](https://ui.skobanev.ru/skin): the component tree, editable

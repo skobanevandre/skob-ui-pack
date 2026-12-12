@@ -5,30 +5,38 @@
  * Что делает:
  * 1. регистрирует компоненты из runtime/components с опцией префикса (`Sk` по умолчанию);
  * 2. подключает автоимпорт composables и resolve-функций пресетов;
- * 3. смешивает патч шкурки потребителя (опция `skin` или файл `skinFile`) и
- *    вместе с локалью текстов (опция `locale`) кладёт в runtimeConfig —
- *    useSkSkin() и useSkLocale(); компоненты учитывают их сами;
- * 4. помогает Tailwind увидеть классы пака: TW4 — `@source` на runtime-каталог
- *    в css потребителя, TW3 — content-путь. Никаких своих CSS, расширений
- *    темы и safelist у пака нет: шкурка — это строки ванильных классов.
+ * 3. собирает готовые комплекты шкурки при сборке приложения (правило сборки
+ *    шкурки): активную (дефолтная + патч `skin`/`skinFile`) и каждую готовую
+ *    из опции `skins` — и раздаёт их рантайму бандлом (виртуальный модуль
+ *    `#build/skob-ui/skins.mjs`, addTemplate), а не через runtimeConfig
+ *    (payload страниц); переключение в рантайме — выбор готового: setSkSkin;
+ * 4. локаль текстов (опция `locale`) кладёт в runtimeConfig — useSkLocale();
+ * 5. помогает Tailwind увидеть классы всех комплектов: TW4 — `@source` на
+ *    runtime-каталог + `@source inline` в css потребителя, TW3 — content-путь
+ *    и safelist. Никаких своих CSS, расширений темы у пака нет: шкурка — это
+ *    строки ванильных классов.
  */
-import { readdirSync, existsSync } from 'node:fs'
+import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { relative, resolve, dirname } from 'node:path'
 import {
   addComponent,
-  addImportsDir,
+  addImports,
+  addTemplate,
   createResolver,
   defineNuxtModule,
   logger
 } from '@nuxt/kit'
 import type { Nuxt } from '@nuxt/schema'
 import { loadSkinFile, } from './skin/loader'
-import { patchSkin, resolveSkin } from './skin/resolveSkin'
+import { patchSkin } from './skin/resolveSkin'
 import { expandSkinDefaults } from './skin/deriveRoles'
 import { remapLegacyPatch, usedLegacyTokens } from './skin/legacyAliases'
 import { validateSkin, validateSkinComponents } from './skin/validateSkin'
 import { defaultSkin } from './skin/defaultSkin'
+import { buildSkinKit } from './skin/kits'
+import type { SkSkinKitComponents } from './skin/kits'
+import { skSkins } from './skins/themes'
 import type { SkSkinPatch } from './skin/types'
 import type { SkLocale } from './runtime/locales/types'
 
@@ -42,13 +50,15 @@ export interface ModuleOptions {
   skin?: SkSkinPatch
   /** Файл шкурки (`export default { defaults, components } satisfies SkSkinPatch`, TS/JSON), путь от корня проекта. Инлайн `skin` поверх файла. */
   skinFile?: string
+  /** Слаги готовых шкурок из skSkins для переключения на лету (`setSkSkin`): их комплекты собираются на сборке и едут в бандле. */
+  skins?: string[]
   /** Локаль текстов компонентов (`'ru' | 'en'`), default `'ru'`. Переключение на лету — `useSkLocale().locale.value`. */
   locale?: SkLocale
 }
 
 declare module '@nuxt/schema' {
   interface PublicRuntimeConfig {
-    skobUi?: { skin?: SkSkinPatch; locale?: SkLocale }
+    skobUi?: { locale?: SkLocale }
   }
 }
 
@@ -105,20 +115,20 @@ function hasTw3Module(nuxt: Nuxt): boolean {
 }
 
 /**
- * Все классы активной шкурки одним списком — без дублей. Шкурка резолвится
- * при сборке, а Tailwind потребителя видит только исходники: классы с
- * головами, которых нет в исходниках (text-… из алиаса с bg-головой),
+ * Все классы дерева components одним списком — без дублей. Комплекты
+ * резолвятся при сборке, а Tailwind потребителя видит только исходники:
+ * классы с головами, которых нет в исходниках (text-… из роли с bg-головой),
  * он сам не сгенерирует — поэтому список сдаётся в safelist (TW3) и
- * @source inline (TW4).
+ * @source inline (TW4). Экспортирована для тестов (tests/skinKits.test.ts).
  */
-function skinClassList(skin: { defaults: Record<string, string>; components: unknown }): string[] {
+export function skinClassList(components: unknown | unknown[]): string[] {
   const out: string[] = []
   const walk = (node: unknown): void => {
     if (typeof node === 'string') out.push(...node.split(' '))
     else if (Array.isArray(node)) node.forEach(walk)
     else if (node && typeof node === 'object') Object.values(node).forEach(walk)
   }
-  walk(skin.components)
+  walk(components)
   return [...new Set(out.filter(Boolean))]
 }
 
@@ -132,6 +142,29 @@ function collectRawStrings(node: unknown): string[] {
   }
   walk(node)
   return out
+}
+
+/**
+ * Имена рантайм-экспортов исходника: верхнеуровневые
+ * `export function/const/let/class` и переименованные `export { a as b }`.
+ * Статический разбор — файл исполнять нельзя (вне Nuxt не резолвятся
+ * его #imports/#build). Экспорты типов не попадают.
+ */
+function extractExportNames(code: string): string[] {
+  const names = new Set<string>()
+  for (const m of code.matchAll(
+    /^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/gm,
+  )) {
+    names.add(m[1] ?? '')
+  }
+  for (const m of code.matchAll(/^export\s*\{([^}]*)\}/gm)) {
+    for (const part of (m[1] ?? '').split(',')) {
+      const name = part.trim().split(/\s+as\s+/).pop()?.trim()
+      if (name && /^[A-Za-z_$][\w$]*$/.test(name)) names.add(name)
+    }
+  }
+  names.delete('')
+  return [...names]
 }
 
 /**
@@ -200,6 +233,7 @@ export default defineNuxtModule<ModuleOptions>({
   defaults: {
     prefix: 'Sk',
     skin: {},
+    skins: [],
     locale: 'ru'
   },
   async setup(options, nuxt) {
@@ -245,10 +279,8 @@ export default defineNuxtModule<ModuleOptions>({
       throw new Error(`skob-ui: патч шкурки (components) некорректен:\n- ${componentsCheck.join('\n- ')}`)
     }
     const knownSkin: SkSkinPatch | undefined = skin
-    // Активная шкурка целиком резолвится при сборке: её классы уходят в
-    // safelist TW3 и @source inline TW4 (см. skinClassList). Резолв — по
-    // расширенной карте: слоты + производные роли (on-*, *-subtle) +
-    // legacy-алиасы (expandSkinDefaults).
+    // Активная шкурка валидируется целиком: недостающие слоты полной шкурки
+    // (NOT NULL) — ошибка сборки потребителя, не молчаливый пропуск.
     const mergedSkin = patchSkin(defaultSkin, knownSkin)
     const mergedCheck = validateSkin(mergedSkin, { requireAll: true })
     if (mergedCheck.errors.length) {
@@ -259,7 +291,44 @@ export default defineNuxtModule<ModuleOptions>({
     if (legacyTokens.length) {
       logger.warn(`skob-ui: в строках шкурки используются устаревшие алиасы: ${legacyTokens.join(', ')} — замените на роли, поддержка до 0.10`)
     }
-    const skinClasses = skinClassList(resolveSkin(mergedSkin, expandSkinDefaults(mergedSkin.defaults)) as typeof defaultSkin)
+    // Готовые комплекты собираются здесь, при сборке приложения (правило
+    // сборки шкурки): 'default' — активная шкурка (дефолтная + патч
+    // потребителя), остальные — слаги из опции `skins` (реестр skSkins).
+    // В рантайме комплекты только выбираются (setSkSkin), резолва после
+    // показа страницы нет. Опечатка в слаге — ошибка сборки, а не пустой CSS.
+    const skinsRegistry = skSkins as Record<string, SkSkinPatch>
+    const kitSlugs: string[] = []
+    for (const slug of options.skins ?? []) {
+      if (typeof slug !== 'string') {
+        throw new Error(`skob-ui: опция skins принимает слаги готовых шкурок (строки), получен элемент типа ${typeof slug}`)
+      }
+      if (!(slug in skinsRegistry)) {
+        throw new Error(`skob-ui: в опции skins неизвестная шкурка «${slug}». Готовые шкурки: ${Object.keys(skinsRegistry).join(', ')}`)
+      }
+      if (!kitSlugs.includes(slug)) kitSlugs.push(slug)
+    }
+    const kits: Record<string, SkSkinKitComponents> = { default: buildSkinKit(knownSkin) }
+    const kitMerged: Array<Record<string, string>> = [mergedSkin.defaults]
+    for (const slug of kitSlugs) {
+      const merged = patchSkin(defaultSkin, skinsRegistry[slug])
+      const kitCheck = validateSkin(merged, { requireAll: true })
+      if (kitCheck.errors.length) {
+        throw new Error(`skob-ui: готовая шкурка «${slug}» некорректна:\n- ${kitCheck.errors.join('\n- ')}`)
+      }
+      kits[slug] = buildSkinKit(skinsRegistry[slug])
+      kitMerged.push(merged.defaults)
+    }
+    // Единый список классов всех комплектов — в safelist TW3 и @source inline
+    // TW4 (см. skinClassList): Tailwind не видит головы ролей в исходниках.
+    // Кроме строк компонентов — голые значения расширенной карты (слоты,
+    // производные, legacy): роль без потребителей в строках (surface-base,
+    // G22) всё равно должна собрать свой CSS.
+    const skinClasses = [...new Set([
+      ...Object.values(kits).flatMap((components) => skinClassList(components)),
+      ...kitMerged.flatMap((defaults) => Object.values(expandSkinDefaults(defaults))).flatMap(
+        (value) => typeof value === 'string' ? value.split(' ') : [],
+      ),
+    ].filter(Boolean))]
 
     // Локаль текстов компонентов: опечатка должна кричать, а не молча
     // оставлять русский. Неизвестное значение — базовый ru с warning'ом.
@@ -279,17 +348,48 @@ export default defineNuxtModule<ModuleOptions>({
       })
     }
 
-    // 2. Автоимпорт composables (useSkSkin) и утилит пресетов (passThrough)
-    addImportsDir(resolver.resolve('./runtime/composables'))
-    addImportsDir(resolver.resolve('./runtime/utils'))
+    // 2. Автоимпорт composables (useSkSkin, setSkSkin…) и утилит пресетов
+    //    (resolveButtonPt…) — поимённо; имена снимаются статическим разбором
+    //    экспортов. addImportsDir здесь не работал никогда: скан Nuxt не
+    //    включает node_modules (файлы отсеиваются ignore-паттернами проекта),
+    //    и автоимпорты пака у потребителя молча не регистрировались.
+    for (const dir of ['./runtime/composables', './runtime/utils']) {
+      const dirPath = resolver.resolve(dir)
+      for (const file of readdirSync(dirPath)) {
+        if (!file.endsWith('.ts') || file.endsWith('.d.ts')) continue
+        const filePath = resolver.resolve(dir, file)
+        const names = extractExportNames(readFileSync(filePath, 'utf8'))
+        if (names.length) {
+          // элемент imports:extend — плоский { name, as, from }: групповая
+          // форма { from, imports } хуком не разбирается (as/name теряются)
+          addImports(names.map((name) => ({ name, as: name, from: filePath })))
+        }
+      }
+    }
 
-    // 3. Шкурка и локаль — в runtimeConfig (для useSkSkin() и useSkLocale())
+    // 3. Локаль — в runtimeConfig (для useSkLocale()); шкурка туда не
+    //    попадает: public runtimeConfig уходит в payload каждой страницы.
+    //    Готовые комплекты раздаёт бандл — виртуальный модуль ниже (3a).
     const publicConfig = nuxt.options.runtimeConfig.public as Record<string, unknown>
     publicConfig.skobUi = {
       ...(publicConfig.skobUi as Record<string, unknown> | undefined),
-      skin: knownSkin,
       locale
     }
+
+    // 3a. Готовые комплекты — в бандл сервера и клиента (addTemplate,
+    //     алиас #build/skob-ui/skins.mjs): useSkSkin() выбирает комплект по
+    //     реактивному слагу, setSkSkin() переключает — резолва в рантайме нет.
+    //     write: true — файл физически в buildDir: его импортирует и vite
+    //     (клиент), и nitro (сервер), виртуальной раздачи им не нужно.
+    addTemplate({
+      filename: 'skob-ui/skins.mjs',
+      write: true,
+      getContents: () =>
+        '// СГЕНЕРИРОВАНО модулем skob-ui при сборке: готовые комплекты шкурок\n' +
+        '// (роли подставлены, строки — ванильный Tailwind). Пересоздаётся при\n' +
+        '// каждом запуске dev/build — руками не править.\n' +
+        `export const skSkinKits = ${JSON.stringify(kits)}\n`,
+    })
 
     // 4. TW3: content-путь на исходники пака — чтобы Tailwind увидел наши
     //    классы-строки. Никаких theme.extend и safelist: строки шкурки —
@@ -332,7 +432,7 @@ export default defineNuxtModule<ModuleOptions>({
     logger.info(
       `skob-ui: префикс «${prefix}», компонентов: ${components.length}, ` +
       `шкурка: ${options.skinFile ? `файл ${options.skinFile}` : 'nuxt.config'}, ` +
-      `локаль: ${locale}`
+      `готовых шкурок: ${kitSlugs.length}, локаль: ${locale}`
     )
   }
 })

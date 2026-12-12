@@ -23,6 +23,14 @@ declare module '#imports' {
   export function useState<T>(key?: string, init?: () => T | Ref<T>): Ref<T>
 }
 
+declare module '#build/skob-ui/skins.mjs' {
+  /** Готовые комплекты шкурки: слаг -> раздел components (строки с
+   *  подставленными ролями). Содержимое генерирует модуль при сборке:
+   *  'default' — активная шкурка (дефолтная + патч потребителя),
+   *  остальные — слаги опции `skins`. */
+  export const skSkinKits: Record<string, typeof import('../../skin/defaultSkin')['defaultSkin']['components']>
+}
+
 interface ImportMeta {
   dev?: boolean
   client?: boolean
