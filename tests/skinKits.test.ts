@@ -169,7 +169,7 @@ describe('правило сборки: рантайм выбирает гото�
     setSkSkin('paper')
     expect(useSkSkin()).toBe(before)
     expect(error).toHaveBeenCalledTimes(1)
-    expect(String(error.mock.calls[0]?.[0])).toContain('skins')
+    expect(String(error.mock.calls[0]?.[0])).toContain('Готовые шкурки')
     error.mockRestore()
   })
 

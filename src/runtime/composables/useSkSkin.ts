@@ -1,16 +1,18 @@
 /**
  * @file src/runtime/composables/useSkSkin.ts
  * Активная шкурка skob-ui: готовый комплект из сборки (правило сборки
- * шкурки: резолв выполняется до показа страницы — в setup модуля; здесь
- * только выбор готового, без patchSkin/resolveSkin на вызове).
+ * шкурки: резолв выполняется до показа страницы, при сборке приложения;
+ * здесь только выбор готового, без patchSkin/resolveSkin на вызове).
  *
- * Комплекты лежит в виртуальном модуле #build/skob-ui/skins.mjs, который
- * генерирует модуль при сборке: 'default' — активная шкурка (дефолтная +
- * патч потребителя skin/skinFile), остальные — слаги из опции `skins`.
+ * Комплекты лежат в бандле: у потребителя пака — виртуальный модуль
+ * #build/skob-ui/skins.mjs (его генерирует модуль: 'default' — активная
+ * шкурка, дефолтная + патч skin/skinFile, остальные — слаги из опции
+ * `skins`); на сайте-доке — app/utils/skinKits.ts (генератор сайта).
  * Переключение на лету — setSkSkin(slug): компоненты, читающие useSkSkin()
  * внутри computed, перекрашиваются сами. Произвольный патч на лету —
- * setSkSkinPatch(patch): инструмент редактора, комплект резолвится один раз
- * на вызов. Вне Nuxt-контекста (юнит-тесты) — модульная ссылка состояния.
+ * setSkSkinPatch(patch): инструмент редактора (/skin), комплект резолвится
+ * один раз на вызов. Вне Nuxt-контекста (юнит-тесты) — модульная ссылка
+ * состояния.
  */
 import { shallowRef } from 'vue'
 import type { Ref } from 'vue'
@@ -43,15 +45,16 @@ function skinSlugRef(): Ref<string> {
   }
 }
 
-/** Переключить на готовую шкурку из сборки: 'default' (активная шкурка:
- *  дефолтная + патч потребителя) или слаг из опции модуля `skins`.
+/** Переключить на готовую шкурку из сборки: 'default' или слаг из готовых.
  *  Шкурки нет в сборке — переключения нет, в консоли ошибка с подсказкой:
- *  классов такой шкурки в CSS нет, компоненты остались бы без цветов. */
+ *  классов такой шкурки в CSS нет, компоненты остались бы без цветов
+ *  (в паке готовые шкурки включает опция skins модуля, на сайте-доке —
+ *  генератор scripts/generate-skin-safelist.ts). */
 export function setSkSkin(slug: string): void {
   if (!Object.hasOwn(skSkinKits, slug)) {
     console.error(
       `[skob-ui] шкурка «${slug}» не включена в сборку — переключение отклонено. ` +
-      `Добавьте слаг в опцию skins модуля (nuxt.config: skobUi: { skins: ['${slug}'] }). ` +
+      `Готовые шкурки включаются при сборке приложения. ` +
       `В сборке есть: ${Object.keys(skSkinKits).join(', ')}`,
     )
     return
@@ -61,9 +64,9 @@ export function setSkSkin(slug: string): void {
 
 /** Произвольный патч поверх дефолтной — инструмент редактора (/skin):
  *  комплект резолвится здесь, один раз на вызов, а не на вызове useSkSkin.
- *  В dev — предупреждение один раз за сессию: для готовых шкурок нужны
- *  `skins` + setSkSkin; возврат к готовой — setSkSkin('default'). На сервере
- *  вызов игнорируется: состояние активной шкурки там — на запрос.
+ *  В dev — предупреждение один раз за сессию: для готовых шкурок нужен
+ *  setSkSkin; возврат к готовой — setSkSkin('default'). На сервере вызов
+ *  игнорируется: состояние активной шкурки там — на запрос.
  *  Legacy-ключи патча (бывшие алиасы) ремэпятся на роли-преемники —
  *  поддержка до 0.10. */
 export function setSkSkinPatch(patch: SkSkinPatch | undefined): void {
@@ -76,7 +79,7 @@ export function setSkSkinPatch(patch: SkSkinPatch | undefined): void {
     patchWarnShown = true
     console.warn(
       '[skob-ui] setSkSkinPatch собирает шкурку на клиенте — это инструмент редактора. ' +
-      'Для готовых шкурок задайте опцию skins модуля и переключайте setSkSkin(slug); ' +
+      'Для готовых шкурок переключайте setSkSkin(slug); ' +
       "возврат к активной шкурке — setSkSkin('default')",
     )
   }
@@ -84,9 +87,9 @@ export function setSkSkinPatch(patch: SkSkinPatch | undefined): void {
 }
 
 /** Активная шкурка: готовый комплект (строки с подставленными ролями) —
- *  раздел components; defaults — через `skob-ui/skin`. Ссылки на комплекты
- *  стабильны между вызовами; вызов внутри computed компонента делает его
- *  реактивным к setSkSkin. */
+ *  раздел components; defaults — через skinDefault/skinThemes. Ссылки на
+ *  комплекты стабильны между вызовами; вызов внутри computed компонента
+ *  делает его реактивным к setSkSkin. */
 export function useSkSkin(): SkSkinComponents {
   const slug = skinSlugRef().value
   if (slug === PATCH_SLUG) {
