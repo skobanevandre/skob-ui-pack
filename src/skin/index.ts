@@ -1,7 +1,7 @@
 /**
  * @file src/skin/index.ts
  * Публичный барель шкурок (экспорт сабпаса `skob-ui/skin`):
- * формат, резолвер, дефолтная шкурка и восемь готовых шкурок-тем.
+ * формат, резолвер, дефолтная шкурка и семь готовых шкурок-тем.
  */
 export { defaultSkin } from './defaultSkin'
 export { patchSkin, resolveSkin } from './resolveSkin'
