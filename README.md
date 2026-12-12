@@ -344,11 +344,11 @@ export default defineNuxtPlugin(() => {
 
 ## Ready-made skins
 
-Besides the default dark skin, the pack ships ready-made ones — `midnight`,
-`carbon`, `ember`, `light`, `mist`, `paper`, `crisp` and the donor reference
-clone `trademind`, — exported from `skob-ui/skin` as `skSkins`. Each is a
-complete set of 37 roles: the classic skins share the same component
-strings, differing in role values — colors, radii, shadows.
+Besides the default dark skin, the pack ships seven ready-made ones —
+`midnight`, `carbon`, `ember`, `light`, `mist`, `paper`, `crisp`, —
+exported from `skob-ui/skin` as `skSkins`. Each is a complete set of 37
+roles: the skins share the same component strings, differing in role
+values — colors, radii, shadows.
 
 Switching is runtime and reactive, with no assembly: list the slugs in the
 `skins` option and the module builds their kits at startup (together with
