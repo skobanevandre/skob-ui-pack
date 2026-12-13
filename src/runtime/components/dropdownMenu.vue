@@ -16,7 +16,10 @@ const skin = computed(() => useSkSkin().dropdownMenu)
  * триггера и панели закрывают её. Панель телепортируется в body и
  * позиционируется fixed под триггером: не клипается overflow-контейнерами,
  * при нехватке места снизу открывается вверх, держится у триггера на
- * scroll/resize. Слой z-[9985]: выше диалогов (7990/8000) — меню работает
+ * scroll/resize. Проп visibleItems ограничивает высоту панели: видно
+ * столько пунктов, сколько задано (разделитель считается строкой наравне
+ * с пунктами), остальное скроллится внутри; без пропа потолка нет.
+ * Слой z-[9985]: выше диалогов (7990/8000) — меню работает
  * и внутри них, ниже тостера (9990).
  * Пункт — данные: label, иконка из реестра SkIcon, value (identity события
  * select; по умолчанию label), disabled, danger (разрушительное действие
@@ -38,6 +41,8 @@ interface Props {
   items?: SkDropdownMenuItem[]
   /** Меню отключено: триггер не отвечает, открытая панель закрывается */
   disabled?: boolean
+  /** Сколько пунктов видно в панели без прокрутки; разделитель считается строкой наравне с пунктами */
+  visibleItems?: number
   /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
   pt?: SkDropdownMenuPt
 }
@@ -45,6 +50,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   items: () => [],
   disabled: false,
+  visibleItems: undefined,
   pt: undefined,
 })
 
@@ -84,7 +90,7 @@ const itemResolved = (item: SkDropdownMenuItem) =>
 /** Ключ пункта в v-for: value, затем label, затем индекс (у разделителей) */
 const itemKey = (item: SkDropdownMenuItem, index: number) => String(item.value ?? item.label ?? index)
 
-/** Fixed-позиция панели: считается от триггера при открытии */
+/** Fixed-позиция панели: считается от триггера при открытии; visibleItems задаёт высоту в строках */
 const panelStyle = ref<Record<string, string>>({ top: '-9999px', left: '-9999px' })
 
 /** Ставит панель под триггер, прижимая к краям экрана; при нехватке места снизу — над ним */
@@ -93,13 +99,22 @@ const updatePosition = () => {
   if (!anchor) return
   const rect = anchor.getBoundingClientRect()
   const panelWidth = panelRef.value?.offsetWidth ?? 180
-  const panelHeight = panelRef.value?.offsetHeight ?? 0
+  // Высоту панели берём с учётом лимита visibleItems: замер DOM-высоты до
+  // применения inline-maxHeight дал бы натуральную (полную) высоту, и решение
+  // «открыть вверх» считалось бы по неверной высоте
+  const naturalHeight = panelRef.value?.offsetHeight ?? 0
+  const maxHeight = props.visibleItems ? props.visibleItems * 36 + 8 : null
+  const panelHeight = maxHeight === null ? naturalHeight : Math.min(naturalHeight, maxHeight)
   const spaceBelow = window.innerHeight - rect.bottom
   const openUp = spaceBelow < panelHeight + 8 && rect.top > panelHeight + 8
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - panelWidth - 8))
   panelStyle.value = {
     top: `${openUp ? rect.top - panelHeight - 4 : rect.bottom + 4}px`,
     left: `${left}px`,
+    // Потолок высоты — инлайном на панели: панель телепортируется в body, а
+    // секция pt panel заменяет классы пресета целиком, инлайн-стиль доходит
+    // при любом pt; overflow даёт скролл внутри панели (в пресете его нет)
+    ...(maxHeight === null ? {} : { maxHeight: `${maxHeight}px`, overflowY: 'auto' }),
   }
 }
 
