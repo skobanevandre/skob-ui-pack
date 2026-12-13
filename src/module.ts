@@ -43,6 +43,31 @@ import type { SkLocale } from './runtime/locales/types'
 /** Локали пака — для проверки опции `locale` на опечатки. */
 const skLocales: readonly SkLocale[] = ['ru', 'en']
 
+/** Шаблон сгенерированной декларации типов к skins.mjs (3b в setup).
+ *  Зачем: у потребителя импорт #build/skob-ui/skins.mjs резолвится в
+ *  настоящий сгенерированный файл, и TS выводит тип из JS-литерала —
+ *  объект с перечисленными ключами без индексной подписи. Обращение
+ *  useSkSkin() к skSkinKits[slug] (слаг — произвольная строка) законно
+ *  в рантайме, но у потребителя становится ошибкой TS7053 (в typecheck
+ *  пака ошибки нет: файла skins.mjs в репо нет, импорт резолвится в
+ *  шим src/types/imports.d.ts с индексной подписью). Сосед skins.d.mts
+ *  перекрывает вывод из JS: Record<string, …> легализует строковый
+ *  индекс, выписанный default оставляет ключ известным. Расширение
+ *  именно d.mts: для .mjs TS берёт только пару d.mts — сосед d.ts
+ *  игнорируется (проверено tsc 5.9). Слаги комплектов в тип не
+ *  выписываются — состав меняется от сборки к сборке; тип раздела
+ *  components берётся сабпасом skob-ui/skin (единый источник правды,
+ *  не копия структуры). */
+export const skinsDtsTemplate = {
+  filename: 'skob-ui/skins.d.mts',
+  contents:
+    '// СГЕНЕРИРОВАНО модулем skob-ui при сборке: типы к skins.mjs. Руками не править.\n' +
+    '// Record<string, …> — индексная подпись: обращение skSkinKits[slug] по\n' +
+    '// произвольной строке законно; default выписан отдельно — ключ известен.\n' +
+    "type SkSkinKitComponents = typeof import('skob-ui/skin')['defaultSkin']['components']\n" +
+    'export const skSkinKits: Record<string, SkSkinKitComponents> & { default: SkSkinKitComponents }\n',
+}
+
 export interface ModuleOptions {
   /** Префикс имён компонентов: `SkButton` при `Sk`. */
   prefix?: string
@@ -389,6 +414,16 @@ export default defineNuxtModule<ModuleOptions>({
         '// (роли подставлены, строки — ванильный Tailwind). Пересоздаётся при\n' +
         '// каждом запуске dev/build — руками не править.\n' +
         `export const skSkinKits = ${JSON.stringify(kits)}\n`,
+    })
+
+    // 3b. Типы к skins.mjs — сосед skins.d.mts: без него TS потребителя
+    //     выводит тип из JS-литерала (ключи только существующих комплектов,
+    //     без индексной подписи) и useSkSkin() падает у него с TS7053.
+    //     Полная механика — в docblock skinsDtsTemplate.
+    addTemplate({
+      filename: skinsDtsTemplate.filename,
+      write: true,
+      getContents: () => skinsDtsTemplate.contents,
     })
 
     // 4. TW3: content-путь на исходники пака — чтобы Tailwind увидел наши

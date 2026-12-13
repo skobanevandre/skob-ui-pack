@@ -5,7 +5,7 @@ import { join, relative, dirname } from 'node:path'
 // module.ts при импорте исполняет defineNuxtModule — vi.mock ниже даёт
 // заглушку; vitest поднимает мок выше импортов, поэтому порядок текстом
 // не влияет на поведение
-import { createTw4InjectPlugin } from '../src/module'
+import { createTw4InjectPlugin, skinsDtsTemplate } from '../src/module'
 
 const { warn } = vi.hoisted(() => ({ warn: vi.fn() }))
 
@@ -93,5 +93,21 @@ describe('createTw4InjectPlugin (@source-инжекция)', () => {
     const result = await plugin.load(file)
     expect(result).toBeNull()
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('skinsDtsTemplate (типы к skins.mjs)', () => {
+  it('файл — именно d.mts: для .mjs TS подхватывает только эту пару, сосед d.ts игнорирует', () => {
+    expect(skinsDtsTemplate.filename).toBe('skob-ui/skins.d.mts')
+  })
+
+  it('индексная подпись Record<string, …> легализует строковый индекс, default остаётся известным', () => {
+    expect(skinsDtsTemplate.contents).toContain(
+      'Record<string, SkSkinKitComponents> & { default: SkSkinKitComponents }',
+    )
+  })
+
+  it('тип раздела components — сабпас skob-ui/skin, не копия структуры', () => {
+    expect(skinsDtsTemplate.contents).toContain("typeof import('skob-ui/skin')['defaultSkin']['components']")
   })
 })
