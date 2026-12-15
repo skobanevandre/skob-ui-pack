@@ -4,6 +4,7 @@ import type { SkStep, SkStepsPt } from '../utils/passThrough'
 import { resolveStepsPt, skNavItemValue } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkSteps — шаги прогресса: лента «круг — линия — круг». Состояния считает
@@ -64,20 +65,20 @@ function onStep(item: SkStep) {
           type="button"
           :disabled="item.disabled"
           :aria-current="isCurrent(i) ? 'step' : undefined"
-          :class="[
+          :class="skTwMerge(
             resolved.item.class,
             isCurrent(i) ? resolved.itemActive.class : '',
             item.disabled ? resolved.disabled.class : '',
-          ]"
+          )"
           :style="[resolved.item.style, isCurrent(i) ? resolved.itemActive.style : undefined]"
           @click="onStep(item)"
         >
           <span
-            :class="[
+            :class="skTwMerge(
               resolved.marker.class,
               isCurrent(i) ? resolved.markerActive.class : '',
               isCompleted(i) ? resolved.markerCompleted.class : '',
-            ]"
+            )"
             :style="[
               resolved.marker.style,
               isCurrent(i) ? resolved.markerActive.style : undefined,

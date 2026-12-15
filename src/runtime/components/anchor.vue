@@ -5,6 +5,7 @@ import { resolveAnchorPt } from '../utils/passThrough'
 import { skAnchorAtBottom, skAnchorTargetScroll } from '../utils/anchorScroll'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkAnchor — оглавление: список ссылок на разделы (элементы с id) с
@@ -195,7 +196,7 @@ function onItem(e: MouseEvent, item: SkAnchorItem) {
         <a
           :href="`#${item.id}`"
           :aria-current="isActive(item) ? 'true' : undefined"
-          :class="[resolved.item.class, isActive(item) ? resolved.itemActive.class : '']"
+          :class="skTwMerge(resolved.item.class, isActive(item) ? resolved.itemActive.class : '')"
           :style="[resolved.item.style, isActive(item) ? resolved.itemActive.style : undefined]"
           @click="(e: MouseEvent) => onItem(e, item)"
         >

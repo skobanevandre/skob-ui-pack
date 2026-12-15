@@ -4,6 +4,7 @@ import type { SkTabItem, SkTabsPt } from '../utils/passThrough'
 import { resolveTabsPt } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkTabs — горизонтальный бар вкладок с v-model и автоскроллом.
@@ -121,7 +122,7 @@ onMounted(() => nextTick(updateScrollState))
           :ref="(el) => registerTabRef(tab.value, el as HTMLElement | null)"
           type="button"
           :disabled="tab.disabled"
-          :class="[resolved.tab.class, props.modelValue === tab.value ? resolved.tabActive.class : '', tab.disabled ? resolved.disabled.class : ''].filter(Boolean).join(' ')"
+          :class="skTwMerge(resolved.tab.class, props.modelValue === tab.value ? resolved.tabActive.class : '', tab.disabled ? resolved.disabled.class : '')"
           :style="[resolved.tab.style, props.modelValue === tab.value ? resolved.tabActive.style : undefined]"
           @click="emit('update:modelValue', tab.value)"
         >

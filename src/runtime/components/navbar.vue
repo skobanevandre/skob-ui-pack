@@ -4,6 +4,7 @@ import type { SkNavItem, SkNavbarPt } from '../utils/passThrough'
 import { resolveNavbarPt, skNavItemValue } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkNavbar — верхнее меню: одна строка «бренд (слот start) — пункты —
@@ -63,11 +64,11 @@ const isActive = (item: SkNavItem) => props.modelValue === skNavItemValue(item)
           :disabled="item.to ? undefined : item.disabled"
           :aria-disabled="item.disabled ? 'true' : undefined"
           :aria-current="isActive(item) ? 'true' : undefined"
-          :class="[
+          :class="skTwMerge(
             resolved.item.class,
             isActive(item) ? resolved.itemActive.class : '',
             item.disabled ? resolved.disabled.class : '',
-          ]"
+          )"
           :style="[resolved.item.style, isActive(item) ? resolved.itemActive.style : undefined]"
           @click="(e: MouseEvent) => onItem(e, item)"
         >

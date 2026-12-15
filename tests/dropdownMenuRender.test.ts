@@ -2,9 +2,10 @@
  * Рендер-тесты SkDropdownMenu: потолок высоты панели от пропа visibleItems,
  * механика как у SkSelect — max-height = visibleItems * 36 + 8 инлайном на
  * панели (строка 36px = py-2 пункта + строка текста, 8px = py-1 панели).
- * Инлайн-стиль доходит при любом pt: секция panel заменяет классы пресета
- * целиком, а стиль панели инлайну не родствен. Без пропа потолка нет — в
- * стиле панели нет ни max-height, ни overflow (в пресете панели скролла нет).
+ * Инлайн-стиль доходит при любом pt: секция panel дополняет классы пресета
+ * (конфликты решает tailwind-merge в пользу pt), а стиль панели инлайну не
+ * родствен. Без пропа потолка нет — в стиле панели нет ни max-height,
+ * ни overflow (в пресете панели скролла нет).
  * Окружение happy-dom — только у этого файла; приложения размонтируются
  * после каждого теста: панель с Transition дорендеривает отложенно, и её
  * патч по стёртому body падает на вставке узла.
@@ -80,10 +81,10 @@ describe('SkDropdownMenu: visibleItems — потолок высоты пане�
     expect(panel.getAttribute('style')).toContain('max-height: 152px')
   })
 
-  it('pt panel со своим классом лимит не теряет: max-height остаётся, пресет заменён', async () => {
+  it('pt panel со своим классом лимит не теряет: max-height остаётся, пресет сохраняется', async () => {
     const panel = await openPanel({ items, visibleItems: 3, pt: { panel: { class: 'w-64' } } })
     expect(panel.getAttribute('style')).toContain('max-height: 116px')
     expect(panel.classList.contains('w-64'), 'класс pt не применился').toBe(true)
-    expect(panel.classList.contains('min-w-[180px]'), 'пресет панели не заменён').toBe(false)
+    expect(panel.classList.contains('min-w-[180px]'), 'пресет панели стёрт').toBe(true)
   })
 })

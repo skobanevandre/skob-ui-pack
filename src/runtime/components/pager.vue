@@ -5,6 +5,7 @@ import { resolvePagerPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkPager — навигация «назад/вперёд»: пара карточек-целей по краям ряда,
@@ -61,7 +62,7 @@ function onSelect(e: MouseEvent, item: SkPagerItem | undefined) {
       :type="prev.to ? undefined : 'button'"
       :disabled="prev.to ? undefined : prev.disabled"
       :aria-disabled="prev.disabled ? 'true' : undefined"
-      :class="[resolved.prev.class, prev.disabled ? resolved.disabled.class : '']"
+      :class="skTwMerge(resolved.prev.class, prev.disabled ? resolved.disabled.class : '')"
       :style="resolved.prev.style"
       @click="(e: MouseEvent) => onSelect(e, prev)"
     >
@@ -80,7 +81,7 @@ function onSelect(e: MouseEvent, item: SkPagerItem | undefined) {
       :type="next.to ? undefined : 'button'"
       :disabled="next.to ? undefined : next.disabled"
       :aria-disabled="next.disabled ? 'true' : undefined"
-      :class="[resolved.next.class, next.disabled ? resolved.disabled.class : '']"
+      :class="skTwMerge(resolved.next.class, next.disabled ? resolved.disabled.class : '')"
       :style="resolved.next.style"
       @click="(e: MouseEvent) => onSelect(e, next)"
     >

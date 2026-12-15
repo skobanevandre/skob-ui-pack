@@ -6,6 +6,7 @@ import { resolvePaginationPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 const skin = computed(() => useSkSkin().pagination)
 
 /**
@@ -98,7 +99,7 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
       <button
         type="button"
         :disabled="isFirst"
-        :class="[resolved.prev.class, isFirst ? skin.disabledPrev : '']"
+        :class="skTwMerge(resolved.prev.class, isFirst ? skin.disabledPrev : '')"
         :style="resolved.prev.style"
         @click="prevPage"
       >
@@ -110,7 +111,7 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
         :key="String(page)"
         type="button"
         :disabled="typeof page !== 'number'"
-        :class="[resolved.page.class, typeof page === 'number' && page === clampedPage ? resolved.current.class : '', typeof page !== 'number' ? resolved.dots.class : '']"
+        :class="skTwMerge(resolved.page.class, typeof page === 'number' && page === clampedPage ? resolved.current.class : '', typeof page !== 'number' ? resolved.dots.class : '')"
         :style="typeof page === 'number' ? resolved.page.style : resolved.dots.style"
         @click="setPage(page)"
       >
@@ -120,7 +121,7 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
       <button
         type="button"
         :disabled="isLast"
-        :class="[resolved.next.class, isLast ? skin.disabledNext : '']"
+        :class="skTwMerge(resolved.next.class, isLast ? skin.disabledNext : '')"
         :style="resolved.next.style"
         @click="nextPage"
       >

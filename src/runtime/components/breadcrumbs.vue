@@ -5,6 +5,7 @@ import { resolveBreadcrumbsPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkBreadcrumbs — хлебные крошки: «предок / … / текущая». Последний пункт —
@@ -85,14 +86,14 @@ const isCurrent = (vi: number) => vi === visible.value.length - 1
           <NuxtLink
             v-if="!isCurrent(vi) && item.to"
             :to="item.to"
-            :class="[resolved.item.class, resolved.itemLink.class]"
+            :class="skTwMerge(resolved.item.class, resolved.itemLink.class)"
             :style="[resolved.item.style, resolved.itemLink.style]"
           >
             {{ item.label }}
           </NuxtLink>
           <span
             v-else
-            :class="[resolved.item.class, isCurrent(vi) ? resolved.current.class : '']"
+            :class="skTwMerge(resolved.item.class, isCurrent(vi) ? resolved.current.class : '')"
             :style="[resolved.item.style, isCurrent(vi) ? resolved.current.style : undefined]"
             :aria-current="isCurrent(vi) ? 'page' : undefined"
           >

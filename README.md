@@ -151,11 +151,13 @@ or `bg-[rgb(r_g_b)]`.
    passed for the buttons, they follow their own cascade).
 3. **Patch** — the module's `skin` option or a `skinFile`: a delta over the
    skin. Override one role (`defaults.accent`) — every string referencing it
-   repaints; override a section string (`components.button.base`) — the
-   whole string is replaced.
-4. **pt** — classes on a specific instance in code: a passed section
-   replaces the skin string entirely (`pt: { root: { class: 'w-full …' } }`
-   — bring every class you want to keep along).
+   repaints; pass a section string (`components.button.base`) — it adds to
+   the skin string, and tailwind-merge resolves conflicting classes of the
+   same Tailwind group in favor of the patch.
+4. **pt** — classes on a specific instance in code: a passed section adds
+   to the skin string (`pt: { root: { class: 'w-full' } }` — a single delta
+   is enough; a conflicting class of the same group is resolved by
+   tailwind-merge in favor of pt, the rest of the skin classes stay).
 
 Layers 3–4 are deltas only: they describe the differences from what the
 layers below define. A bare component is the zero point, not a layer:
@@ -171,7 +173,7 @@ skobUi: {
 ```
 
 ```ts
-// Layer 3: or replace section strings per component
+// Layer 3: or add to section strings per component
 skobUi: {
   skin: {
     components: {

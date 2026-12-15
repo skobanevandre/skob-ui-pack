@@ -7,6 +7,7 @@ import { useSkLocale } from '../composables/useSkLocale'
 import { useSkModalLock } from '../composables/useSkModalLock'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 const skin = computed(() => useSkSkin().commandPalette)
 
 /**
@@ -254,7 +255,7 @@ onUnmounted(() => {
                 v-if="item.disabled"
                 type="button"
                 :aria-disabled="true"
-                :class="[resolved.item.class, resolved.disabled.class]"
+                :class="skTwMerge(resolved.item.class, resolved.disabled.class)"
                 :style="resolved.item.style"
               >
                 <SkIcon
@@ -270,7 +271,7 @@ onUnmounted(() => {
                 v-else
                 type="button"
                 :data-active="activeItem === item"
-                :class="[resolved.item.class, activeItem === item ? resolved.itemActive.class : '']"
+                :class="skTwMerge(resolved.item.class, activeItem === item ? resolved.itemActive.class : '')"
                 :style="resolved.item.style"
                 @mouseenter="activeIndex = enabled.indexOf(item)"
                 @click="selectActive"

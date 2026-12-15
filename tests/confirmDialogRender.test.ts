@@ -1,7 +1,8 @@
 /**
  * Рендер-тесты SkConfirmDialog (E26): кнопки диалога без pt идут по
  * собственному каскаду (пресет кнопки из шкурки), с pt — переданная строка
- * root.class заменяет пресет кнопки целиком (замена, не мердж). До E26
+ * root.class дополняет пресет кнопки (tailwind-merge: конфликтующие классы
+ * остаются от pt, неконфликтующие классы пресета сохраняются). До E26
  * resolveConfirmDialogPt шил секциям кнопок root.class ?? '' — пустая строка
  * побеждала пресет в resolveButtonPt, и кнопки рендерились голыми (class="").
  * Проверяются обе стороны рендера: SSR (renderToString) и клиент (mount).
@@ -66,11 +67,13 @@ describe('SkConfirmDialog: кнопки в каскаде (E26)', () => {
     expect(confirm).toContain('bg-[#f87171]')
   })
 
-  it('SSR, с pt.cancelButton: строка заменяет пресет кнопки целиком; соседняя кнопка без pt — одета', async () => {
+  it('SSR, с pt.cancelButton: строка дополняет пресет кнопки; соседняя кнопка без pt — одета', async () => {
     const html = await renderSsr({ ...BASE_PROPS, ...PT_CANCEL })
     const cancel = buttonClassInHtml(html, 'Отмена')
     const confirm = buttonClassInHtml(html, 'Подтвердить')
-    expect(cancel).toBe('my-cancel')
+    expect(cancel).toContain('my-cancel')
+    expect(cancel).toContain('inline-flex') // пресет не стёрт
+    expect(cancel).toContain('text-[#c9cdd4]') // цвет severity secondary на месте
     expect(confirm).toContain('inline-flex')
     expect(confirm).toContain('bg-[#f87171]')
   })
@@ -87,11 +90,13 @@ describe('SkConfirmDialog: кнопки в каскаде (E26)', () => {
     expect(confirm).toContain('bg-[#f87171]')
   })
 
-  it('клиент, с pt.cancelButton: строка заменяет пресет кнопки целиком; соседняя кнопка без pt — одета', () => {
+  it('клиент, с pt.cancelButton: строка дополняет пресет кнопки; соседняя кнопка без pt — одета', () => {
     mountClient({ ...BASE_PROPS, ...PT_CANCEL })
     const cancel = buttonClassInDom('Отмена')
     const confirm = buttonClassInDom('Подтвердить')
-    expect(cancel).toBe('my-cancel')
+    expect(cancel).toContain('my-cancel')
+    expect(cancel).toContain('inline-flex') // пресет не стёрт
+    expect(cancel).toContain('text-[#c9cdd4]') // цвет severity secondary на месте
     expect(confirm).toContain('inline-flex')
     expect(confirm).toContain('bg-[#f87171]')
   })

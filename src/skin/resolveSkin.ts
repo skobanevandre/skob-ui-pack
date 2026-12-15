@@ -15,7 +15,15 @@
  * - совпадений нет — токен проходит как есть (неизвестные классы не ломаются).
  * Совпадение ищется по самому длинному алиасу: panel-border сильнее panel.
  * После резолва все строки — ванильный Tailwind; никакого CSS шкурка не несёт.
+ *
+ * Каскад слоёв (дефолтная шкурка → патч → композиция → pt) донаращивает
+ * строку, а не заменяет её целиком: deepMerge при встрече двух строк клеит
+ * их («классы патча после классов базы»), а resolveString после подстановки
+ * ролей прогоняет итог через skTwMerge — конфликтующие классы одной группы
+ * Tailwind (при одинаковых вариантах) остаются только от верхнего слоя,
+ * неконфликтующие сохраняются.
  */
+import { skTwMerge } from '../runtime/utils/skTwMerge'
 import type { SkSkinPatch } from './types'
 
 /** Голова класса: цепочка вариантов (hover:, focus-visible:) и имя утилиты. */
@@ -30,7 +38,9 @@ function classArg(cls: string): string {
 }
 
 function resolveString(str: string, aliases: string[], defaults: Record<string, string | undefined>): string {
-  return str.split(' ').map((token) => {
+  // skTwMerge — на уже разрешённой строке: токены ролей подставлены литералами,
+  // и конфликтующие классы разных слоёв каскада решаются в пользу последнего
+  return skTwMerge(str.split(' ').map((token) => {
     if (!token) return token
     for (const alias of aliases) {
       if (token === alias) return defaults[alias]
@@ -45,12 +55,13 @@ function resolveString(str: string, aliases: string[], defaults: Record<string, 
       }
     }
     return token
-  }).join(' ')
+  }).join(' '))
 }
 
-/** Глубокая подстановка алиасов: строки заменяются, объекты проходятся.
- *  Карта может быть расширенной (производные роли, legacy-алиасы) —
- *  отсутствующие значения пропускают токен как есть. */
+/** Глубокая подстановка алиасов: строки резолвятся и смерджены через
+ *  skTwMerge, объекты проходятся. Карта может быть расширенной
+ *  (производные роли, legacy-алиасы) — отсутствующие значения пропускают
+ *  токен как есть. */
 export function resolveSkin<S>(skin: S, defaults: Record<string, string | undefined>): S {
   const aliases = Object.keys(defaults).sort((a, b) => b.length - a.length)
   const walk = (node: unknown): unknown => {
@@ -77,13 +88,18 @@ function deepMerge(base: unknown, patch: unknown): unknown {
     }
     return out
   }
+  // Строки классов патч ДПОЛНЯЕТ базу (классы патча после классов базы);
+  // конфликты одной группы Tailwind resolveString разрешает через skTwMerge
+  if (typeof base === 'string' && typeof patch === 'string') return [base, patch].filter(Boolean).join(' ')
   return patch
 }
 
 /**
- * Патч поверх шкурки: defaults смешиваются по алиасам, components — глубоко
- * по секциям. Патч выше дефолта, значения патча побеждают; недостающее
- * добирается из базы. Полная замена — патч с полными разделами.
+ * Патч поверх шкурки: defaults смешиваются по алиасам (значение роли
+ * заменяется целиком), components — глубоко по секциям; строки классов
+ * патч дополняет (конфликты решает skTwMerge в пользу патча).
+ * Недостающее добирается из базы. Полная замена строки — не нужна:
+ * конфликтующие классы патча перебивают дефолт сами.
  */
 export function patchSkin<P extends { defaults?: Record<string, string>; components?: unknown }>(
   base: P,

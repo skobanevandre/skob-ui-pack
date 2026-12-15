@@ -5,6 +5,7 @@ import { resolveRatingPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkRating — звёздный рейтинг: ряд звёзд, значение через v-model
@@ -13,10 +14,11 @@ import SkIcon from './icon.vue'
  * сбрасывает в 0. Режим показа (readonly/disabled) — декоративные спаны:
  * звёзды не фокусируются, значение доносит видимый текст потребителя.
  * Наведение показывает оценку до клика.
- * Классы базы и активного состояния склеиваются конкатенацией — обе строки
- * приходят из шкурки и не конфликтуют. Перекраска активной звезды через pt —
- * секция itemActive/iconActive заменяет строку по умолчанию целиком: свою
- * строку потребитель несёт вместе с нужным цветом (important не нужен).
+ * Классы базы и активного состояния склеиваются через skTwMerge:
+ * активная секция дополняет базу, конфликтующие классы остаются от активной.
+ * Перекраска активной звезды через pt — секции itemActive/iconActive
+ * достаточно собственного цветового класса, остальные классы пресета
+ * остаются (important не нужен).
  */
 interface Props {
   /** Текущая оценка: 0 — не оценено */
@@ -103,26 +105,26 @@ function setStarRef(el: unknown, index: number) {
         :aria-checked="props.modelValue === i"
         :aria-label="dict.rating.starAria(i, props.max)"
         :tabindex="i === tabTarget ? 0 : -1"
-        :class="[resolved.item.class, i <= shown ? resolved.itemActive.class : ''].filter(Boolean).join(' ')"
+        :class="skTwMerge(resolved.item.class, i <= shown ? resolved.itemActive.class : '')"
         :style="resolved.item.style"
         @mouseenter="hoverValue = i"
         @click="select(i)"
       >
         <SkIcon
           name="star"
-          :class="[resolved.icon.class, i <= shown ? resolved.iconActive.class : ''].filter(Boolean).join(' ')"
+          :class="skTwMerge(resolved.icon.class, i <= shown ? resolved.iconActive.class : '')"
           :style="resolved.icon.style"
         />
       </button>
       <span
         v-else
-        :class="[resolved.static.class, i <= props.modelValue ? resolved.itemActive.class : ''].filter(Boolean).join(' ')"
+        :class="skTwMerge(resolved.static.class, i <= props.modelValue ? resolved.itemActive.class : '')"
         :style="resolved.static.style"
         aria-hidden="true"
       >
         <SkIcon
           name="star"
-          :class="[resolved.icon.class, i <= props.modelValue ? resolved.iconActive.class : ''].filter(Boolean).join(' ')"
+          :class="skTwMerge(resolved.icon.class, i <= props.modelValue ? resolved.iconActive.class : '')"
           :style="resolved.icon.style"
         />
       </span>

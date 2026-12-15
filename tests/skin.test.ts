@@ -6,6 +6,7 @@ import { patchSkin, resolveSkin } from '../src/skin/resolveSkin'
 import { skSkinComponents, skSkinRoles } from '../src/skin/types'
 import { validateSkin, validateSkinComponents } from '../src/skin/validateSkin'
 import { skSkins } from '../src/skins/themes'
+import { skTwMerge } from '../src/runtime/utils/skTwMerge'
 
 /**
  * Имена, оставшиеся в строке после резолва, — признак недорезолвленной строки.
@@ -188,10 +189,17 @@ describe('patchSkin', () => {
     expect(patched.defaults.accent).toBe(defaultSkin.defaults.accent)
   })
 
-  it('дельта по секциям: строка секции заменяется целиком, остальные остаются', () => {
+  it('дельта по секциям: строка патча дополняет базу, конфликт решает tailwind-merge', () => {
     const patched = patchSkin(defaultSkin, { components: { card: { root: 'rounded-none' } } })
-    expect((patched.components as Record<string, Record<string, string>>).card!.root).toBe('rounded-none')
-    expect((patched.components as Record<string, Record<string, string>>).card!.body).toBe(defaultSkin.components.card.body)
+    const merged = (patched.components as Record<string, Record<string, string>>).card!
+    expect(merged.root).toContain('rounded-none')
+    expect(merged.root).toContain('shadow-1') // неконфликтующие классы базы дописаны
+    expect(merged.body).toBe(defaultSkin.components.card.body) // соседняя секция не задета
+    // после резолва конфликт радиусов решён в пользу патча
+    const resolved = resolveSkin(patched, expandSkinDefaults(patched.defaults)) as typeof defaultSkin
+    expect(resolved.components.card.root).toContain('rounded-none')
+    expect(resolved.components.card.root).not.toContain('rounded-[14px]')
+    expect(resolved.components.card.root).toContain('p-6')
   })
 
   it('резолв после патча: новая роль подставляется в строки шкурки', () => {
@@ -210,6 +218,71 @@ describe('patchSkin', () => {
     expect(remapped.remapped).toEqual(['silver -> accent'])
     const patched = patchSkin(defaultSkin, { defaults: remapped.defaults })
     expect(patched.defaults.accent).toBe('bg-[#ff0000]')
+  })
+})
+
+describe('каскад: патч дополняет строку шкурки, конфликты решает tailwind-merge', () => {
+  // Мини-шкура по сценарию владельца: база с зелёной обводкой через роль,
+  // патч несёт толщину 3px и красный цвет, pt-слой проверяется в passThrough.
+  const miniBase = {
+    defaults: { 'focus-ring': 'outline-green-500' },
+    components: {
+      button: {
+        base: 'inline-flex px-5 uppercase focus-visible:outline-[2px] focus-visible:outline-focus-ring',
+      },
+    },
+  }
+
+  it('сценарий владельца, слои 1+2: толщина патча дополнила базу, база цела', () => {
+    const patched = patchSkin(miniBase as never, {
+      components: { button: { base: 'focus-visible:outline-[3px]' } },
+    })
+    const resolved = resolveSkin(patched, patched.defaults as Record<string, string>) as typeof miniBase
+    const base = (resolved.components as { button: { base: string } }).button.base
+    expect(base).toContain('focus-visible:outline-[3px]') // толщина патча
+    expect(base).toContain('focus-visible:outline-green-500') // цвет дефолта ещё на месте
+    expect(base).not.toContain('focus-visible:outline-[2px]') // дефолтная толщина снята как конфликт
+    expect(base).toContain('inline-flex') // неконфликтующие классы базы целы
+    expect(base).toContain('px-5')
+  })
+
+  it('цвет в патче перебивает цвет дефолта после подстановки ролей (при одном варианте)', () => {
+    const patched = patchSkin(miniBase as never, {
+      components: { button: { base: 'focus-visible:outline-red-500' } },
+    })
+    const resolved = resolveSkin(patched, patched.defaults as Record<string, string>) as typeof miniBase
+    const base = (resolved.components as { button: { base: string } }).button.base
+    expect(base).toContain('focus-visible:outline-red-500')
+    expect(base).not.toContain('outline-green-500')
+    expect(base).toContain('inline-flex')
+  })
+
+  it('патч с токеном роли: focus-visible:outline-danger поверх focus-visible:outline-focus-ring оставляет цвет danger', () => {
+    const patched = patchSkin(defaultSkin, {
+      components: { button: { base: 'focus-visible:outline-danger' } },
+    })
+    const resolved = resolveSkin(patched, expandSkinDefaults(patched.defaults)) as typeof defaultSkin
+    // токен резолвится в литерал роли danger (bg-[#f87171] → outline-[#f87171])
+    expect(resolved.components.button.base).toContain('focus-visible:outline-[#f87171]')
+    expect(resolved.components.button.base).not.toContain('focus-visible:outline-[#b0b8c4]')
+    expect(resolved.components.button.base).toContain('focus-visible:outline-[2px]') // толщина не конфликт
+  })
+})
+
+describe('skTwMerge: переопределение конфликта font-size → leading', () => {
+  it('leading-none при text-[11px] сохраняется: arbitrary text задаёт только font-size, .leading-* в CSS позже', () => {
+    expect(skTwMerge('leading-none text-[11px]')).toBe('leading-none text-[11px]')
+  })
+
+  it('конфликты внутри одной группы работают как раньше: text-sm → text-lg, leading-none → leading-6', () => {
+    expect(skTwMerge('text-sm text-lg')).toBe('text-lg')
+    expect(skTwMerge('leading-none leading-6')).toBe('leading-6')
+  })
+
+  it('после резолва в button.base остаётся leading-none (высота строки кнопки не теряется)', () => {
+    const resolved = resolveSkin(defaultSkin, expandSkinDefaults(defaultSkin.defaults)) as typeof defaultSkin
+    expect(resolved.components.button.base).toContain('leading-none')
+    expect(resolved.components.button.base).toContain('text-[11px]')
   })
 })
 

@@ -1,13 +1,16 @@
 /**
  * PassThrough (pt) — механика стилизации skob-ui.
  *
- * Каскад — два слоя, каждый следующий заменяет предыдущий по секции целиком:
+ * Каскад — два слоя, каждый следующий ДОПОЛНЯЕТ предыдущий по секции:
  * 1. активная шкурка (дефолтная из src/skin/defaultSkin.ts с патчем потребителя,
  *    алиасы уже подставлены — useSkSkin());
  * 2. точечное переопределение в месте вызова — pt: секции { class, style }.
- *    Переданная секция заменяет строку шкурки целиком (мердж-движков нет).
+ *    Классы pt дописываются после классов шкурки, конфликтующие классы одной
+ *    группы Tailwind (при одинаковых вариантах) разрешает skTwMerge:
+ *    остаётся класс верхнего слоя, неконфликтующие сохраняются.
  * Произвольные значения — arbitrary-классами: 'bg-[#C96A5A]', 'max-w-[360px]'.
  */
+import { skTwMerge } from './skTwMerge'
 import { useSkSkin } from '../composables/useSkSkin'
 import type { SkToastPosition, SkToastType } from '../composables/useSkToast'
 
@@ -64,7 +67,7 @@ export const skVariants: SkVariant[] = ['default', 'icon', 'text']
 
 /** Секция pt: классы + inline-стили (как pass-through у PrimeVue) */
 export interface SkPtSection {
-  /** Строка секции — заменяет строку по умолчанию целиком */
+  /** Строка секции — дополняет строку по умолчанию, конфликты классов решает skTwMerge в пользу pt */
   class?: string
   /** Inline-стили секции — точный CSS без классов */
   style?: Record<string, string>
@@ -111,7 +114,7 @@ export interface SkInputPt {
 }
 /**
  * Поле: композиция пресета (корень с подписью + обёртка ширины + рамка +
- * прозрачное поле + иконка + крестик) + pt-секции — секция заменяет строку по умолчанию целиком.
+ * прозрачное поле + иконка + крестик) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  */
 export function resolveInputPt(
   state: { error?: boolean; icon?: boolean; clearable?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean; hasLabel?: boolean },
@@ -134,42 +137,42 @@ export function resolveInputPt(
   const wide = !state.hasLabel || inColumn
   return {
     root: {
-      class: (pt?.root?.class ?? [
+      class: skTwMerge([
           preset.root,
           preset.positions[position],
           wide || state.stretch ? preset.stretchRoot : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? [
+      class: skTwMerge([
           preset.wrapper.base,
           wide ? preset.wrapper.stretchCol : state.stretch ? preset.wrapper.stretchRow : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     field: {
-      class: (pt?.field?.class ?? [
+      class: skTwMerge([
           preset.field.base,
           state.error ? preset.field.error : preset.field.normal,
           state.disabled ? preset.field.disabled : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.field?.class),
       style: pt?.field?.style,
     },
     input: {
-      class: (pt?.input?.class ?? preset.input),
+      class: skTwMerge(preset.input, pt?.input?.class),
       style: pt?.input?.style,
     },
     icon: {
-      class: (pt?.icon?.class ?? preset.icon),
+      class: skTwMerge(preset.icon, pt?.icon?.class),
       style: pt?.icon?.style,
     },
     clear: {
-      class: (pt?.clear?.class ?? preset.clear),
+      class: skTwMerge(preset.clear, pt?.clear?.class),
       style: pt?.clear?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
   }
@@ -192,7 +195,7 @@ export interface SkCheckboxPt {
 export type SkLabelPosition = 'left' | 'right' | 'top' | 'bottom'
 /**
  * Чекбокс: композиция пресета (база + состояние выбора + позиция подписи)
- * + pt-секции — секция заменяет строку по умолчанию целиком.
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  */
 export function resolveCheckboxPt(
   state: { checked?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition },
@@ -208,23 +211,23 @@ export function resolveCheckboxPt(
   const position = state.labelPosition ?? 'right'
   return {
     root: {
-      class: (pt?.root?.class ?? [
+      class: skTwMerge([
           preset.root,
           preset.positions[position],
           state.disabled ? preset.disabled : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     box: {
-      class: (pt?.box?.class ?? [preset.box.base, state.checked ? preset.box.checked : preset.box.idle].join(' ')),
+      class: skTwMerge([preset.box.base, state.checked ? preset.box.checked : preset.box.idle].join(' '), pt?.box?.class),
       style: pt?.box?.style,
     },
     check: {
-      class: (pt?.check?.class ?? preset.check),
+      class: skTwMerge(preset.check, pt?.check?.class),
       style: pt?.check?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
   }
@@ -244,7 +247,7 @@ export interface SkTogglePt {
 }
 /**
  * Toggle: композиция пресета (база + состояние + позиция подписи + растяжение)
- * + pt-секции — секция заменяет строку по умолчанию целиком.
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  */
 export function resolveTogglePt(
   state: { checked?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean },
@@ -261,28 +264,28 @@ export function resolveTogglePt(
   const inColumn = position === 'top' || position === 'bottom'
   return {
     root: {
-      class: (pt?.root?.class ?? [
+      class: skTwMerge([
           preset.root,
           preset.positions[position],
           state.stretch ? preset.stretchRoot : '',
           state.disabled ? preset.disabled : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     track: {
-      class: (pt?.track?.class ?? [
+      class: skTwMerge([
           preset.track.base,
           state.stretch ? (inColumn ? preset.stretchCol : preset.stretchRow) : '',
           state.checked ? preset.track.checked : preset.track.idle,
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.track?.class),
       style: pt?.track?.style,
     },
     thumb: {
-      class: (pt?.thumb?.class ?? [preset.thumb.base, state.checked ? preset.thumb.checked : preset.thumb.idle].join(' ')),
+      class: skTwMerge([preset.thumb.base, state.checked ? preset.thumb.checked : preset.thumb.idle].join(' '), pt?.thumb?.class),
       style: pt?.thumb?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
   }
@@ -320,7 +323,7 @@ export interface SkSelectPt {
 }
 /**
  * Select: композиция пресета (обёртка + триггер + открытое состояние + крестик +
- * позиция подписи + растяжение) + pt-секции — секция заменяет строку по умолчанию целиком.
+ * позиция подписи + растяжение) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Опция собирается отдельно — resolveSelectOption.
  */
 export function resolveSelectPt(
@@ -345,28 +348,28 @@ export function resolveSelectPt(
   const inColumn = position === 'top' || position === 'bottom'
   return {
     root: {
-      class: (pt?.root?.class ?? [
+      class: skTwMerge([
           preset.root,
           preset.positions[position],
           state.stretch ? preset.stretchRoot : '',
           state.disabled ? preset.disabled : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? [
+      class: skTwMerge([
           preset.wrapper.base,
           state.stretch ? (inColumn ? preset.wrapper.stretchCol : preset.wrapper.stretchRow) : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     trigger: {
-      class: (pt?.trigger?.class ?? [
+      class: skTwMerge([
           preset.trigger.base,
           state.open ? preset.trigger.open : preset.trigger.idle,
           state.hasValue ? '' : preset.trigger.placeholder,
           state.multiple ? preset.trigger.multiple : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.trigger?.class),
       style: pt?.trigger?.style,
     },
     data: {
@@ -376,23 +379,23 @@ export function resolveSelectPt(
       class: preset.icons,
     },
     arrow: {
-      class: (pt?.arrow?.class ?? [preset.arrow, state.open ? preset.arrowOpen : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.arrow, state.open ? preset.arrowOpen : ''].filter(Boolean).join(' '), pt?.arrow?.class),
       style: pt?.arrow?.style,
     },
     clear: {
-      class: (pt?.clear?.class ?? preset.clear),
+      class: skTwMerge(preset.clear, pt?.clear?.class),
       style: pt?.clear?.style,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
     tag: {
-      class: (pt?.tag?.class ?? preset.tag.base),
+      class: skTwMerge(preset.tag.base, pt?.tag?.class),
       style: pt?.tag?.style,
     },
     tagClear: {
@@ -402,7 +405,7 @@ export function resolveSelectPt(
 }
 
 /**
- * Опция селекта: база + выбранное состояние + pt-секция option — секция заменяет строку по умолчанию целиком.
+ * Опция селекта: база + выбранное состояние + pt-секция option — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Возвращает также колонку галочки и текстовый span.
  */
 export function resolveSelectOption(
@@ -416,7 +419,7 @@ export function resolveSelectOption(
 } {
   const preset = useSkSkin().select.option
   return {
-    class: (pt?.option?.class ?? [preset.base, state.selected ? preset.selected : preset.idle].join(' ')),
+    class: skTwMerge([preset.base, state.selected ? preset.selected : preset.idle].join(' '), pt?.option?.class),
     style: pt?.option?.style,
     check: { class: preset.check },
     text: { class: preset.text },
@@ -497,7 +500,7 @@ export interface SkTablePt {
 }
 /**
  * Таблица: композиция пресета (обёртка + нативная таблица + липкая шапка +
- * состояние сортировки колонки + sticky-состояния ячеек) + pt-секции — секция заменяет строку по умолчанию целиком. headCell и cell резолвятся per-ячейка: корень вызывает resolve
+ * состояние сортировки колонки + sticky-состояния ячеек) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). headCell и cell резолвятся per-ячейка: корень вызывает resolve
  * на каждую колонку шапки, SkTableItem — на каждую ячейку строки.
  * Возвращает классы для корня, таблицы, шапки, строки заголовка, ячейки
  * заголовка (sortable/сортировка/sticky), тела, строки, ячейки
@@ -536,64 +539,64 @@ export function resolveTablePt(
   const isSorted = sorted !== ''
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.root.base, state.stickyHeader ? preset.root.sticky : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.root.base, state.stickyHeader ? preset.root.sticky : ''].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     table: {
-      class: (pt?.table?.class ?? preset.table),
+      class: skTwMerge(preset.table, pt?.table?.class),
       style: pt?.table?.style,
     },
     head: {
-      class: (pt?.head?.class ?? preset.head),
+      class: skTwMerge(preset.head, pt?.head?.class),
       style: pt?.head?.style,
     },
     headRow: {
-      class: (pt?.headRow?.class ?? preset.headRow),
+      class: skTwMerge(preset.headRow, pt?.headRow?.class),
       style: pt?.headRow?.style,
     },
     headCell: {
-      class: (pt?.headCell?.class ?? [
+      class: skTwMerge([
           preset.headCell.base,
           state.sortable ? preset.headCell.sortable : '',
           isSorted ? (sorted === 'asc' ? preset.headCell.sortedAsc : preset.headCell.sortedDesc) : '',
           (state.stickyHeader || state.stickyColumn) ? preset.headCell.sticky : '',
           state.stickyHeader && state.stickyColumn ? preset.headCell.stickyCorner : '',
           state.stickyEdge ? preset.headCell.edge : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.headCell?.class),
       style: pt?.headCell?.style,
     },
     body: {
-      class: (pt?.body?.class ?? preset.body),
+      class: skTwMerge(preset.body, pt?.body?.class),
       style: pt?.body?.style,
     },
     row: {
-      class: (pt?.row?.class ?? preset.row),
+      class: skTwMerge(preset.row, pt?.row?.class),
       style: pt?.row?.style,
     },
     cell: {
-      class: (pt?.cell?.class ?? [
+      class: skTwMerge([
           preset.cell.base,
           state.stickyColumn ? preset.cell.stickyColumn : '',
           state.stickyRow ? preset.cell.stickyRow : '',
           state.stickyColumn && state.stickyRow ? preset.cell.stickyCorner : '',
           state.stickyEdge ? preset.cell.edge : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.cell?.class),
       style: pt?.cell?.style,
     },
     empty: {
-      class: (pt?.empty?.class ?? preset.empty),
+      class: skTwMerge(preset.empty, pt?.empty?.class),
       style: pt?.empty?.style,
     },
     pagination: {
-      class: (pt?.pagination?.class ?? ''),
+      class: skTwMerge('', pt?.pagination?.class),
       style: pt?.pagination?.style,
     },
     paginationPrev: {
-      class: (pt?.paginationPrev?.class ?? preset.paginationPrev),
+      class: skTwMerge(preset.paginationPrev, pt?.paginationPrev?.class),
       style: pt?.paginationPrev?.style,
     },
     paginationNext: {
-      class: (pt?.paginationNext?.class ?? preset.paginationNext),
+      class: skTwMerge(preset.paginationNext, pt?.paginationNext?.class),
       style: pt?.paginationNext?.style,
     },
   }
@@ -617,7 +620,7 @@ export interface SkCardPt {
 }
 /**
  * Карточка: композиция пресета (корень + опциональные header/body/footer) +
- * + pt-секции — секция заменяет строку по умолчанию целиком. Состояния нет — секции собираются одинаково
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояния нет — секции собираются одинаково
  * при каждом вызове (заголовок/тело/колонтитул — по наличию слотов в
  * шаблоне, не через resolve).
  */
@@ -632,12 +635,12 @@ export function resolveCardPt(pt?: SkCardPt): {
   warnPtShape('SkCard', pt)
   const preset = useSkSkin().card
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    header: { class: (pt?.header?.class ?? preset.header), style: pt?.header?.style },
-    headerTitle: { class: (pt?.headerTitle?.class ?? preset.headerTitle), style: pt?.headerTitle?.style },
-    headerAction: { class: (pt?.headerAction?.class ?? preset.headerAction), style: pt?.headerAction?.style },
-    body: { class: (pt?.body?.class ?? preset.body), style: pt?.body?.style },
-    footer: { class: (pt?.footer?.class ?? preset.footer), style: pt?.footer?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    header: { class: skTwMerge(preset.header, pt?.header?.class), style: pt?.header?.style },
+    headerTitle: { class: skTwMerge(preset.headerTitle, pt?.headerTitle?.class), style: pt?.headerTitle?.style },
+    headerAction: { class: skTwMerge(preset.headerAction, pt?.headerAction?.class), style: pt?.headerAction?.style },
+    body: { class: skTwMerge(preset.body, pt?.body?.class), style: pt?.body?.style },
+    footer: { class: skTwMerge(preset.footer, pt?.footer?.class), style: pt?.footer?.style },
   }
 }
 
@@ -655,7 +658,7 @@ export interface SkAlertPt {
 }
 /**
  * Алерт: композиция пресета (база severity из шкурки + рамка +
- * иконка + текст + крестик) + pt-секции — секция заменяет строку по умолчанию целиком. Состояния нет —
+ * иконка + текст + крестик) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояния нет —
  * severity и closable передаются в пресет-функцию, классы собираются
  * одинаково при каждом вызове.
  */
@@ -674,12 +677,12 @@ export function resolveAlertPt(
   const bg = scheme.filled.bg ?? ''
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.base, bg, preset.text].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.base, bg, preset.text].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
-    icon: { class: (pt?.icon?.class ?? preset.icon), style: pt?.icon?.style },
-    message: { class: (pt?.message?.class ?? preset.message), style: pt?.message?.style },
-    close: { class: (pt?.close?.class ?? preset.close), style: pt?.close?.style },
+    icon: { class: skTwMerge(preset.icon, pt?.icon?.class), style: pt?.icon?.style },
+    message: { class: skTwMerge(preset.message, pt?.message?.class), style: pt?.message?.style },
+    close: { class: skTwMerge(preset.close, pt?.close?.class), style: pt?.close?.style },
   }
 }
 
@@ -690,7 +693,7 @@ export interface SkBadgePt {
   root?: SkPtSection
 }
 /**
- * Бейдж: композиция пресета (база + цветовая схема severity) + pt-секция root — секция заменяет строку по умолчанию целиком. Активного состояния нет — классы собираются одинаково
+ * Бейдж: композиция пресета (база + цветовая схема severity) + pt-секция root — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Активного состояния нет — классы собираются одинаково
  * при каждом вызове (состояние severity передаётся в resolve, не в DOM).
  */
 export function resolveBadgePt(severity: SkSeverity, pt?: SkBadgePt): {
@@ -702,7 +705,7 @@ export function resolveBadgePt(severity: SkSeverity, pt?: SkBadgePt): {
   const colors = [scheme.filled.bg, scheme.filled.text, scheme.filled.hoverShadow].filter(Boolean)
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.base, ...colors].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.base, ...colors].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
   }
@@ -728,7 +731,7 @@ export interface SkPaginationPt {
 }
 /**
  * Пагинация: композиция пресета (корень + кнопки + текущая + многоточие +
- * счётчик) + pt-секции — секция заменяет строку по умолчанию целиком. Состояния disabled применяются в
+ * счётчик) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояния disabled применяются в
  * шаблоне по краям (первая/последняя страница), current — по совпадению
  * страницы: кнопки страниц собираются в SkPagination циклом по массиву
  * видимых страниц (числа + '…' как многоточие).
@@ -748,13 +751,13 @@ export function resolvePaginationPt(
   warnPtShape('SkPagination', pt)
   const preset = useSkSkin().pagination
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    prev: { class: (pt?.prev?.class ?? preset.prev), style: pt?.prev?.style },
-    next: { class: (pt?.next?.class ?? preset.next), style: pt?.next?.style },
-    page: { class: (pt?.page?.class ?? preset.page), style: pt?.page?.style },
-    current: { class: (pt?.current?.class ?? [preset.page, preset.current].join(' ')), style: pt?.current?.style },
-    dots: { class: (pt?.dots?.class ?? preset.dots), style: pt?.dots?.style },
-    info: { class: (pt?.info?.class ?? preset.info), style: pt?.info?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    prev: { class: skTwMerge(preset.prev, pt?.prev?.class), style: pt?.prev?.style },
+    next: { class: skTwMerge(preset.next, pt?.next?.class), style: pt?.next?.style },
+    page: { class: skTwMerge(preset.page, pt?.page?.class), style: pt?.page?.style },
+    current: { class: skTwMerge([preset.page, preset.current].join(' '), pt?.current?.class), style: pt?.current?.style },
+    dots: { class: skTwMerge(preset.dots, pt?.dots?.class), style: pt?.dots?.style },
+    info: { class: skTwMerge(preset.info, pt?.info?.class), style: pt?.info?.style },
   }
 }
 
@@ -790,7 +793,7 @@ export interface SkTabsPt {
 }
 /**
  * Табы: композиция пресета (корень + бар + список + вкладка + активная +
- * индикатор + панели + панель) + pt-секции — секция заменяет строку по умолчанию целиком.
+ * индикатор + панели + панель) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Динамических состояний у самих секций нет — активность вкладки держит
  * SkTabs (modelValue), tabActive применяется в шаблоне по условию.
  */
@@ -809,15 +812,15 @@ export function resolveTabsPt(pt?: SkTabsPt): {
   warnPtShape('SkTabs', pt)
   const preset = useSkSkin().tabs
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    bar: { class: (pt?.bar?.class ?? preset.bar), style: pt?.bar?.style },
-    tabList: { class: (pt?.tabList?.class ?? preset.tabList), style: pt?.tabList?.style },
-    tab: { class: (pt?.tab?.class ?? preset.tab), style: pt?.tab?.style },
-    tabActive: { class: (pt?.tabActive?.class ?? preset.tabActive), style: pt?.tabActive?.style },
-    indicator: { class: (pt?.indicator?.class ?? preset.indicator), style: pt?.indicator?.style },
-    panels: { class: (pt?.panels?.class ?? preset.panels), style: pt?.panels?.style },
-    panel: { class: (pt?.panel?.class ?? preset.panel), style: pt?.panel?.style },
-    arrow: { class: (pt?.arrow?.class ?? preset.arrow), style: pt?.arrow?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    bar: { class: skTwMerge(preset.bar, pt?.bar?.class), style: pt?.bar?.style },
+    tabList: { class: skTwMerge(preset.tabList, pt?.tabList?.class), style: pt?.tabList?.style },
+    tab: { class: skTwMerge(preset.tab, pt?.tab?.class), style: pt?.tab?.style },
+    tabActive: { class: skTwMerge(preset.tabActive, pt?.tabActive?.class), style: pt?.tabActive?.style },
+    indicator: { class: skTwMerge(preset.indicator, pt?.indicator?.class), style: pt?.indicator?.style },
+    panels: { class: skTwMerge(preset.panels, pt?.panels?.class), style: pt?.panels?.style },
+    panel: { class: skTwMerge(preset.panel, pt?.panel?.class), style: pt?.panel?.style },
+    arrow: { class: skTwMerge(preset.arrow, pt?.arrow?.class), style: pt?.arrow?.style },
     disabled: { class: preset.disabled },
   }
 }
@@ -839,7 +842,7 @@ export interface SkPopoverPt {
 }
 /**
  * Поповер: композиция пресета (позиция → сторона стрелки и анимация)
- * + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний нет — секции
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний нет — секции
  * собираются одинаково при каждом вызове.
  */
 export function resolvePopoverPt(
@@ -857,26 +860,26 @@ export function resolvePopoverPt(
   const position = state.position ?? 'bottom'
   return {
     root: {
-      class: (pt?.root?.class ?? preset.root),
+      class: skTwMerge(preset.root, pt?.root?.class),
       style: pt?.root?.style,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     content: {
-      class: (pt?.content?.class ?? preset.content),
+      class: skTwMerge(preset.content, pt?.content?.class),
       style: pt?.content?.style,
     },
     arrow: {
-      class: (pt?.arrow?.class ?? [preset.arrow.base, preset.arrow[position]].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.arrow.base, preset.arrow[position]].filter(Boolean).join(' '), pt?.arrow?.class),
       style: pt?.arrow?.style,
     },
     transition: preset.transition[position],
   }
 }
 /**
- * Тостер: композиция пресета (угол экрана) + pt-секции — секция заменяет строку по умолчанию целиком.
+ * Тостер: композиция пресета (угол экрана) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Анимацию transition отдаёт целиком — по стороне угла, без темы и pt.
  * Иконку уведомления собирает resolveToastIcon.
  */
@@ -895,19 +898,19 @@ export function resolveToasterPt(
   const position = state.position ?? 'top-right'
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.root.base, preset.root.positions[position]].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.root.base, preset.root.positions[position]].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     toast: {
-      class: (pt?.toast?.class ?? preset.toast),
+      class: skTwMerge(preset.toast, pt?.toast?.class),
       style: pt?.toast?.style,
     },
     message: {
-      class: (pt?.message?.class ?? preset.message),
+      class: skTwMerge(preset.message, pt?.message?.class),
       style: pt?.message?.style,
     },
     close: {
-      class: (pt?.close?.class ?? preset.close),
+      class: skTwMerge(preset.close, pt?.close?.class),
       style: pt?.close?.style,
     },
     transition: position.endsWith('left') ? preset.transitionLeft : preset.transition,
@@ -915,7 +918,7 @@ export function resolveToasterPt(
 }
 
 /**
- * Иконка уведомления: база + цвет типа (severities) + pt-секция icon — секция заменяет строку по умолчанию целиком. Собирается на каждый тост — цвет у каждого свой.
+ * Иконка уведомления: база + цвет типа (severities) + pt-секция icon — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Собирается на каждый тост — цвет у каждого свой.
  */
 export function resolveToastIcon(
   state: { type: SkToastType },
@@ -925,7 +928,7 @@ export function resolveToastIcon(
   style?: Record<string, string>
 } {
   return {
-    class: (pt?.icon?.class ?? [useSkSkin().toaster.icon, useSkSkin().toaster.severities[state.type]].filter(Boolean).join(' ')),
+    class: skTwMerge([useSkSkin().toaster.icon, useSkSkin().toaster.severities[state.type]].filter(Boolean).join(' '), pt?.icon?.class),
     style: pt?.icon?.style,
   }
 }
@@ -945,18 +948,19 @@ export interface SkConfirmDialogPt {
   footer?: SkPtSection
   /** Крестик закрытия */
   close?: SkPtSection
-  /** Кнопка отмены — секции SkButton (root, icon). Слой 2 (композиция): без pt кнопки идут по собственному каскаду; переданный root.class заменяет пресет кнопки целиком */
+  /** Кнопка отмены — секции SkButton (root, icon). Слой 2 (композиция): без pt кнопки идут по собственному каскаду; переданные секции дополняют пресет кнопки (конфликты решает skTwMerge в пользу pt) */
   cancelButton?: SkButtonPt
-  /** Кнопка подтверждения — секции SkButton (root, icon). Слой 2 (композиция): без pt кнопки идут по собственному каскаду; переданный root.class заменяет пресет кнопки целиком */
+  /** Кнопка подтверждения — секции SkButton (root, icon). Слой 2 (композиция): без pt кнопки идут по собственному каскаду; переданные секции дополняют пресет кнопки (конфликты решает skTwMerge в пользу pt) */
   confirmButton?: SkButtonPt
 }
 /**
- * Подтверждение: пресет + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний
+ * Подтверждение: пресет + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний
  * нет — секции собираются одинаково при каждом вызове. Секции cancelButton
  * и confirmButton имеют форму SkButton и передаются внутренним SkButton как
  * есть (слой 2 каскада — композиция): pt не передан — секции не выдаются
- * вовсе и кнопки идут по собственному каскаду; переданный root.class
- * заменяет пресет кнопки целиком, как любая pt-строка (замена, не мердж).
+ * вовсе и кнопки идут по собственному каскаду; переданные секции дополняют
+ * пресет кнопки — внутренний SkButton смерджит их со своей строкой через
+ * resolveButtonPt (не заменяют целиком).
  */
 export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
   backdrop: { class: string; style?: Record<string, string> }
@@ -977,30 +981,30 @@ export function resolveConfirmDialogPt(pt?: SkConfirmDialogPt): {
   const preset = useSkSkin().confirmDialog
   return {
     backdrop: {
-      class: (pt?.backdrop?.class ?? preset.backdrop),
+      class: skTwMerge(preset.backdrop, pt?.backdrop?.class),
       style: pt?.backdrop?.style,
     },
     wrapper: {
       class: preset.panelWrapper,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     title: {
-      class: (pt?.title?.class ?? preset.title),
+      class: skTwMerge(preset.title, pt?.title?.class),
       style: pt?.title?.style,
     },
     message: {
-      class: (pt?.message?.class ?? preset.message),
+      class: skTwMerge(preset.message, pt?.message?.class),
       style: pt?.message?.style,
     },
     footer: {
-      class: (pt?.footer?.class ?? preset.footer),
+      class: skTwMerge(preset.footer, pt?.footer?.class),
       style: pt?.footer?.style,
     },
     close: {
-      class: (pt?.close?.class ?? preset.close),
+      class: skTwMerge(preset.close, pt?.close?.class),
       style: pt?.close?.style,
     },
     // Слой 2 (композиция): секции кнопок передаются внутренним SkButton как
@@ -1027,9 +1031,10 @@ export interface SkDialogPt {
   content?: SkPtSection
 }
 /**
- * Диалог: пресет + ширина из пропа maxWidth + pt-секции — секция заменяет строку по умолчанию целиком.
- * Ширина подставляется в панель после пресета и до темы с pt — поэтому
- * maxWidth заменяет пресетную ширину, а тема и pt перебивают maxWidth.
+ * Диалог: пресет + ширина из пропа maxWidth + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
+ * Ширина подставляется в панель после пресета и до pt — поэтому maxWidth
+ * перебивает пресетную ширину, а pt.panel с max-w-* перебивает maxWidth,
+ * не стирая остальные классы панели.
  * Динамических состояний нет — секции собираются одинаково при каждом вызове.
  */
 export function resolveDialogPt(pt?: SkDialogPt, maxWidth = 'max-w-2xl'): {
@@ -1048,26 +1053,26 @@ export function resolveDialogPt(pt?: SkDialogPt, maxWidth = 'max-w-2xl'): {
   const preset = useSkSkin().dialog
   return {
     backdrop: {
-      class: (pt?.backdrop?.class ?? preset.backdrop),
+      class: skTwMerge(preset.backdrop, pt?.backdrop?.class),
       style: pt?.backdrop?.style,
     },
     wrapper: {
       class: preset.panelWrapper,
     },
     panel: {
-      class: (pt?.panel?.class ?? [preset.panel, maxWidth].join(' ')),
+      class: skTwMerge([preset.panel, maxWidth].join(' '), pt?.panel?.class),
       style: pt?.panel?.style,
     },
     title: {
-      class: (pt?.title?.class ?? preset.title),
+      class: skTwMerge(preset.title, pt?.title?.class),
       style: pt?.title?.style,
     },
     close: {
-      class: (pt?.close?.class ?? preset.close),
+      class: skTwMerge(preset.close, pt?.close?.class),
       style: pt?.close?.style,
     },
     content: {
-      class: (pt?.content?.class ?? preset.content),
+      class: skTwMerge(preset.content, pt?.content?.class),
       style: pt?.content?.style,
     },
     transition: preset.transition,
@@ -1076,7 +1081,7 @@ export function resolveDialogPt(pt?: SkDialogPt, maxWidth = 'max-w-2xl'): {
 
 /**
  * Тултип: композиция пресета (позиция → сторона стрелки и анимация)
- * + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний нет — секции
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний нет — секции
  * собираются одинаково при каждом вызове.
  */
 export function resolveTooltipPt(
@@ -1094,19 +1099,19 @@ export function resolveTooltipPt(
   const position = state.position ?? 'top'
   return {
     root: {
-      class: (pt?.root?.class ?? preset.root),
+      class: skTwMerge(preset.root, pt?.root?.class),
       style: pt?.root?.style,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     arrow: {
-      class: (pt?.arrow?.class ?? [preset.arrow.base, preset.arrow[position]].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.arrow.base, preset.arrow[position]].filter(Boolean).join(' '), pt?.arrow?.class),
       style: pt?.arrow?.style,
     },
     message: {
-      class: (pt?.message?.class ?? preset.message),
+      class: skTwMerge(preset.message, pt?.message?.class),
       style: pt?.message?.style,
     },
     transition: preset.transition[position],
@@ -1115,9 +1120,11 @@ export function resolveTooltipPt(
 
 /**
  * Кнопка: композиция пресета (база + геометрия + схема severity)
- * + pt-секции — секция заменяет строку по умолчанию целиком.
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Перекраска заливной кнопки: её фон — градиент (accent-gradient), поэтому
- * своя строка root обязана нести и фон, и цвет текста целиком.
+ * pt-строке достаточно собственного bg-* — градиент перебьётся как
+ * конфликтующий класс, цвет текста и остальные классы пресета останутся,
+ * пока pt не задаёт свои.
  */
 export function resolveButtonPt(
   severity: SkSeverity,
@@ -1143,11 +1150,11 @@ export function resolveButtonPt(
         ]
   return {
     root: {
-      class: (pt?.root?.class ?? [skin.base, skin.geometry[variant], ...colors].filter(Boolean).join(' ')),
+      class: skTwMerge([skin.base, skin.geometry[variant], ...colors].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     icon: {
-      class: (pt?.icon?.class ?? ''),
+      class: skTwMerge('', pt?.icon?.class),
       style: pt?.icon?.style,
     },
   }
@@ -1160,7 +1167,7 @@ export interface SkLabelPt {
   root?: SkPtSection
 }
 /**
- * Метка: композиция пресета + pt-секция root — секция заменяет строку по умолчанию целиком. Состояния
+ * Метка: композиция пресета + pt-секция root — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояния
  * нет — классы собираются одинаково при каждом вызове.
  */
 export function resolveLabelPt(pt?: SkLabelPt): {
@@ -1170,7 +1177,7 @@ export function resolveLabelPt(pt?: SkLabelPt): {
   const preset = useSkSkin().label
   return {
     root: {
-      class: (pt?.root?.class ?? preset.root),
+      class: skTwMerge(preset.root, pt?.root?.class),
       style: pt?.root?.style,
     },
   }
@@ -1191,7 +1198,7 @@ export interface SkColorPickerPt {
   label?: SkPtSection
 }
 /**
- * Поле выбора цвета: композиция пресета + pt-секции — секция заменяет строку по умолчанию целиком.
+ * Поле выбора цвета: композиция пресета + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Состояний нет — секции собираются одинаково при каждом вызове.
  */
 export function resolveColorPickerPt(
@@ -1209,23 +1216,23 @@ export function resolveColorPickerPt(
   const position = state.labelPosition ?? 'right'
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.root, preset.positions[position], state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.root, preset.positions[position], state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? preset.wrapper),
+      class: skTwMerge(preset.wrapper, pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     swatch: {
-      class: (pt?.swatch?.class ?? preset.swatch),
+      class: skTwMerge(preset.swatch, pt?.swatch?.class),
       style: pt?.swatch?.style,
     },
     value: {
-      class: (pt?.value?.class ?? preset.value),
+      class: skTwMerge(preset.value, pt?.value?.class),
       style: pt?.value?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
   }
@@ -1257,7 +1264,7 @@ export interface SkDatePickerPt {
 }
 /**
  * Календарь: композиция пресета (корень с подписью + обёртка ширины + поле +
- * активное состояние) + pt-секции — секция заменяет строку по умолчанию целиком. Панель и дни собирают
+ * активное состояние) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Панель и дни собирают
  * resolveDatePickerDay отдельно.
  */
 export function resolveDatePickerPt(
@@ -1284,42 +1291,42 @@ export function resolveDatePickerPt(
   const wide = !state.hasLabel || inColumn
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.root, preset.positions[position], wide || state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.root, preset.positions[position], wide || state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? [
+      class: skTwMerge([
           preset.wrapper.base,
           wide ? preset.wrapper.stretchCol : state.stretch ? preset.wrapper.stretchRow : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     field: {
-      class: (pt?.field?.class ?? [preset.field.base, state.disabled ? preset.field.disabled : preset.field.normal].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.field.base, state.disabled ? preset.field.disabled : preset.field.normal].filter(Boolean).join(' '), pt?.field?.class),
       style: pt?.field?.style,
     },
     input: {
-      class: (pt?.input?.class ?? preset.input),
+      class: skTwMerge(preset.input, pt?.input?.class),
       style: pt?.input?.style,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     navButton: {
-      class: (pt?.navButton?.class ?? preset.navButton),
+      class: skTwMerge(preset.navButton, pt?.navButton?.class),
       style: pt?.navButton?.style,
     },
     monthLabel: {
-      class: (pt?.monthLabel?.class ?? preset.monthLabel),
+      class: skTwMerge(preset.monthLabel, pt?.monthLabel?.class),
       style: pt?.monthLabel?.style,
     },
     weekDay: {
-      class: (pt?.weekDay?.class ?? preset.weekDay),
+      class: skTwMerge(preset.weekDay, pt?.weekDay?.class),
       style: pt?.weekDay?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
     transition: preset.transition,
@@ -1328,7 +1335,7 @@ export function resolveDatePickerPt(
 
 /**
  * День календаря: база + одно из состояний (selected сильнее today, оба
- * сильнее muted) + pt-секция day — секция заменяет строку целиком.
+ * сильнее muted) + pt-секция day — секция дополняет строку (конфликты классов решает skTwMerge в пользу pt).
  */
 export function resolveDatePickerDay(
   state: { selected?: boolean; today?: boolean; muted?: boolean },
@@ -1337,7 +1344,7 @@ export function resolveDatePickerDay(
   const preset = useSkSkin().datePicker.day
   const tone = state.selected ? preset.selected : state.today ? preset.today : state.muted ? preset.muted : preset.idle
   return {
-    class: (pt?.day?.class ?? [preset.base, tone].filter(Boolean).join(' ')),
+    class: skTwMerge([preset.base, tone].filter(Boolean).join(' '), pt?.day?.class),
     style: pt?.day?.style,
   }
 }
@@ -1368,7 +1375,7 @@ export interface SkTimePickerPt {
 }
 /**
  * Время: композиция пресета (корень с подписью + обёртка ширины + поле +
- * активное состояние) + pt-секции — секция заменяет строку по умолчанию целиком. Строки колёс собирает
+ * активное состояние) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Строки колёс собирает
  * resolveTimePickerRow отдельно.
  */
 export function resolveTimePickerPt(
@@ -1395,42 +1402,42 @@ export function resolveTimePickerPt(
   const wide = !state.hasLabel || inColumn
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.root, preset.positions[position], wide || state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.root, preset.positions[position], wide || state.stretch ? preset.stretchRoot : ''].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? [
+      class: skTwMerge([
           preset.wrapper.base,
           wide ? preset.wrapper.stretchCol : state.stretch ? preset.wrapper.stretchRow : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     field: {
-      class: (pt?.field?.class ?? [preset.field.base, state.disabled ? preset.field.disabled : preset.field.normal].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.field.base, state.disabled ? preset.field.disabled : preset.field.normal].filter(Boolean).join(' '), pt?.field?.class),
       style: pt?.field?.style,
     },
     input: {
-      class: (pt?.input?.class ?? preset.input),
+      class: skTwMerge(preset.input, pt?.input?.class),
       style: pt?.input?.style,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     wheel: {
-      class: (pt?.wheel?.class ?? preset.wheel),
+      class: skTwMerge(preset.wheel, pt?.wheel?.class),
       style: pt?.wheel?.style,
     },
     band: {
-      class: (pt?.band?.class ?? preset.band),
+      class: skTwMerge(preset.band, pt?.band?.class),
       style: pt?.band?.style,
     },
     separator: {
-      class: (pt?.separator?.class ?? preset.separator),
+      class: skTwMerge(preset.separator, pt?.separator?.class),
       style: pt?.separator?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
     transition: preset.transition,
@@ -1438,8 +1445,8 @@ export function resolveTimePickerPt(
 }
 
 /**
- * Строка колеса: база + активный или обычный тон  + pt-слой (секция заменяет строку целиком) (секция row)
- * + pt-секция row.
+ * Строка колеса: база + активный или обычный тон + pt-секция row —
+ * секция дополняет строку, конфликты классов решает skTwMerge в пользу pt.
  */
 export function resolveTimePickerRow(
   state: { active?: boolean },
@@ -1447,7 +1454,7 @@ export function resolveTimePickerRow(
 ): { class: string; style?: Record<string, string> } {
   const preset = useSkSkin().timePicker.row
   return {
-    class: (pt?.row?.class ?? [preset.base, state.active ? preset.active : preset.idle].filter(Boolean).join(' ')),
+    class: skTwMerge([preset.base, state.active ? preset.active : preset.idle].filter(Boolean).join(' '), pt?.row?.class),
     style: pt?.row?.style,
   }
 }
@@ -1471,7 +1478,7 @@ export interface SkWorkCalendarPt {
   dot?: SkPtSection
 }
 /**
- * Рабочий календарь: композиция пресета + pt-секции — секция заменяет строку по умолчанию целиком.
+ * Рабочий календарь: композиция пресета + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Клетки дня собирает resolveWorkCalendarDay отдельно.
  */
 export function resolveWorkCalendarPt(
@@ -1487,23 +1494,23 @@ export function resolveWorkCalendarPt(
   const preset = useSkSkin().workCalendar
   return {
     root: {
-      class: (pt?.root?.class ?? preset.root),
+      class: skTwMerge(preset.root, pt?.root?.class),
       style: pt?.root?.style,
     },
     title: {
-      class: (pt?.title?.class ?? preset.title),
+      class: skTwMerge(preset.title, pt?.title?.class),
       style: pt?.title?.style,
     },
     navButton: {
-      class: (pt?.navButton?.class ?? preset.navButton),
+      class: skTwMerge(preset.navButton, pt?.navButton?.class),
       style: pt?.navButton?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
     weekDay: {
-      class: (pt?.weekDay?.class ?? preset.weekDay),
+      class: skTwMerge(preset.weekDay, pt?.weekDay?.class),
       style: pt?.weekDay?.style,
     },
   }
@@ -1511,7 +1518,7 @@ export function resolveWorkCalendarPt(
 
 /**
  * День рабочего календаря: база + одно из состояний (selected сильнее
- * today, оба сильнее muted) + pt-секция day — секция заменяет строку целиком.
+ * today, оба сильнее muted) + pt-секция day — секция дополняет строку (конфликты классов решает skTwMerge в пользу pt).
  * Точка рабочего дня возвращается рядом: на выбранном дне она тёмная,
  * чтобы читалась на серебряной подложке.
  */
@@ -1523,10 +1530,10 @@ export function resolveWorkCalendarDay(
   const dotPreset = useSkSkin().workCalendar.dot
   const tone = state.selected ? preset.selected : state.today ? preset.today : state.muted ? preset.muted : preset.idle
   return {
-    class: (pt?.day?.class ?? [preset.base, tone].filter(Boolean).join(' ')),
+    class: skTwMerge([preset.base, tone].filter(Boolean).join(' '), pt?.day?.class),
     style: pt?.day?.style,
     dot: {
-      class: (pt?.dot?.class ?? [dotPreset.base, state.selected ? dotPreset.onSelected : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([dotPreset.base, state.selected ? dotPreset.onSelected : ''].filter(Boolean).join(' '), pt?.dot?.class),
       style: pt?.dot?.style,
     },
   }
@@ -1621,7 +1628,7 @@ export interface SkBreadcrumbsPt {
 }
 /**
  * Навбар: композиция пресета (корень + зоны + пункт + активный + иконка)
- * + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний нет — активность
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний нет — активность
  * держит SkNavbar (modelValue), itemActive применяется в шаблоне по условию.
  */
 export function resolveNavbarPt(pt?: SkNavbarPt): {
@@ -1637,20 +1644,20 @@ export function resolveNavbarPt(pt?: SkNavbarPt): {
   warnPtShape('SkNavbar', pt)
   const preset = useSkSkin().navbar
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    start: { class: (pt?.start?.class ?? preset.start), style: pt?.start?.style },
-    list: { class: (pt?.list?.class ?? preset.list), style: pt?.list?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    itemIcon: { class: (pt?.itemIcon?.class ?? preset.itemIcon), style: pt?.itemIcon?.style },
-    end: { class: (pt?.end?.class ?? preset.end), style: pt?.end?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    start: { class: skTwMerge(preset.start, pt?.start?.class), style: pt?.start?.style },
+    list: { class: skTwMerge(preset.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: skTwMerge(preset.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    end: { class: skTwMerge(preset.end, pt?.end?.class), style: pt?.end?.style },
     disabled: { class: preset.disabled },
   }
 }
 
 /**
  * Боковое меню: композиция пресета (корень + группа + заголовок + пункт +
- * активный + иконка) + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний
+ * активный + иконка) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний
  * нет — активность держит SkSideNav (modelValue).
  */
 export function resolveSideNavPt(pt?: SkSideNavPt): {
@@ -1666,20 +1673,20 @@ export function resolveSideNavPt(pt?: SkSideNavPt): {
   warnPtShape('SkSideNav', pt)
   const preset = useSkSkin().sideNav
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    group: { class: (pt?.group?.class ?? preset.group), style: pt?.group?.style },
-    groupTitle: { class: (pt?.groupTitle?.class ?? preset.groupTitle), style: pt?.groupTitle?.style },
-    list: { class: (pt?.list?.class ?? preset.list), style: pt?.list?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    itemIcon: { class: (pt?.itemIcon?.class ?? preset.itemIcon), style: pt?.itemIcon?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    group: { class: skTwMerge(preset.group, pt?.group?.class), style: pt?.group?.style },
+    groupTitle: { class: skTwMerge(preset.groupTitle, pt?.groupTitle?.class), style: pt?.groupTitle?.style },
+    list: { class: skTwMerge(preset.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: skTwMerge(preset.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
     disabled: { class: preset.disabled },
   }
 }
 
 /**
  * Крошки: композиция пресета (корень + список + пункт + ссылка + текущий +
- * разделитель + «…») + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний
+ * разделитель + «…») + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний
  * нет — «кто последний» знает SkBreadcrumbs, itemLink/current применяются
  * в шаблоне по условию.
  */
@@ -1695,13 +1702,13 @@ export function resolveBreadcrumbsPt(pt?: SkBreadcrumbsPt): {
   warnPtShape('SkBreadcrumbs', pt)
   const preset = useSkSkin().breadcrumbs
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    list: { class: (pt?.list?.class ?? preset.list), style: pt?.list?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemLink: { class: (pt?.itemLink?.class ?? preset.itemLink), style: pt?.itemLink?.style },
-    current: { class: (pt?.current?.class ?? preset.current), style: pt?.current?.style },
-    separator: { class: (pt?.separator?.class ?? preset.separator), style: pt?.separator?.style },
-    overflow: { class: (pt?.overflow?.class ?? preset.overflow), style: pt?.overflow?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    list: { class: skTwMerge(preset.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemLink: { class: skTwMerge(preset.itemLink, pt?.itemLink?.class), style: pt?.itemLink?.style },
+    current: { class: skTwMerge(preset.current, pt?.current?.class), style: pt?.current?.style },
+    separator: { class: skTwMerge(preset.separator, pt?.separator?.class), style: pt?.separator?.style },
+    overflow: { class: skTwMerge(preset.overflow, pt?.overflow?.class), style: pt?.overflow?.style },
   }
 }
 
@@ -1741,7 +1748,7 @@ export interface SkStepsPt {
 }
 /**
  * Шаги: композиция пресета (корень + шаг + маркер + его состояния + тексты +
- * линия) + pt-секции — секция заменяет строку по умолчанию целиком. Состояния — не данные шага: их считает
+ * линия) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояния — не данные шага: их считает
  * SkSteps, секции itemActive/markerActive/markerCompleted применяются
  * в шаблоне по условию.
  */
@@ -1760,15 +1767,15 @@ export function resolveStepsPt(pt?: SkStepsPt): {
   warnPtShape('SkSteps', pt)
   const preset = useSkSkin().steps
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    marker: { class: (pt?.marker?.class ?? preset.marker), style: pt?.marker?.style },
-    markerActive: { class: (pt?.markerActive?.class ?? preset.markerActive), style: pt?.markerActive?.style },
-    markerCompleted: { class: (pt?.markerCompleted?.class ?? preset.markerCompleted), style: pt?.markerCompleted?.style },
-    label: { class: (pt?.label?.class ?? preset.label), style: pt?.label?.style },
-    description: { class: (pt?.description?.class ?? preset.description), style: pt?.description?.style },
-    connector: { class: (pt?.connector?.class ?? preset.connector), style: pt?.connector?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    marker: { class: skTwMerge(preset.marker, pt?.marker?.class), style: pt?.marker?.style },
+    markerActive: { class: skTwMerge(preset.markerActive, pt?.markerActive?.class), style: pt?.markerActive?.style },
+    markerCompleted: { class: skTwMerge(preset.markerCompleted, pt?.markerCompleted?.class), style: pt?.markerCompleted?.style },
+    label: { class: skTwMerge(preset.label, pt?.label?.class), style: pt?.label?.style },
+    description: { class: skTwMerge(preset.description, pt?.description?.class), style: pt?.description?.style },
+    connector: { class: skTwMerge(preset.connector, pt?.connector?.class), style: pt?.connector?.style },
     disabled: { class: preset.disabled },
   }
 }
@@ -1808,8 +1815,9 @@ export interface SkDropdownMenuPt {
   separator?: SkPtSection
 }
 /**
- * Пункт меню: база + тон (danger красит текстом error)  + pt-слой (секция заменяет строку целиком)
- * (секция item) + pt-секция item; disabled приглушает поверх всего.
+ * Пункт меню: база + тон (danger красит текстом error) + pt-секция item —
+ * секция дополняет строку, конфликты классов решает skTwMerge в пользу
+ * pt; disabled приглушает поверх всего.
  */
 export function resolveDropdownMenuItem(
   state: { danger?: boolean; disabled?: boolean },
@@ -1818,14 +1826,14 @@ export function resolveDropdownMenuItem(
   const preset = useSkSkin().dropdownMenu.item
   const tone = state.danger ? preset.danger : preset.idle
   return {
-    class: (pt?.item?.class ?? [preset.base, tone, state.disabled ? useSkSkin().dropdownMenu.disabled : ''].filter(Boolean).join(' ')),
+    class: skTwMerge([preset.base, tone, state.disabled ? useSkSkin().dropdownMenu.disabled : ''].filter(Boolean).join(' '), pt?.item?.class),
     style: pt?.item?.style,
   }
 }
 
 /**
  * DropdownMenu: композиция пресета (обёртка + встроенный триггер + панель +
- * иконка и текст пункта + разделитель) + pt-секции — секция заменяет строку по умолчанию целиком.
+ * иконка и текст пункта + разделитель) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Пункт собирает resolveDropdownMenuItem.
  */
 export function resolveDropdownMenuPt(pt?: SkDropdownMenuPt): {
@@ -1840,12 +1848,12 @@ export function resolveDropdownMenuPt(pt?: SkDropdownMenuPt): {
   warnPtShape('SkDropdownMenu', pt)
   const preset = useSkSkin().dropdownMenu
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    trigger: { class: (pt?.trigger?.class ?? preset.trigger), style: pt?.trigger?.style },
-    panel: { class: (pt?.panel?.class ?? preset.panel), style: pt?.panel?.style },
-    itemIcon: { class: (pt?.itemIcon?.class ?? preset.itemIcon), style: pt?.itemIcon?.style },
-    itemLabel: { class: (pt?.itemLabel?.class ?? preset.itemLabel), style: pt?.itemLabel?.style },
-    separator: { class: (pt?.separator?.class ?? preset.separator), style: pt?.separator?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    trigger: { class: skTwMerge(preset.trigger, pt?.trigger?.class), style: pt?.trigger?.style },
+    panel: { class: skTwMerge(preset.panel, pt?.panel?.class), style: pt?.panel?.style },
+    itemIcon: { class: skTwMerge(preset.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    itemLabel: { class: skTwMerge(preset.itemLabel, pt?.itemLabel?.class), style: pt?.itemLabel?.style },
+    separator: { class: skTwMerge(preset.separator, pt?.separator?.class), style: pt?.separator?.style },
     transition: preset.transition,
   }
 }
@@ -1876,7 +1884,7 @@ export interface SkAnchorPt {
 }
 /**
  * Оглавление: композиция пресета (корень + список + пункт + активный +
- * иконка) + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний нет —
+ * иконка) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний нет —
  * активность держит SkAnchor (scroll-spy и клик), itemActive применяется
  * в шаблоне по условию.
  */
@@ -1890,11 +1898,11 @@ export function resolveAnchorPt(pt?: SkAnchorPt): {
   warnPtShape('SkAnchor', pt)
   const preset = useSkSkin().anchor
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    list: { class: (pt?.list?.class ?? preset.list), style: pt?.list?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    itemIcon: { class: (pt?.itemIcon?.class ?? preset.itemIcon), style: pt?.itemIcon?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    list: { class: skTwMerge(preset.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: skTwMerge(preset.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
   }
 }
 
@@ -1914,7 +1922,7 @@ export interface SkBottomNavPt {
 }
 /**
  * Нижняя полоса: композиция пресета (корень + сетка + пункт + активный +
- * иконка) + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний нет —
+ * иконка) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний нет —
  * активность держит SkBottomNav (modelValue), itemActive применяется
  * в шаблоне по условию.
  */
@@ -1929,11 +1937,11 @@ export function resolveBottomNavPt(pt?: SkBottomNavPt): {
   warnPtShape('SkBottomNav', pt)
   const preset = useSkSkin().bottomNav
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    list: { class: (pt?.list?.class ?? preset.list), style: pt?.list?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    itemIcon: { class: (pt?.itemIcon?.class ?? preset.itemIcon), style: pt?.itemIcon?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    list: { class: skTwMerge(preset.list, pt?.list?.class), style: pt?.list?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: skTwMerge(preset.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
     disabled: { class: preset.disabled },
   }
 }
@@ -1950,7 +1958,7 @@ export interface SkAnchorPanelPt {
 }
 /**
  * Панель с оглавлением: композиция пресета (корень + колонка оглавления +
- * прокручиваемый блок) + pt-секции — секция заменяет строку по умолчанию целиком. Прокрутку, подсветку
+ * прокручиваемый блок) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Прокрутку, подсветку
  * и клик держит встроенный SkAnchor.
  */
 export function resolveAnchorPanelPt(pt?: SkAnchorPanelPt): {
@@ -1961,9 +1969,9 @@ export function resolveAnchorPanelPt(pt?: SkAnchorPanelPt): {
   warnPtShape('SkAnchorPanel', pt)
   const preset = useSkSkin().anchorPanel
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    anchor: { class: (pt?.anchor?.class ?? preset.anchor), style: pt?.anchor?.style },
-    viewport: { class: (pt?.viewport?.class ?? preset.viewport), style: pt?.viewport?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    anchor: { class: skTwMerge(preset.anchor, pt?.anchor?.class), style: pt?.anchor?.style },
+    viewport: { class: skTwMerge(preset.viewport, pt?.viewport?.class), style: pt?.viewport?.style },
   }
 }
 
@@ -1999,7 +2007,7 @@ export interface SkPagerPt {
 }
 /**
  * Пейджер: композиция пресета (корень + карточки + подписи + шеврон)
- * + pt-секции — секция заменяет строку по умолчанию целиком. Динамических состояний нет — активного
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Динамических состояний нет — активного
  * пункта у пейджера нет, disabled применяется в шаблоне из пресета.
  */
 export function resolvePagerPt(pt?: SkPagerPt): {
@@ -2014,12 +2022,12 @@ export function resolvePagerPt(pt?: SkPagerPt): {
   warnPtShape('SkPager', pt)
   const preset = useSkSkin().pager
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    prev: { class: (pt?.prev?.class ?? preset.prev), style: pt?.prev?.style },
-    next: { class: (pt?.next?.class ?? preset.next), style: pt?.next?.style },
-    hint: { class: (pt?.hint?.class ?? preset.hint), style: pt?.hint?.style },
-    label: { class: (pt?.label?.class ?? preset.label), style: pt?.label?.style },
-    arrow: { class: (pt?.arrow?.class ?? preset.arrow), style: pt?.arrow?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    prev: { class: skTwMerge(preset.prev, pt?.prev?.class), style: pt?.prev?.style },
+    next: { class: skTwMerge(preset.next, pt?.next?.class), style: pt?.next?.style },
+    hint: { class: skTwMerge(preset.hint, pt?.hint?.class), style: pt?.hint?.style },
+    label: { class: skTwMerge(preset.label, pt?.label?.class), style: pt?.label?.style },
+    arrow: { class: skTwMerge(preset.arrow, pt?.arrow?.class), style: pt?.arrow?.style },
     disabled: { class: preset.disabled },
   }
 }
@@ -2038,7 +2046,7 @@ export interface SkFieldsetPt {
 }
 /**
  * Группа полей: композиция пресета (рамка + legend + описание + стек)
- * + pt-секции — секция заменяет строку по умолчанию целиком. Состояний нет — disabled нативный.
+ * + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояний нет — disabled нативный.
  */
 export function resolveFieldsetPt(pt?: SkFieldsetPt): {
   root: { class: string; style?: Record<string, string> }
@@ -2049,10 +2057,10 @@ export function resolveFieldsetPt(pt?: SkFieldsetPt): {
   warnPtShape('SkFieldset', pt)
   const preset = useSkSkin().fieldset
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    legend: { class: (pt?.legend?.class ?? preset.legend), style: pt?.legend?.style },
-    description: { class: (pt?.description?.class ?? preset.description), style: pt?.description?.style },
-    content: { class: (pt?.content?.class ?? preset.content), style: pt?.content?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    legend: { class: skTwMerge(preset.legend, pt?.legend?.class), style: pt?.legend?.style },
+    description: { class: skTwMerge(preset.description, pt?.description?.class), style: pt?.description?.style },
+    content: { class: skTwMerge(preset.content, pt?.content?.class), style: pt?.content?.style },
   }
 }
 
@@ -2073,7 +2081,7 @@ export interface SkRatingPt {
   iconActive?: SkPtSection
 }
 /**
- * Рейтинг: композиция пресета (ряд + звезда + заливка) + pt-секции — секция заменяет строку по умолчанию целиком. Состояния выбора собирает шаблон (itemActive/iconActive по
+ * Рейтинг: композиция пресета (ряд + звезда + заливка) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояния выбора собирает шаблон (itemActive/iconActive по
  * значению), disabled применяется из пресета.
  */
 export function resolveRatingPt(pt?: SkRatingPt): {
@@ -2088,12 +2096,12 @@ export function resolveRatingPt(pt?: SkRatingPt): {
   warnPtShape('SkRating', pt)
   const preset = useSkSkin().rating
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    static: { class: (pt?.static?.class ?? preset.static), style: pt?.static?.style },
-    icon: { class: (pt?.icon?.class ?? preset.icon), style: pt?.icon?.style },
-    iconActive: { class: (pt?.iconActive?.class ?? preset.iconActive), style: pt?.iconActive?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    static: { class: skTwMerge(preset.static, pt?.static?.class), style: pt?.static?.style },
+    icon: { class: skTwMerge(preset.icon, pt?.icon?.class), style: pt?.icon?.style },
+    iconActive: { class: skTwMerge(preset.iconActive, pt?.iconActive?.class), style: pt?.iconActive?.style },
     disabled: { class: preset.disabled },
   }
 }
@@ -2125,7 +2133,7 @@ export interface SkAccordionPt {
 }
 /**
  * Аккордеон: композиция пресета (список + пункт + заголовок + шеврон +
- * содержимое) + pt-секции — секция заменяет строку по умолчанию целиком. Один resolve на оба компонента:
+ * содержимое) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Один resolve на оба компонента:
  * корень применяет root, панели — остальные секции по своему состоянию.
  */
 export function resolveAccordionPt(pt?: SkAccordionPt): {
@@ -2145,15 +2153,15 @@ export function resolveAccordionPt(pt?: SkAccordionPt): {
   warnPtShape('SkAccordion', pt)
   const preset = useSkSkin().accordion
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    trigger: { class: (pt?.trigger?.class ?? preset.trigger), style: pt?.trigger?.style },
-    triggerActive: { class: (pt?.triggerActive?.class ?? preset.triggerActive), style: pt?.triggerActive?.style },
-    icon: { class: (pt?.icon?.class ?? preset.icon), style: pt?.icon?.style },
-    iconActive: { class: (pt?.iconActive?.class ?? preset.iconActive), style: pt?.iconActive?.style },
-    content: { class: (pt?.content?.class ?? preset.content), style: pt?.content?.style },
-    contentInner: { class: (pt?.contentInner?.class ?? preset.contentInner), style: pt?.contentInner?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    trigger: { class: skTwMerge(preset.trigger, pt?.trigger?.class), style: pt?.trigger?.style },
+    triggerActive: { class: skTwMerge(preset.triggerActive, pt?.triggerActive?.class), style: pt?.triggerActive?.style },
+    icon: { class: skTwMerge(preset.icon, pt?.icon?.class), style: pt?.icon?.style },
+    iconActive: { class: skTwMerge(preset.iconActive, pt?.iconActive?.class), style: pt?.iconActive?.style },
+    content: { class: skTwMerge(preset.content, pt?.content?.class), style: pt?.content?.style },
+    contentInner: { class: skTwMerge(preset.contentInner, pt?.contentInner?.class), style: pt?.contentInner?.style },
     contentOpen: { class: preset.contentOpen },
     contentClosed: { class: preset.contentClosed },
     disabled: { class: preset.disabled },
@@ -2167,7 +2175,7 @@ export interface SkSkipLinkPt {
   root?: SkPtSection
 }
 /**
- * Ссылка пропуска: композиция пресета + pt-секция — секция заменяет строку по умолчанию целиком.
+ * Ссылка пропуска: композиция пресета + pt-секция — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  * Состояний нет — видимость управляет фокус самой ссылки.
  */
 export function resolveSkipLinkPt(pt?: SkSkipLinkPt): {
@@ -2176,7 +2184,7 @@ export function resolveSkipLinkPt(pt?: SkSkipLinkPt): {
   warnPtShape('SkSkipLink', pt)
   const preset = useSkSkin().skipLink
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
   }
 }
 
@@ -2204,7 +2212,7 @@ export function resolveContextMenuItem(
   const preset = useSkSkin().contextMenu.item
   const tone = state.danger ? preset.danger : preset.idle
   return {
-    class: (pt?.item?.class ?? [preset.base, tone, state.disabled ? useSkSkin().contextMenu.disabled : ''].filter(Boolean).join(' ')),
+    class: skTwMerge([preset.base, tone, state.disabled ? useSkSkin().contextMenu.disabled : ''].filter(Boolean).join(' '), pt?.item?.class),
     style: pt?.item?.style,
   }
 }
@@ -2223,11 +2231,11 @@ export function resolveContextMenuPt(pt?: SkContextMenuPt): {
   warnPtShape('SkContextMenu', pt)
   const preset = useSkSkin().contextMenu
   return {
-    root: { class: (pt?.root?.class ?? preset.root), style: pt?.root?.style },
-    panel: { class: (pt?.panel?.class ?? preset.panel), style: pt?.panel?.style },
-    itemIcon: { class: (pt?.itemIcon?.class ?? preset.itemIcon), style: pt?.itemIcon?.style },
-    itemLabel: { class: (pt?.itemLabel?.class ?? preset.itemLabel), style: pt?.itemLabel?.style },
-    separator: { class: (pt?.separator?.class ?? preset.separator), style: pt?.separator?.style },
+    root: { class: skTwMerge(preset.root, pt?.root?.class), style: pt?.root?.style },
+    panel: { class: skTwMerge(preset.panel, pt?.panel?.class), style: pt?.panel?.style },
+    itemIcon: { class: skTwMerge(preset.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    itemLabel: { class: skTwMerge(preset.itemLabel, pt?.itemLabel?.class), style: pt?.itemLabel?.style },
+    separator: { class: skTwMerge(preset.separator, pt?.separator?.class), style: pt?.separator?.style },
   }
 }
 
@@ -2275,7 +2283,7 @@ export interface SkCommandPalettePt {
 }
 /**
  * Палитра команд: композиция пресета (затемнение + панель + поиск +
- * список + пункты) + pt-секции — секция заменяет строку по умолчанию целиком. Состояния (активный
+ * список + пункты) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Состояния (активный
  * пункт, disabled) применяет шаблон; обёртка-центровщик и transition —
  * пресет-only.
  */
@@ -2296,17 +2304,17 @@ export function resolveCommandPalettePt(pt?: SkCommandPalettePt): {
   warnPtShape('SkCommandPalette', pt)
   const preset = useSkSkin().commandPalette
   return {
-    backdrop: { class: (pt?.backdrop?.class ?? preset.backdrop), style: pt?.backdrop?.style },
-    panel: { class: (pt?.panel?.class ?? preset.panel), style: pt?.panel?.style },
-    search: { class: (pt?.search?.class ?? preset.search), style: pt?.search?.style },
-    list: { class: (pt?.list?.class ?? preset.list), style: pt?.list?.style },
-    group: { class: (pt?.group?.class ?? preset.group), style: pt?.group?.style },
-    item: { class: (pt?.item?.class ?? preset.item), style: pt?.item?.style },
-    itemActive: { class: (pt?.itemActive?.class ?? preset.itemActive), style: pt?.itemActive?.style },
-    itemIcon: { class: (pt?.itemIcon?.class ?? preset.itemIcon), style: pt?.itemIcon?.style },
-    itemLabel: { class: (pt?.itemLabel?.class ?? preset.itemLabel), style: pt?.itemLabel?.style },
-    itemHint: { class: (pt?.itemHint?.class ?? preset.itemHint), style: pt?.itemHint?.style },
-    empty: { class: (pt?.empty?.class ?? preset.empty), style: pt?.empty?.style },
+    backdrop: { class: skTwMerge(preset.backdrop, pt?.backdrop?.class), style: pt?.backdrop?.style },
+    panel: { class: skTwMerge(preset.panel, pt?.panel?.class), style: pt?.panel?.style },
+    search: { class: skTwMerge(preset.search, pt?.search?.class), style: pt?.search?.style },
+    list: { class: skTwMerge(preset.list, pt?.list?.class), style: pt?.list?.style },
+    group: { class: skTwMerge(preset.group, pt?.group?.class), style: pt?.group?.style },
+    item: { class: skTwMerge(preset.item, pt?.item?.class), style: pt?.item?.style },
+    itemActive: { class: skTwMerge(preset.itemActive, pt?.itemActive?.class), style: pt?.itemActive?.style },
+    itemIcon: { class: skTwMerge(preset.itemIcon, pt?.itemIcon?.class), style: pt?.itemIcon?.style },
+    itemLabel: { class: skTwMerge(preset.itemLabel, pt?.itemLabel?.class), style: pt?.itemLabel?.style },
+    itemHint: { class: skTwMerge(preset.itemHint, pt?.itemHint?.class), style: pt?.itemHint?.style },
+    empty: { class: skTwMerge(preset.empty, pt?.empty?.class), style: pt?.empty?.style },
     disabled: { class: preset.disabled },
   }
 }
@@ -2343,7 +2351,7 @@ export interface SkAutocompletePt {
 }
 /**
  * Autocomplete: композиция пресета (обёртка + рамка поля + открытое
- * состояние + крестик + позиция подписи + растяжение) + pt-секции — секция заменяет строку по умолчанию целиком. Опцию собирает отдельно resolveAutocompleteOption.
+ * состояние + крестик + позиция подписи + растяжение) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Опцию собирает отдельно resolveAutocompleteOption.
  */
 export function resolveAutocompletePt(
   state: { open?: boolean; hasValue?: boolean; clearable?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean; loading?: boolean } = {},
@@ -2367,58 +2375,58 @@ export function resolveAutocompletePt(
   const inColumn = position === 'top' || position === 'bottom'
   return {
     root: {
-      class: (pt?.root?.class ?? [
+      class: skTwMerge([
           preset.root,
           preset.positions[position],
           state.stretch ? preset.stretchRoot : '',
           state.disabled ? preset.disabled : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? [
+      class: skTwMerge([
           preset.wrapper.base,
           state.stretch ? (inColumn ? preset.wrapper.stretchCol : preset.wrapper.stretchRow) : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     field: {
-      class: (pt?.field?.class ?? [
+      class: skTwMerge([
           preset.field.base,
           state.open ? preset.field.open : preset.field.idle,
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.field?.class),
       style: pt?.field?.style,
     },
     input: {
-      class: (pt?.input?.class ?? preset.input),
+      class: skTwMerge(preset.input, pt?.input?.class),
       style: pt?.input?.style,
     },
     arrow: {
-      class: (pt?.arrow?.class ?? [preset.arrow, state.open ? preset.arrowOpen : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.arrow, state.open ? preset.arrowOpen : ''].filter(Boolean).join(' '), pt?.arrow?.class),
       style: pt?.arrow?.style,
     },
     clear: {
-      class: (pt?.clear?.class ?? preset.clear),
+      class: skTwMerge(preset.clear, pt?.clear?.class),
       style: pt?.clear?.style,
     },
     loader: {
-      class: (pt?.loader?.class ?? preset.loader),
+      class: skTwMerge(preset.loader, pt?.loader?.class),
       style: pt?.loader?.style,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     list: {
-      class: (pt?.list?.class ?? preset.list),
+      class: skTwMerge(preset.list, pt?.list?.class),
       style: pt?.list?.style,
     },
     empty: {
-      class: (pt?.empty?.class ?? preset.empty),
+      class: skTwMerge(preset.empty, pt?.empty?.class),
       style: pt?.empty?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
   }
@@ -2426,8 +2434,10 @@ export function resolveAutocompletePt(
 
 /**
  * Опция autocomplete: база + выбранное состояние + активная подложка
- * (поверх выбора — активная побеждает) + pt-секции — секция заменяет строку по умолчанию целиком
- * option и optionActive. Возвращает также колонку галочки и текст.
+ * (поверх выбора — активная побеждает) + pt-секции option и optionActive —
+ * option дополняет composed, optionActive (при активности) дополняет option;
+ * конфликты классов решает skTwMerge в пользу верхнего слоя каскада.
+ * Возвращает также колонку галочки и текст.
  */
 export function resolveAutocompleteOption(
   state: { active?: boolean; selected?: boolean },
@@ -2444,10 +2454,8 @@ export function resolveAutocompleteOption(
     state.selected ? preset.selected : preset.idle,
     state.active ? useSkSkin().autocomplete.optionActive : '',
   ].filter(Boolean).join(' ')
-  // Каскад: composed -> pt.option -> pt.optionActive (при активности)
-  const section = state.active && pt?.optionActive?.class ? pt.optionActive.class : pt?.option?.class
   return {
-    class: section ?? composed,
+    class: skTwMerge(composed, pt?.option?.class, state.active ? pt?.optionActive?.class : undefined),
     style: state.active
       ? { ...pt?.option?.style, ...pt?.optionActive?.style }
       : pt?.option?.style,
@@ -2488,7 +2496,7 @@ export interface SkSuggestInputPt {
 }
 /**
  * SuggestInput: композиция пресета (обёртка + рамка поля + открытое
- * состояние + крестик + позиция подписи + растяжение) + pt-секции — секция заменяет строку по умолчанию целиком. Обёртку подсказки собирает отдельно resolveSuggestInputOption.
+ * состояние + крестик + позиция подписи + растяжение) + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt). Обёртку подсказки собирает отдельно resolveSuggestInputOption.
  */
 export function resolveSuggestInputPt(
   state: { open?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean } = {},
@@ -2512,58 +2520,58 @@ export function resolveSuggestInputPt(
   const inColumn = position === 'top' || position === 'bottom'
   return {
     root: {
-      class: (pt?.root?.class ?? [
+      class: skTwMerge([
           preset.root,
           preset.positions[position],
           state.stretch ? preset.stretchRoot : '',
           state.disabled ? preset.disabled : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? [
+      class: skTwMerge([
           preset.wrapper.base,
           state.stretch ? (inColumn ? preset.wrapper.stretchCol : preset.wrapper.stretchRow) : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     field: {
-      class: (pt?.field?.class ?? [
+      class: skTwMerge([
           preset.field.base,
           state.open ? preset.field.open : preset.field.idle,
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.field?.class),
       style: pt?.field?.style,
     },
     input: {
-      class: (pt?.input?.class ?? preset.input),
+      class: skTwMerge(preset.input, pt?.input?.class),
       style: pt?.input?.style,
     },
     arrow: {
-      class: (pt?.arrow?.class ?? [preset.arrow, state.open ? preset.arrowOpen : ''].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.arrow, state.open ? preset.arrowOpen : ''].filter(Boolean).join(' '), pt?.arrow?.class),
       style: pt?.arrow?.style,
     },
     clear: {
-      class: (pt?.clear?.class ?? preset.clear),
+      class: skTwMerge(preset.clear, pt?.clear?.class),
       style: pt?.clear?.style,
     },
     loader: {
-      class: (pt?.loader?.class ?? preset.loader),
+      class: skTwMerge(preset.loader, pt?.loader?.class),
       style: pt?.loader?.style,
     },
     panel: {
-      class: (pt?.panel?.class ?? preset.panel),
+      class: skTwMerge(preset.panel, pt?.panel?.class),
       style: pt?.panel?.style,
     },
     list: {
-      class: (pt?.list?.class ?? preset.list),
+      class: skTwMerge(preset.list, pt?.list?.class),
       style: pt?.list?.style,
     },
     empty: {
-      class: (pt?.empty?.class ?? preset.empty),
+      class: skTwMerge(preset.empty, pt?.empty?.class),
       style: pt?.empty?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
   }
@@ -2571,7 +2579,9 @@ export function resolveSuggestInputPt(
 
 /**
  * Обёртка подсказки suggestInput: база + активная подложка
- * + pt-секции option и optionActive — секция заменяет строку по умолчанию целиком. Содержимое
+ * + pt-секции option и optionActive — option дополняет composed,
+ * optionActive (при активности) дополняет option; конфликты классов
+ * решает skTwMerge в пользу верхнего слоя каскада. Содержимое
  * подсказки рисует слот option — пресет красит только обёртку.
  */
 export function resolveSuggestInputOption(
@@ -2586,10 +2596,8 @@ export function resolveSuggestInputOption(
     preset.base,
     state.active ? useSkSkin().suggestInput.optionActive : '',
   ].filter(Boolean).join(' ')
-  // Каскад: composed -> pt.option -> pt.optionActive (при активности)
-  const section = state.active && pt?.optionActive?.class ? pt.optionActive.class : pt?.option?.class
   return {
-    class: section ?? composed,
+    class: skTwMerge(composed, pt?.option?.class, state.active ? pt?.optionActive?.class : undefined),
     style: state.active
       ? { ...pt?.option?.style, ...pt?.optionActive?.style }
       : pt?.option?.style,
@@ -2610,7 +2618,7 @@ export interface SkOtpInputPt {
 }
 /**
  * Ввод одноразового кода: композиция пресета (корень с подписью + строка
- * ячеек + ячейка) + состояния error/disabled + pt-секции — секция заменяет строку по умолчанию целиком.
+ * ячеек + ячейка) + состояния error/disabled + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
  */
 export function resolveOtpInputPt(
   state: { error?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition } = {},
@@ -2627,23 +2635,23 @@ export function resolveOtpInputPt(
   const position = state.labelPosition ?? 'right'
   return {
     root: {
-      class: (pt?.root?.class ?? [preset.root, preset.positions[position]].filter(Boolean).join(' ')),
+      class: skTwMerge([preset.root, preset.positions[position]].filter(Boolean).join(' '), pt?.root?.class),
       style: pt?.root?.style,
     },
     wrapper: {
-      class: (pt?.wrapper?.class ?? preset.wrapper),
+      class: skTwMerge(preset.wrapper, pt?.wrapper?.class),
       style: pt?.wrapper?.style,
     },
     cell: {
-      class: (pt?.cell?.class ?? [
+      class: skTwMerge([
           cell.base,
           state.error ? cell.error : cell.normal,
           state.disabled ? cell.disabled : '',
-        ].filter(Boolean).join(' ')),
+        ].filter(Boolean).join(' '), pt?.cell?.class),
       style: pt?.cell?.style,
     },
     label: {
-      class: (pt?.label?.class ?? preset.label),
+      class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
   }

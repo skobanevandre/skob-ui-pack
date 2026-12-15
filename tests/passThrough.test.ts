@@ -1,17 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   resolveAlertPt,
+  resolveAutocompleteOption,
   resolveButtonPt,
   resolveCardPt,
   resolveCheckboxPt,
   resolveConfirmDialogPt,
   resolveDatePickerPt,
+  resolveDialogPt,
   resolveInputPt,
   resolveLabelPt,
   resolvePaginationPt,
   resolvePopoverPt,
   resolveSelectOption,
   resolveSelectPt,
+  resolveSuggestInputOption,
   resolveTablePt,
   resolveToasterPt,
   resolveToastIcon,
@@ -144,10 +147,13 @@ describe('шкурка по умолчанию: resolve-функции отда�
   })
 })
 
-describe('каскад: pt на инстансе заменяет секцию целиком', () => {
-  it('переданная секция полностью снимает строку шкурки', () => {
+describe('каскад: pt дополняет секцию шкурки (tailwind-merge)', () => {
+  it('переданная секция дополняет строку шкурки, конфликт решается в пользу pt', () => {
     const resolved = resolveCardPt({ root: { class: 'rounded-none border-dashed' } })
-    expect(resolved.root.class).toBe('rounded-none border-dashed')
+    expect(resolved.root.class).toContain('rounded-none')
+    expect(resolved.root.class).toContain('border-dashed')
+    expect(resolved.root.class).not.toContain('rounded-[14px]') // radius-l дефолта снят как конфликт
+    expect(resolved.root.class).toContain('p-6') // неконфликтующие классы базы на месте
     // соседняя секция не задета
     expect(resolved.body.class).toContain('text-[#e5e7eb]')
   })
@@ -190,6 +196,79 @@ describe('каскад: pt на инстансе заменяет секцию �
   it('вне Nuxt-контекста resolve-функции не падают и отдают дефолтную шкурку', () => {
     __setNoNuxtContext(true)
     expect(resolveButtonPt('default', 'default').root.class).toContain('rounded-[9999px]')
+  })
+
+  it('сценарий владельца: дефолт (цвет) → патч (толщина 3px) → pt (красный цвет)', () => {
+    // слои 1+2: патч шкурки дополняет базу толщиной обводки
+    setSkSkinPatch({ components: { button: { base: 'focus-visible:outline-[3px]' } } })
+    // слой 3: pt красит обводку — побеждает цвет pt, серебро дефолта снято
+    const resolved = resolveButtonPt('default', 'default', { root: { class: 'focus-visible:outline-red-500' } })
+    expect(resolved.root.class).toContain('focus-visible:outline-[3px]')
+    expect(resolved.root.class).toContain('focus-visible:outline-red-500')
+    expect(resolved.root.class).not.toContain('outline-[#b0b8c4]')
+    expect(resolved.root.class).not.toContain('focus-visible:outline-[2px]')
+    expect(resolved.root.class).toContain('inline-flex') // базовые классы на месте
+    expect(resolved.root.class).toContain('rounded-[9999px]')
+    expect(resolved.root.class).toContain('focus-visible:outline-offset-[3px]') // offset — другая группа, не конфликт
+    setSkSkinPatch(undefined)
+    // без патча — pt всё равно снимает серебро дефолта (конфликт цвета)
+    const plain = resolveButtonPt('default', 'default', { root: { class: 'focus-visible:outline-red-500' } })
+    expect(plain.root.class).toContain('focus-visible:outline-red-500')
+    expect(plain.root.class).not.toContain('outline-[#b0b8c4]')
+    expect(plain.root.class).toContain('inline-flex')
+  })
+
+  it('кнопка: pt.root px-2/normal-case перебивают px-5/uppercase, пресет цел', () => {
+    const resolved = resolveButtonPt('default', 'default', { root: { class: 'px-2 normal-case' } })
+    expect(resolved.root.class).toContain('px-2')
+    expect(resolved.root.class).not.toContain('px-5')
+    expect(resolved.root.class).toContain('normal-case')
+    expect(resolved.root.class).not.toContain('uppercase')
+    expect(resolved.root.class).toContain('inline-flex')
+    expect(resolved.root.class).toContain('py-2.5')
+    expect(resolved.root.class).toContain('rounded-[9999px]')
+    // смена шкурки на лету — та же работа pt, пересборка не нужна
+    setSkSkinPatch(skSkins.midnight)
+    const midnight = resolveButtonPt('default', 'default', { root: { class: 'px-2' } })
+    expect(midnight.root.class).toContain('px-2')
+    expect(midnight.root.class).not.toContain('px-5')
+    setSkSkinPatch(undefined)
+  })
+
+  it('диалог: pt.panel с max-w-5xl перебивает maxWidth, классы панели сохранены', () => {
+    expect(resolveDialogPt().panel.class).toContain('max-w-2xl') // проп без pt
+    const resolved = resolveDialogPt({ panel: { class: 'max-w-5xl' } })
+    expect(resolved.panel.class).toContain('max-w-5xl')
+    expect(resolved.panel.class).not.toContain('max-w-2xl')
+    expect(resolved.panel.class).toContain('p-6')
+    expect(resolved.panel.class).toContain('rounded-[14px]')
+  })
+
+  it('опция autocomplete: option дополняет composed, активная секция побеждает option', () => {
+    const pt = { option: { class: 'py-3' }, optionActive: { class: 'py-1 bg-[#123456]' } }
+    const idle = resolveAutocompleteOption({ active: false }, pt)
+    expect(idle.class).toContain('py-3')
+    expect(idle.class).not.toContain('py-2')
+    expect(idle.class).toContain('px-4') // база на месте
+    const active = resolveAutocompleteOption({ active: true }, pt)
+    expect(active.class).toContain('py-1') // optionActive перебил option
+    expect(active.class).not.toContain('py-3')
+    expect(active.class).toContain('bg-[#123456]') // и подложку шкурки снял
+    expect(active.class).not.toContain('bg-[rgb(176_184_196/0.14)]')
+    // без pt активная подложка шкурки на месте
+    expect(resolveAutocompleteOption({ active: true }).class).toContain('bg-[rgb(176_184_196/0.14)]')
+  })
+
+  it('опция suggestInput: каскад composed → option → optionActive', () => {
+    const pt = { option: { class: 'py-3' }, optionActive: { class: 'py-1 bg-[#123456]' } }
+    const idle = resolveSuggestInputOption({ active: false }, pt)
+    expect(idle.class).toContain('py-3')
+    expect(idle.class).toContain('px-4')
+    const active = resolveSuggestInputOption({ active: true }, pt)
+    expect(active.class).toContain('py-1')
+    expect(active.class).not.toContain('py-3')
+    expect(active.class).toContain('bg-[#123456]')
+    expect(active.class).not.toContain('bg-[rgb(176_184_196/0.14)]')
   })
 })
 
@@ -283,11 +362,12 @@ describe('resolveConfirmDialogPt: кнопки в каскаде (E26)', () => {
     expect(resolved.panel.class).toContain('rounded-[14px]')
   })
 
-  it('с pt.cancelButton секция проходит как есть; строка кнопки заменяет пресет целиком', () => {
+  it('с pt.cancelButton секция проходит как есть; внутренний SkButton смерджит её со своим пресетом', () => {
     const resolved = resolveConfirmDialogPt({ cancelButton: { root: { class: 'my-cancel' } } })
     expect(resolved.cancelButton).toEqual({ root: { class: 'my-cancel' } })
-    const replaced = resolveButtonPt('secondary', 'default', resolved.cancelButton)
-    expect(replaced.root.class).toBe('my-cancel')
+    const merged = resolveButtonPt('secondary', 'default', resolved.cancelButton)
+    expect(merged.root.class).toContain('my-cancel')
+    expect(merged.root.class).toContain('inline-flex') // пресет кнопки не стёрт
     // соседняя кнопка без pt собирается из пресета
     const plain = resolveButtonPt('secondary', 'default', undefined)
     expect(plain.root.class).toContain('inline-flex')

@@ -5,6 +5,7 @@ import type { SkAccordionPt } from '../utils/passThrough'
 import { resolveAccordionPt } from '../utils/passThrough'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skTwMerge } from '../utils/skTwMerge'
 
 /**
  * SkAccordionPanel — один раздел аккордеона: заголовок-кнопка с шевроном
@@ -55,21 +56,21 @@ const contentId = `${domId}-content`
 </script>
 
 <template>
-  <div :class="[resolved.item.class, isOpen ? resolved.itemActive.class : '']" :style="resolved.item.style">
+  <div :class="skTwMerge(resolved.item.class, isOpen ? resolved.itemActive.class : '')" :style="resolved.item.style">
     <button
       :id="triggerId"
       type="button"
       :disabled="props.disabled"
       :aria-expanded="isOpen"
       :aria-controls="contentId"
-      :class="[resolved.trigger.class, isOpen ? resolved.triggerActive.class : '', props.disabled ? resolved.disabled.class : '']"
+      :class="skTwMerge(resolved.trigger.class, isOpen ? resolved.triggerActive.class : '', props.disabled ? resolved.disabled.class : '')"
       :style="resolved.trigger.style"
       @click="onToggle"
     >
       {{ props.label }}
       <SkIcon
         name="chevronDown"
-        :class="[resolved.icon.class, isOpen ? resolved.iconActive.class : '']"
+        :class="skTwMerge(resolved.icon.class, isOpen ? resolved.iconActive.class : '')"
         :style="resolved.icon.style"
       />
     </button>
@@ -78,7 +79,7 @@ const contentId = `${domId}-content`
       role="region"
       :aria-labelledby="triggerId"
       :aria-hidden="!isOpen"
-      :class="[resolved.content.class, isOpen ? resolved.contentOpen.class : resolved.contentClosed.class]"
+      :class="skTwMerge(resolved.content.class, isOpen ? resolved.contentOpen.class : resolved.contentClosed.class)"
       :style="resolved.content.style"
     >
       <div :class="resolved.contentInner.class" :style="resolved.contentInner.style">
