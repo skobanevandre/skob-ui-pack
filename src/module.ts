@@ -6,9 +6,10 @@
  * 1. регистрирует компоненты из runtime/components с опцией префикса (`Sk` по умолчанию);
  * 2. подключает автоимпорт composables и resolve-функций пресетов;
  * 3. собирает готовые комплекты шкурки при сборке приложения (правило сборки
- *    шкурки): активную (дефолтная + патч `skin`/`skinFile`) и каждую готовую
- *    из опции `skins` — и раздаёт их рантайму бандлом (виртуальный модуль
- *    `#build/skob-ui/skins.mjs`, addTemplate), а не через runtimeConfig
+ *    шкурки): активную (дефолтная + база `baseSkinFile` + патч
+ *    `skin`/`skinFile`) и каждый элемент опции `skins` — слаг готовой темы
+ *    или файл шкурки потребителя — и раздаёт их рантайму бандлом (виртуальный
+ *    модуль `#build/skob-ui/skins.mjs`, addTemplate), а не через runtimeConfig
  *    (payload страниц); переключение в рантайме — выбор готового: setSkSkin;
  * 4. локаль текстов (опция `locale`) кладёт в runtimeConfig — useSkLocale();
  * 5. помогает Tailwind увидеть классы всех комплектов: TW4 — `@source` на
@@ -75,8 +76,10 @@ export interface ModuleOptions {
   skin?: SkSkinPatch
   /** Файл шкурки (`export default { defaults, components } satisfies SkSkinPatch`, TS/JSON), путь от корня проекта. Инлайн `skin` поверх файла. */
   skinFile?: string
-  /** Слаги готовых шкурок из skSkins для переключения на лету (`setSkSkin`): их комплекты собираются на сборке и едут в бандле. */
+  /** Элементы — слаги готовых шкурок из skSkins ИЛИ пути к файлам шкурки потребителя (.ts/.js/.mjs/.json, от корня проекта): комплект каждого собирается на сборке и едут в бандле, переключение — `setSkSkin(имя комплекта)`. Имя комплекта из пути — без ведущего `./` и расширения, сегменты через «-» (`'./skin/dentraza.ts'` → `'skin-dentraza'`). Неизвестный слаг, несуществующий файл и дубликат имени комплекта — ошибка сборки. */
   skins?: string[]
+  /** Файл шкурки-базы (дельта, та же форма, что у skinFile), путь от корня проекта: ложится под активную шкурку (skin/skinFile) и под каждый комплект из skins. Порядок склейки: defaultSkin → baseSkinFile → тема. */
+  baseSkinFile?: string
   /** Локаль текстов компонентов (`'ru' | 'en'`), default `'ru'`. Переключение на лету — `useSkLocale().locale.value`. */
   locale?: SkLocale
 }
@@ -137,6 +140,30 @@ function hasTw3Module(nuxt: Nuxt): boolean {
     m === '@nuxtjs/tailwindcss' ||
     (Array.isArray(m) && m[0] === '@nuxtjs/tailwindcss')
   )
+}
+
+/** Расширения файлов шкурки потребителя (skinFile, baseSkinFile, элементы skins). */
+const SKIN_FILE_EXT_RE = /\.(?:ts|js|mjs|json)$/
+
+/** Похоже ли на путь к файлу шкурки, а не на слаг готовой темы: есть / или \, либо кончается расширением файла шкурки. */
+function looksLikeSkinPath(element: string): boolean {
+  return element.includes('/') || element.includes('\\') || SKIN_FILE_EXT_RE.test(element)
+}
+
+/**
+ * Имя комплекта из пути элемента `skins`: строка берётся как написана,
+ * `\` нормализуется в `/`, ведущие `./` снимаются (повторяющиеся тоже),
+ * расширение файла шкурки снимается, оставшиеся сегменты соединяются через «-».
+ * './skin/dentraza.ts' → 'skin-dentraza'; './themes/dark/main.ts' → 'themes-dark-main';
+ * './dentraza.ts' → 'dentraza'.
+ */
+export function kitNameFromPath(element: string): string {
+  return element
+    .replace(/\\/g, '/')
+    .replace(/^(?:\.\/)+/, '')
+    .replace(SKIN_FILE_EXT_RE, '')
+    .split('/')
+    .join('-')
 }
 
 /**
@@ -277,6 +304,24 @@ export default defineNuxtModule<ModuleOptions>({
         logger.warn(`skob-ui: ${source} использует устаревшие ключи шкурки (алиасы): ${remapped.join(', ')} — замените на роли, поддержка до 0.10`)
       }
     }
+    // База (baseSkinFile): дельта под активной шкуркой и под каждым комплектом
+    // из skins. База сама может не давать всех 37 ролей — их добавит тема,
+    // поэтому валидация как у skinFile-дельты (components — внутри loadSkinFile).
+    let basePatch: SkSkinPatch | undefined
+    if (options.baseSkinFile) {
+      const filePath = resolve(nuxt.options.rootDir, options.baseSkinFile)
+      const { patch, warnings } = await loadSkinFile(filePath, nuxt.options.rootDir)
+      for (const warning of warnings) logger.warn(`skob-ui: ${filePath}: ${warning}`)
+      const remapped = remapLegacyPatch(patch)
+      warnLegacyKeys(`базовый файл шкурки ${options.baseSkinFile}`, remapped.remapped)
+      basePatch = { ...patch, defaults: remapped.defaults }
+      const baseCheck = validateSkin(basePatch, { requireAll: false })
+      if (baseCheck.errors.length) {
+        throw new Error(`skob-ui: базовый файл шкурки ${options.baseSkinFile} некорректен:\n- ${baseCheck.errors.join('\n- ')}`)
+      }
+      // правка файла перезапускает dev-сервер, как правка skinFile
+      nuxt.options.watch.push(filePath)
+    }
     let skin: SkSkinPatch | undefined = options.skin
     if (options.skinFile) {
       const filePath = resolve(nuxt.options.rootDir, options.skinFile)
@@ -304,9 +349,12 @@ export default defineNuxtModule<ModuleOptions>({
       throw new Error(`skob-ui: патч шкурки (components) некорректен:\n- ${componentsCheck.join('\n- ')}`)
     }
     const knownSkin: SkSkinPatch | undefined = skin
+    // База ложится под активный патч (порядок склейки: base → skinFile → skin).
+    // Без базы эффективный патч — сам активный: поведение бит-в-бит как раньше.
+    const effectiveActive = basePatch ? patchSkin(basePatch, knownSkin) : knownSkin
     // Активная шкурка валидируется целиком: недостающие слоты полной шкурки
     // (NOT NULL) — ошибка сборки потребителя, не молчаливый пропуск.
-    const mergedSkin = patchSkin(defaultSkin, knownSkin)
+    const mergedSkin = patchSkin(defaultSkin, effectiveActive)
     const mergedCheck = validateSkin(mergedSkin, { requireAll: true })
     if (mergedCheck.errors.length) {
       throw new Error(`skob-ui: шкурка некорректна:\n- ${mergedCheck.errors.join('\n- ')}`)
@@ -317,30 +365,107 @@ export default defineNuxtModule<ModuleOptions>({
       logger.warn(`skob-ui: в строках шкурки используются устаревшие алиасы: ${legacyTokens.join(', ')} — замените на роли, поддержка до 0.10`)
     }
     // Готовые комплекты собираются здесь, при сборке приложения (правило
-    // сборки шкурки): 'default' — активная шкурка (дефолтная + патч
-    // потребителя), остальные — слаги из опции `skins` (реестр skSkins).
-    // В рантайме комплекты только выбираются (setSkSkin), резолва после
-    // показа страницы нет. Опечатка в слаге — ошибка сборки, а не пустой CSS.
+    // сборки шкурки): 'default' — активная шкурка (дефолтная + база + патч
+    // потребителя), остальные — элементы опции `skins`: слаги из реестра
+    // skSkins и файлы шкурки потребителя. В рантайме комплекты только
+    // выбираются (setSkSkin), резолва после показа страницы нет. Опечатка
+    // в слаге, несуществующий файл, дубликат имени комплекта — ошибка сборки,
+    // а не пустой CSS.
     const skinsRegistry = skSkins as Record<string, SkSkinPatch>
-    const kitSlugs: string[] = []
-    for (const slug of options.skins ?? []) {
-      if (typeof slug !== 'string') {
-        throw new Error(`skob-ui: опция skins принимает слаги готовых шкурок (строки), получен элемент типа ${typeof slug}`)
-      }
-      if (!(slug in skinsRegistry)) {
-        throw new Error(`skob-ui: в опции skins неизвестная шкурка «${slug}». Готовые шкурки: ${Object.keys(skinsRegistry).join(', ')}`)
-      }
-      if (!kitSlugs.includes(slug)) kitSlugs.push(slug)
+    const readyList = Object.keys(skinsRegistry).join(', ')
+    interface SkinsKitEntry {
+      /** Имя комплекта (слаг или имя из пути — kitNameFromPath). */
+      name: string
+      /** Элемент опции skins как написан — для сообщений об ошибках. */
+      element: string
+      /** Элемент — слаг готовой темы (иначе путь к файлу шкурки). */
+      ready: boolean
     }
-    const kits: Record<string, SkSkinKitComponents> = { default: buildSkinKit(knownSkin) }
+    const kitEntries: SkinsKitEntry[] = []
+    for (const element of options.skins ?? []) {
+      if (typeof element !== 'string') {
+        throw new Error(`skob-ui: опция skins принимает слаги готовых шкурок (строки), получен элемент типа ${typeof element}`)
+      }
+      if (element in skinsRegistry) {
+        kitEntries.push({ name: element, element, ready: true })
+        continue
+      }
+      if (!looksLikeSkinPath(element)) {
+        throw new Error(
+          `skob-ui: в опции skins неизвестная шкурка «${element}». Готовые шкурки: ${readyList}. ` +
+          `Если это путь к файлу шкурки — укажите путь с / или расширением (.ts, .js, .mjs, .json) и проверьте, что файл существует`,
+        )
+      }
+      const filePath = resolve(nuxt.options.rootDir, element)
+      if (!existsSync(filePath)) {
+        throw new Error(
+          `skob-ui: в опции skins файл шкурки не найден: ${element} (путь от корня проекта: ${filePath}). ` +
+          `Готовые шкурки: ${readyList}`,
+        )
+      }
+      kitEntries.push({ name: kitNameFromPath(element), element, ready: false })
+    }
+    // Дубликаты имён комплектов — ошибка с перечислением: два элемента с одним
+    // именем (в том числе повтор одного элемента), имя файла, совпавшее со
+    // слагом готовой темы, или зарезервированное имя 'default'.
+    const elementByName = new Map<string, string>()
+    for (const { name, element, ready } of kitEntries) {
+      const owner = elementByName.get(name)
+      if (owner !== undefined) {
+        throw new Error(
+          `skob-ui: в опции skins два элемента дают одно имя комплекта «${name}»: «${owner}» и «${element}» — ` +
+          `уберите дубликат или разведите пути, чтобы имена комплектов отличались`,
+        )
+      }
+      if (!ready && name === 'default') {
+        throw new Error(
+          `skob-ui: в опции skins имя комплекта «default» зарезервировано за активной шкуркой — ` +
+          `его даёт элемент «${element}»; переименуйте файл (путь)`,
+        )
+      }
+      if (!ready && name in skinsRegistry) {
+        throw new Error(
+          `skob-ui: в опции skins имя комплекта «${name}» из элемента «${element}» совпало со слагом готовой шкурки — ` +
+          `переименуйте файл (путь)`,
+        )
+      }
+      elementByName.set(name, element)
+    }
+    const kits: Record<string, SkSkinKitComponents> = { default: buildSkinKit(effectiveActive) }
     const kitMerged: Array<Record<string, string>> = [mergedSkin.defaults]
-    for (const slug of kitSlugs) {
-      const merged = patchSkin(defaultSkin, skinsRegistry[slug])
+    for (const { name, element, ready } of kitEntries) {
+      let themePatch: SkSkinPatch
+      if (ready) {
+        themePatch = skinsRegistry[name] as SkSkinPatch
+      } else {
+        const filePath = resolve(nuxt.options.rootDir, element)
+        const { patch, warnings } = await loadSkinFile(filePath, nuxt.options.rootDir)
+        for (const warning of warnings) logger.warn(`skob-ui: ${filePath}: ${warning}`)
+        const remapped = remapLegacyPatch(patch)
+        warnLegacyKeys(`файл шкурки ${element}`, remapped.remapped)
+        themePatch = { ...patch, defaults: remapped.defaults }
+        // правка файла перезапускает dev-сервер, как правка skinFile
+        nuxt.options.watch.push(filePath)
+      }
+      // База ложится под тему; без базы эффективный патч — сама тема.
+      const effectivePatch = basePatch ? patchSkin(basePatch, themePatch) : themePatch
+      const merged = patchSkin(defaultSkin, effectivePatch)
       const kitCheck = validateSkin(merged, { requireAll: true })
       if (kitCheck.errors.length) {
-        throw new Error(`skob-ui: готовая шкурка «${slug}» некорректна:\n- ${kitCheck.errors.join('\n- ')}`)
+        throw new Error(
+          ready
+            ? `skob-ui: готовая шкурка «${name}» некорректна:\n- ${kitCheck.errors.join('\n- ')}`
+            : `skob-ui: своя шкурка «${name}» (${element}) некорректна:\n- ${kitCheck.errors.join('\n- ')}`,
+        )
       }
-      kits[slug] = buildSkinKit(skinsRegistry[slug])
+      if (!ready) {
+        // Старые имена алиасов в строках компонентов своей шкурки — warn.
+        const legacyTokens = usedLegacyTokens(collectRawStrings(effectivePatch.components))
+        if (legacyTokens.length) {
+          logger.warn(`skob-ui: в строках своей шкурки «${name}» (${element}) используются устаревшие алиасы: ${legacyTokens.join(', ')} — замените на роли, поддержка до 0.10`)
+        }
+      }
+      kits[name] = buildSkinKit(effectivePatch)
       kitMerged.push(merged.defaults)
     }
     // Единый список классов всех комплектов — в safelist TW3 и @source inline
@@ -464,10 +589,12 @@ export default defineNuxtModule<ModuleOptions>({
     // 6. Гарантировать обработку исходников пака сборщиком (SSR-бандл и пр.)
     nuxt.options.build.transpile.push('skob-ui')
 
+    const readyCount = kitEntries.filter((entry) => entry.name in skinsRegistry).length
     logger.info(
       `skob-ui: префикс «${prefix}», компонентов: ${components.length}, ` +
       `шкурка: ${options.skinFile ? `файл ${options.skinFile}` : 'nuxt.config'}, ` +
-      `готовых шкурок: ${kitSlugs.length}, локаль: ${locale}`
+      (options.baseSkinFile ? `база: ${options.baseSkinFile}, ` : '') +
+      `готовых шкурок: ${readyCount}, своих шкурок: ${kitEntries.length - readyCount}, локаль: ${locale}`
     )
   }
 })

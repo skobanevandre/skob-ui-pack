@@ -57,7 +57,8 @@ export default defineNuxtConfig({
     prefix: 'Sk',       // component name prefix
     skin: {},           // skin patch over the default (layer 3): roles and sections
     skinFile: './skin.json', // skin file; inline `skin` wins over the file
-    skins: ['light', 'midnight'], // ready-made skins for runtime switching (setSkSkin)
+    baseSkinFile: './skin/base.ts', // shared base (a delta) — under the active skin and every skins entry
+    skins: ['light', 'midnight', './skin/dentraza.ts'], // ready-made skins and your own files for switching (setSkSkin)
     locale: 'ru',       // component texts locale: 'ru' | 'en'
   },
 })
@@ -68,7 +69,8 @@ export default defineNuxtConfig({
 | `prefix` | `'Sk'` | Component name prefix: `SkButton`, `SkInput`… |
 | `skin` | `{}` | Skin patch (cascade layer 3, see "The skin" below): roles in `defaults` and section strings in `components`, a delta over the default skin |
 | `skinFile` | — | Skin file — TS (`export default { ... } satisfies SkSkinPatch`) or JSON; path from the project root. Inline `skin` wins over the file. Editing the file restarts the dev server and the skin is rebuilt with it |
-| `skins` | `[]` | Slugs of ready-made skins from `skSkins` (`'light'`, `'midnight'`…) that `setSkSkin` can switch between: their kits are built at app build time and shipped in the bundle. An unknown slug is a build error |
+| `baseSkinFile` | — | Skin-base file (same shape as `skinFile`) — a delta placed under the active skin and under every kit from `skins`. Gluing order: default skin → `baseSkinFile` → theme; the theme wins over the base. The base does not have to carry all 37 roles — the theme adds the rest. Editing the file restarts the dev server |
+| `skins` | `[]` | Entries of two kinds — slugs of ready-made skins from `skSkins` (`'light'`, `'midnight'`…) and paths to your own skin files (`.ts`, `.js`, `.mjs`, `.json`; path from the project root): the kit of every entry is built at app build time and shipped in the bundle, `setSkSkin` switches between them. The kit name from a path: the leading `./` and the extension are stripped, path segments are joined with `-` (`'./skin/dentraza.ts'` → `'skin-dentraza'`). An unknown slug, a missing file, a duplicate kit name — build errors |
 | `locale` | `'ru'` | Locale of built-in component texts — calendar months and weekdays, first day of week, date input mask (`DD.MM.YYYY` / `MM/DD/YYYY`), buttons, empty states, aria labels. An unknown value falls back to `ru` with a console warning |
 
 ## Localization
@@ -384,6 +386,81 @@ once per session in dev); returning to the active skin is
 What the skins look like — the docs site's
 [skin editor](https://ui.skobanev.ru/skin): the component tree, editable
 section strings, the roles section, a live render and JSON export.
+
+### Your own skins in skins
+
+An entry of `skins` can be not only a ready-made slug but also a path to your
+own skin file — the same format as `skinFile` (`export default { defaults,
+components } satisfies SkSkinPatch`, TS or JSON; path from the project root):
+
+```ts
+export default defineNuxtConfig({
+  skobUi: { skins: ['light', './skin/dentraza.ts'] },
+})
+```
+
+```ts
+// skin/dentraza.ts
+import type { SkSkinPatch } from 'skob-ui/skin'
+
+export default {
+  defaults: { accent: 'bg-[#7dd3fc]' },
+} satisfies SkSkinPatch
+```
+
+The kit is built at startup under a name derived from the path: the leading
+`./` and the extension are stripped, path segments are joined with `-` —
+`./skin/dentraza.ts` becomes `skin-dentraza`. Switching is the usual one:
+`setSkSkin('skin-dentraza')`. An unknown slug, a missing file and two entries
+producing the same kit name (including the same entry repeated twice) are
+build errors with readable text.
+
+Unlike the ready-made themes, your own skin may also change `components` —
+the section strings are glued over the default skin and the base with the
+same mechanics as `skinFile`.
+
+Several themes on one geometry — a shared base in `baseSkinFile`. The base is
+a delta: it does not have to carry all 37 roles, the theme adds the rest. It
+is placed under the active skin (`skinFile` on top of it, inline `skin`
+higher still) and under every kit from `skins`. Gluing order: default skin →
+`baseSkinFile` → theme, so the theme wins over the base:
+
+```ts
+export default defineNuxtConfig({
+  skobUi: {
+    baseSkinFile: './skin/base.ts', // radii and shadows are shared
+    skinFile: './skin/light.ts',    // the active theme: its own palette
+    skins: ['./skin/dark.ts'],      // a second theme over the same base
+  },
+})
+```
+
+### SSR without a theme flash
+
+The active skin is a slug in the `useState('sk-skin-slug', () => 'default')`
+state (called `skinSlugRef` inside `useSkSkin`): on the server this state
+lives per request. So if the slug is set before the page renders — in a
+server plugin — SSR paints the right theme immediately, with no flash of the
+default one. A working example is a consumer's server plugin
+`plugins/skin.server.ts` that reads the chosen theme from a cookie:
+
+```ts
+export default defineNuxtPlugin(() => {
+  const slug = useCookie('skin', { default: () => 'default' }).value
+  if (slug && slug !== 'default') setSkSkin(slug)
+})
+```
+
+`setSkSkin` is auto-imported. So the server and the client agree and no
+hydration mismatch appears, save the same slug to the same cookie on the
+client when the theme switches — `useCookie('skin').value = slug` next to
+`setSkSkin(slug)`.
+
+Two caveats. First, `setSkSkinPatch` is ignored on the server (by design —
+the active-skin state is per request): for themes on the server only
+`setSkSkin` works. Second, the skin the server sets must be included in the
+build — listed in the `skins` option; otherwise `setSkSkin` rejects the
+switch and prints a console error explaining how to fix that.
 
 ## License
 
