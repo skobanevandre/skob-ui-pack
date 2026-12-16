@@ -6,6 +6,7 @@ import { resolvePaginationPt } from '../utils/passThrough'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
+import { skPaginationPages } from '../utils/skPagination'
 import { skTwMerge } from '../utils/skTwMerge'
 const skin = computed(() => useSkSkin().pagination)
 
@@ -19,8 +20,11 @@ const skin = computed(() => useSkSkin().pagination)
  * для рендера, без утечки между запросами).
  *
  * Кнопка «назад» disabled на первой странице, «вперёд» — на последней.
- * Видимые страницы: первая, последняя, текущая и соседние (окно 1 вокруг
- * текущей); между несмежными — многоточие '…'. Клик по странице эмитит
+ * Видимые страницы собирает чистая функция skPaginationPages
+ * (utils/skPagination): первая и последняя всегда видны, вокруг текущей —
+ * окно из siblings соседей с каждой стороной; у краёв списка недостающие
+ * соседи добираются с противоположной стороны, чтобы ряд кнопок не прыгал
+ * по ширине. Мало страниц — все подряд без '…'. Клик по странице эмитит
  * update:modelValue. У текущей страницы — стили current поверх пресета.
  * Подписи кнопок и инфо-строка («N строк») берутся из словаря локали
  * (useSkLocale) — с правильной русской плюрализацией.
@@ -34,6 +38,8 @@ interface Props {
   total: number
   /** Размер страницы; 0 — спрятать пагинацию (нет страниц) */
   pageSize?: number
+  /** Сколько соседних страниц показывать с каждой стороны от текущей */
+  siblings?: number
   /** PassThrough-секции поверх пресета */
   pt?: SkPaginationPt
 }
@@ -41,6 +47,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: 1,
   pageSize: 10,
+  siblings: 1,
   pt: undefined,
 })
 
@@ -55,28 +62,22 @@ const { dict } = useSkLocale()
 
 const resolved = computed(() => resolvePaginationPt({}, props.pt))
 
-const currentPage = computed(() => Math.max(1, props.modelValue))
-const totalPages = computed(() => Math.max(1, Math.ceil(props.total / (props.pageSize ?? 10))))
-const clampedPage = computed(() => Math.min(currentPage.value, totalPages.value))
-const visiblePages = computed(() => {
-  const total = totalPages.value
-  const current = clampedPage.value
-  const window = 1
-  const pages = new Set<number | string>()
-  pages.add(1)
-  if (total > 1) pages.add(total)
-  for (let i = Math.max(2, current - window); i <= Math.min(total - 1, current + window); i++) {
-    pages.add(i)
-  }
-  const sorted = [...pages].filter((p) => typeof p === 'number') as number[]
-  const out: (number | string)[] = []
-  for (let i = 0; i < sorted.length; i++) {
-    const prev = sorted[i - 1]
-    if (i > 0 && (sorted[i] as number) - (prev as number) > 1) out.push('…')
-    out.push(sorted[i] as number)
-  }
-  return out
+const currentPage = computed(() => {
+  // Мусор вместо страницы (NaN, 0, отрицательное, дробное) — безопасная единица
+  const page = Math.trunc(Number(props.modelValue))
+  return Number.isFinite(page) && page >= 1 ? page : 1
 })
+const totalPages = computed(() => {
+  // 0 и мусор вместо размера страницы — страниц нет, пагинация не рисуется
+  const size = Number(props.pageSize)
+  if (!Number.isFinite(size) || size <= 0) return 1
+  const pages = Math.ceil((Number(props.total) || 0) / size)
+  return Number.isFinite(pages) && pages >= 1 ? pages : 1
+})
+const clampedPage = computed(() => Math.min(currentPage.value, totalPages.value))
+const visiblePages = computed(() =>
+  skPaginationPages(totalPages.value, clampedPage.value, props.siblings),
+)
 
 const setPage = (page: number | string) => {
   if (typeof page !== 'number') return
@@ -107,8 +108,8 @@ const infoText = computed(() => dict.value.pagination.info(clampedPage.value, to
       </button>
 
       <button
-        v-for="page in visiblePages"
-        :key="String(page)"
+        v-for="(page, i) in visiblePages"
+        :key="typeof page === 'number' ? page : `dots-${i}`"
         type="button"
         :disabled="typeof page !== 'number'"
         :class="skTwMerge(resolved.page.class, typeof page === 'number' && page === clampedPage ? resolved.current.class : '', typeof page !== 'number' ? resolved.dots.class : '')"
