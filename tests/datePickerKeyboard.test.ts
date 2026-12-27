@@ -19,6 +19,11 @@ async function flush(): Promise<void> {
   await nextTick()
   await nextTick()
   await new Promise((resolve) => setTimeout(resolve, 0))
+  // requestAnimationFrame в happy-dom — это setImmediate; порядок setTimeout и
+  // setImmediate в Node не гарантирован, поэтому ждём и check-фазу — иначе
+  // Transition leave иногда не успевает убрать панель до первого ассерта
+  await new Promise((resolve) => setImmediate(resolve))
+  await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
 /** Активный экземпляр: следующий тест размонтирует его до чистки body, иначе подвисший рендер патчит вычищенное дерево */
