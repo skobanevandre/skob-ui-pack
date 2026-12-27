@@ -248,8 +248,10 @@ describe('setup: свои файлы в skins и база baseSkinFile', () => {
   it('несуществующий путь — ошибка «не найден» с абсолютным путём и списком готовых', async () => {
     const rootDir = makeProject()
     const { nuxt } = makeNuxt(rootDir)
+    // toThrow со строкой (не RegExp): путь из join вставляется как есть —
+    // на Windows разделители каталогов не ломают регэксп
     await expect(runSetup({ skins: ['./skin/nope.ts'] }, nuxt)).rejects.toThrow(
-      new RegExp(`файл шкурки не найден: \\.\\/skin\\/nope\\.ts \\(путь от корня проекта: ${join(rootDir, 'skin/nope.ts')}\\)\\. Готовые шкурки: `),
+      `файл шкурки не найден: ./skin/nope.ts (путь от корня проекта: ${join(rootDir, 'skin', 'nope.ts')}). Готовые шкурки: `,
     )
   })
 
@@ -297,8 +299,9 @@ describe('setup: свои файлы в skins и база baseSkinFile', () => {
     const rootDir = makeProject()
     writeSkin(rootDir, 'skin/bad.ts', { accent: 'hover:bg-[#123456]' })
     const { nuxt } = makeNuxt(rootDir)
+    // Путь сравнивается подстрокой с join: оба разделителя каталогов проходят
     await expect(runSetup({ skins: ['./skin/bad.ts'] }, nuxt)).rejects.toThrow(
-      /файл шкурки .*skin\/bad\.ts некорректен:\n- accent: класс «hover:bg-\[#123456\]» не начинается с разрешённой утилиты/,
+      `файл шкурки ${join(rootDir, 'skin', 'bad.ts')} некорректен:\n- accent: класс «hover:bg-[#123456]» не начинается с разрешённой утилиты`,
     )
   })
 

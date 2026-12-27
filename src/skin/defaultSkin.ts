@@ -30,7 +30,7 @@ export const defaultSkin = {
     'surface-base': 'bg-[#161a20]',
     'surface-sunken': 'bg-[rgb(22_26_32/0.55)]',
     'surface-raised': 'bg-[rgb(15_17_21/0.85)]',
-    'surface-overlay': 'bg-[rgb(15_17_21/0.95)]',
+    'surface-overlay': 'bg-[rgb(15_17_21)]',
     'surface-backdrop': 'bg-[rgb(8_10_13/0.6)]',
     'surface-inverse': 'bg-[#0f1115]',
     // Текст
@@ -198,7 +198,7 @@ export const defaultSkin = {
         disabled: 'opacity-45 cursor-not-allowed',
       },
       input: 'min-w-0 flex-1 cursor-pointer bg-transparent text-size-body text-primary placeholder:text-text-muted focus:outline-none',
-      panel: 'fixed z-[110] w-[264px] radius-m border border-subtle bg-surface-overlay p-3 shadow-1 select-none',
+      panel: 'fixed z-[9985] w-[264px] radius-m border border-subtle bg-surface-overlay p-3 shadow-1 select-none',
       nav: 'mb-2 flex items-center gap-1',
       navButton: 'flex h-6 w-6 cursor-pointer items-center justify-center radius-s text-muted transition-colors duration-150 hover:bg-hover-overlay hover:text-text-primary',
       monthLabel: 'flex-1 text-center text-size-body font-medium text-primary',
@@ -241,7 +241,7 @@ export const defaultSkin = {
         disabled: 'opacity-45 cursor-not-allowed',
       },
       input: 'min-w-0 flex-1 cursor-pointer bg-transparent text-size-body text-primary placeholder:text-text-muted focus:outline-none',
-      panel: 'fixed z-[110] flex gap-2 radius-m border border-subtle bg-surface-overlay p-2 shadow-1 select-none',
+      panel: 'fixed z-[9985] flex gap-2 radius-m border border-subtle bg-surface-overlay p-2 shadow-1 select-none',
       wheel: 'relative w-14',
       band: 'pointer-events-none absolute inset-x-0 z-10 border-y border-subtle bg-hover-overlay',
       fadeTop: 'pointer-events-none absolute inset-x-0 top-0 z-20 h-1/4 bg-gradient-to-b from-surface-inverse to-transparent',
@@ -355,7 +355,7 @@ export const defaultSkin = {
         base: 'inline-flex items-center gap-1 radius-pill bg-pressed-overlay py-0.5 pl-3 pr-2 text-size-caption text-primary',
         clear: 'flex cursor-pointer items-center text-muted transition-colors duration-150 hover:text-text-primary',
       },
-      panel: 'fixed z-[110] radius-m border border-subtle bg-surface-overlay py-1 max-h-60 overflow-auto shadow-1',
+      panel: 'fixed z-[9985] radius-m border border-subtle bg-surface-overlay py-1 max-h-60 overflow-auto shadow-1',
       option: {
         base: 'flex w-full items-center gap-2 px-4 py-2 text-left text-size-body transition-colors duration-150 cursor-pointer focus:outline-none',
         check: 'flex h-4 w-4 shrink-0 items-center justify-center text-size-caption',
@@ -972,7 +972,7 @@ export const defaultSkin = {
       arrowOpen: 'rotate-180',
       clear: 'flex h-6 w-6 cursor-pointer items-center justify-center text-size-title text-muted transition-colors duration-200 hover:text-text-primary',
       loader: 'h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-text-muted border-t-transparent',
-      panel: 'fixed z-[110] radius-m border border-subtle bg-surface-overlay shadow-1',
+      panel: 'fixed z-[9985] radius-m border border-subtle bg-surface-overlay shadow-1',
       list: 'max-h-60 overflow-auto py-1',
       option: {
         base: 'flex w-full items-center gap-2 px-4 py-2 text-left text-size-body transition-colors duration-150 cursor-pointer focus:outline-none',
@@ -1018,7 +1018,7 @@ export const defaultSkin = {
       arrowOpen: 'rotate-180',
       clear: 'flex h-6 w-6 cursor-pointer items-center justify-center text-size-title text-muted transition-colors duration-200 hover:text-text-primary',
       loader: 'h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-text-muted border-t-transparent',
-      panel: 'fixed z-[110] radius-m border border-subtle bg-surface-overlay shadow-1',
+      panel: 'fixed z-[9985] radius-m border border-subtle bg-surface-overlay shadow-1',
       list: 'max-h-60 overflow-auto py-1',
       option: {
         base: 'flex w-full items-center gap-2 px-4 py-2 text-left text-size-body transition-colors duration-150 cursor-pointer focus:outline-none',

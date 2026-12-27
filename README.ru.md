@@ -37,7 +37,30 @@ pnpm add skob-ui
 yarn add skob-ui
 ```
 
-Подключение — одна строка в nuxt.config:
+Подключение — модуль в nuxt.config. Если Tailwind в проекте ещё нет
+(чистый Nuxt 4), добавьте рядом компилятор — без него страница молча
+остаётся без стилей: кнопка отрисуется, но правил для её классов в css
+не будет:
+
+```ts
+// nuxt.config.ts
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineNuxtConfig({
+  modules: ['skob-ui'],
+  css: ['~/assets/css/main.css'],
+  vite: { plugins: [tailwindcss()] },
+})
+```
+
+```css
+/* app/assets/css/main.css */
+@import "tailwindcss";
+```
+
+Если Tailwind уже работает — Nuxt 4 с настроенным компилятором или
+Tailwind 3 с @nuxtjs/tailwindcss — достаточно одной строки. Для Tailwind 3
+`skob-ui` должен стоять в modules выше `@nuxtjs/tailwindcss`:
 
 ```ts
 export default defineNuxtConfig({
@@ -45,8 +68,9 @@ export default defineNuxtConfig({
 })
 ```
 
-Модуль сам регистрирует компоненты с префиксом `Sk` и передаёт им активную
-шкурку. Проверьте установку — вставьте кнопку в любой шаблон:
+Модуль сам регистрирует компоненты с префиксом `Sk`, передаёт им активную
+шкурку и добавляет `@source` на исходники библиотеки. Проверьте установку —
+вставьте кнопку в любой шаблон:
 
 ```vue
 <template>

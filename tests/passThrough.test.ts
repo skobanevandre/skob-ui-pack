@@ -93,10 +93,10 @@ describe('шкурка по умолчанию: resolve-функции отда�
     expect(toggle.track.class).toContain('bg-[#b0b8c4]')
   })
 
-  it('select: открытие, выбранная опция серебром, панель на слое 110', () => {
+  it('select: открытие, выбранная опция серебром, панель на слое 9985', () => {
     const open = resolveSelectPt({ open: true })
     expect(open.trigger.class).toContain('border-[#b0b8c4]')
-    expect(open.panel.class).toContain('z-[110]')
+    expect(open.panel.class).toContain('z-[9985]')
     expect(open.panel.class).toContain('shadow-[0_8px_30px_rgb(0_0_0/0.35)]')
 
     const selected = resolveSelectOption({ selected: true })

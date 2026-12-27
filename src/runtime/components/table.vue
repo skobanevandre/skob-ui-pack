@@ -16,6 +16,9 @@ import SkTableItem from './tableItem.vue'
  * SkTableItem для каждой строки текущей страницы).
  *
  * Клик по sortable-заголовку циклирует направление: asc → desc → '' (нет).
+ * Сортировка доступна с клавиатуры: заголовок — настоящая кнопка внутри th
+ * (фокус, Enter и Space — нативные), направление сортировки озвучивается
+ * aria-sort на th (ascending/descending, none — сортируемая без направления).
  * Стрелка-индикатор — SkIcon (arrowDown повёрнут на 180° для asc).
  *
  * Sticky: stickyColumns закрепляет первые N колонок слева, stickyRows —
@@ -89,6 +92,13 @@ const toggleSort = (column: SkTableColumn) => {
   }
   if (sortDirection.value === 'asc') sortDirection.value = 'desc'
   else if (sortDirection.value === 'desc') { sortKey.value = ''; sortDirection.value = '' }
+}
+
+/** aria-sort на th: направление сортировки колонки для скринридеров */
+const ariaSortFor = (column: SkTableColumn) => {
+  if (!column.sortable) return undefined
+  if (sortKey.value !== column.key) return 'none'
+  return sortDirection.value === 'asc' ? 'ascending' : 'descending'
 }
 
 /* ── Пагинация (клиентская) ── */
@@ -183,16 +193,23 @@ const stickyLeftStyle = (index: number) => (
             v-for="(column, index) in columns"
             :key="column.key"
             scope="col"
+            :aria-sort="ariaSortFor(column)"
             :class="headCellFor(index).class"
             :style="[headCellFor(index).style, stickyLeftStyle(index)]"
-            @click="toggleSort(column)"
           >
-            <span>{{ column.label }}</span>
-            <SkIcon
+            <button
               v-if="column.sortable"
-              :name="sortKey === column.key && sortDirection === 'asc' ? 'arrowUp' : 'arrowDown'"
-              :class="['ml-1.5 inline-block text-[10px] opacity-40', sortKey === column.key && sortDirection ? 'opacity-100 text-ivory' : '']"
-            />
+              type="button"
+              class="inline-flex cursor-pointer items-center border-0 bg-transparent p-0 font-[inherit] text-[inherit] focus-visible:outline-[2px] focus-visible:outline-offset-[2px] focus-visible:outline-focus-ring"
+              @click="toggleSort(column)"
+            >
+              <span>{{ column.label }}</span>
+              <SkIcon
+                :name="sortKey === column.key && sortDirection === 'asc' ? 'arrowUp' : 'arrowDown'"
+                :class="['ml-1.5 inline-block text-[10px] opacity-40', sortKey === column.key && sortDirection ? 'opacity-100 text-ivory' : '']"
+              />
+            </button>
+            <span v-else>{{ column.label }}</span>
           </th>
         </tr>
       </thead>

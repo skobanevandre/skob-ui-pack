@@ -32,4 +32,13 @@ describe('skTableSort', () => {
     skTableSort(rows, 'age', 'asc', 'ru')
     expect(rows.map((r) => r.id)).toEqual([1, 2, 3, 4, 5])
   })
+
+  it('два пустых значения равны — пара null/null сохраняет порядок', () => {
+    const pair = [
+      { id: 1, age: null },
+      { id: 2, age: null },
+    ]
+    expect(skTableSort(pair, 'age', 'asc', 'ru').map((r) => r.id)).toEqual([1, 2])
+    expect(skTableSort(pair, 'age', 'desc', 'ru').map((r) => r.id)).toEqual([1, 2])
+  })
 })

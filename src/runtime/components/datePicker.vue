@@ -23,7 +23,13 @@ const skin = computed(() => useSkSkin().datePicker)
  * открывается вверх, держится у поля на scroll/resize. Сетка всегда
  * из 6 строк, поэтому высота панели не прыгает при перелистывании.
  * В шапке панели — листание месяца и года; при открытии показан месяц
- * выбранной даты или текущий. Подпись — проп label или слот: без подписи
+ * выбранной даты или текущий. Клавиатура: ↓ (и Alt+↓) в поле открывает
+ * календарь и ставит фокус на выбранный день, сегодня или первое видимое
+ * число; Escape в панели закрывает её и возвращает фокус в поле; стрелки
+ * на краю сетки перелистывают месяц, PageUp/PageDown листают месяц,
+ * Shift+PageUp/PageDown — год; Tab выводит из панели и закрывает её.
+ * Подписи дней для скринридеров — полная дата по тегу локали («15 марта
+ * 2026» / «March 15 2026»). Подпись — проп label или слот: без подписи
  * и при подписи сверху/снизу поле тянется на всю ширину, при боковой
  * сжимается до естественной, stretch возвращает полную ширину.
  * Названия месяцев и дней, первый день недели,
@@ -65,7 +71,7 @@ const emit = defineEmits<{
 
 /* ── Локаль: словарь текстов и конвенции календаря ── */
 
-const { dict } = useSkLocale()
+const { locale, dict } = useSkLocale()
 
 /** Операции маски даты (формат печати, слоты, разбор) — пересобираются при смене локали */
 const mask = computed(() => createSkDateMask(dict.value.datePicker.mask))
@@ -99,6 +105,8 @@ const rootRef = ref<HTMLElement | null>(null)
 const fieldRef = ref<HTMLElement | null>(null)
 /** Телепортированная панель */
 const panelRef = ref<HTMLElement | null>(null)
+/** Сетка дней (для поиска кнопок при клавиатурной навигации) */
+const gridRef = ref<HTMLElement | null>(null)
 /** Само поле ввода (возврат фокуса после выбора даты) */
 const inputRef = ref<HTMLInputElement | null>(null)
 
@@ -226,13 +234,31 @@ const handleReposition = () => {
 
 /* ── Открытие и навигация ── */
 
-/** Открывает календарь, показывая месяц выбранной даты или текущий */
-const openCalendar = () => {
+/** Кнопки сетки дней (перечитываются после каждого рендера панели) */
+const dayButtons = () => Array.from(gridRef.value?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+
+/**
+ * Ставит фокус на клетку сетки по индексу после рендера месяца: листание
+ * пересоздаёт клетки, а watch(currentMonth) сбрасывает фокусный индекс —
+ * поэтому и индекс, и фокус выставляются внутри nextTick.
+ */
+const focusDay = (index: number) => {
+  nextTick(() => {
+    focusedDayIndex.value = index
+    dayButtons()[index]?.focus()
+  })
+}
+
+/** Открывает календарь, показывая месяц выбранной даты или текущий; с клавиатуры фокус сразу уходит в сетку */
+const openCalendar = (viaKeyboard = false) => {
   if (props.disabled || isOpen.value) return
   const parsed = props.modelValue ? parseIso(props.modelValue) : null
   currentMonth.value = parsed ? new Date(parsed.year, parsed.month, 1) : new Date()
   isOpen.value = true
-  nextTick(updatePosition)
+  nextTick(() => {
+    updatePosition()
+    if (viaKeyboard) focusDay(anchorIndex.value)
+  })
 }
 
 /** Листает календарь на указанное число месяцев */
@@ -310,6 +336,13 @@ const onPaste = (event: ClipboardEvent) => {
  */
 const onFieldKeydown = (event: KeyboardEvent) => {
   const el = event.target as HTMLInputElement
+  // ↓ и Alt+↓ открывают календарь и уводят фокус в сетку дней — единственный
+  // клавиатурный путь в панель (клик по дню — мышиный)
+  if (event.key === 'ArrowDown' && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault()
+    openCalendar(true)
+    return
+  }
   if (event.ctrlKey || event.metaKey || event.altKey) return
   const digits = currentDigits()
   const display = formatMask(digits)
@@ -397,12 +430,17 @@ const handleClickOutside = (event: MouseEvent) => {
   close()
 }
 
-/** Фокус ушёл в элемент вне поля и панели — календарь закрывается. Клик по дню фокус не двигает (relatedTarget пуст) — панель остаётся открытой */
-const handleFieldFocusOut = (event: FocusEvent) => {
-  const next = event.relatedTarget as Node | null
-  if (!next) return
-  if (rootRef.value?.contains(next)) return
-  if (panelRef.value?.contains(next)) return
+/**
+ * Фокус пришёл в элемент вне поля и панели — календарь закрывается. Слушатель
+ * документный, а не focusout на обёртке поля: панель телепортирована в body,
+ * и уход фокуса из неё (Tab с последней клетки) обёртка не видит. Переходы
+ * фокуса поле ↔ панель и клик по дню фокус не закрывают — цель внутри.
+ */
+const handleFocusIn = (event: FocusEvent) => {
+  if (!isOpen.value) return
+  const target = event.target as Node
+  if (rootRef.value?.contains(target)) return
+  if (panelRef.value?.contains(target)) return
   close()
 }
 
@@ -425,21 +463,61 @@ watch(currentMonth, () => {
 const dayTabIndex = (index: number) =>
   (focusedDayIndex.value === -1 ? index === anchorIndex.value : index === focusedDayIndex.value) ? 0 : -1
 
-/** Стрелки ходят по 42 клеткам (вверх/вниз — на ряд), Home/End — края недели; выбор — нативный Enter/Space кнопки */
+/** Полная дата клетки для скринридера: «15 марта 2026» / «March 15 2026» — Intl по тегу локали даёт правильный падеж */
+const dayLabel = (iso: string): string => {
+  const parsed = parseIso(iso)
+  if (!parsed) return iso
+  const formatter = new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long', year: 'numeric' })
+  return formatter
+    .formatToParts(new Date(parsed.year, parsed.month, parsed.day))
+    .filter((part) => part.type !== 'literal')
+    .map((part) => part.value)
+    .join(' ')
+}
+
+/**
+ * Клавиатура сетки: стрелки ходят по 42 клеткам (вверх/вниз — на ряд),
+ * Home/End — края недели; за краем сетки стрелка перелистывает месяц,
+ * оставляя фокус на той же клетке (сетка всегда 6×7 — индекс сохраняется).
+ * PageUp/PageDown листают месяц, Shift+PageUp/PageDown — год. Выбор —
+ * нативный Enter/Space кнопки; Escape обрабатывает панель целиком.
+ */
 const onGridKeydown = (event: KeyboardEvent) => {
-  const buttons = (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('button')
-  const current = Array.prototype.indexOf.call(buttons, document.activeElement)
+  const buttons = dayButtons()
+  const current = buttons.indexOf(document.activeElement as HTMLButtonElement)
   if (current === -1) return
-  let next = -1
+  // null — клавиша не наша (Enter, Tab, Escape идут нативно); -1/42+ — край сетки
+  let next: number | null = null
+  let pageDelta = 0
   if (event.key === 'ArrowLeft') next = current - 1
   else if (event.key === 'ArrowRight') next = current + 1
   else if (event.key === 'ArrowUp') next = current - 7
   else if (event.key === 'ArrowDown') next = current + 7
   else if (event.key === 'Home') next = current - (current % 7)
   else if (event.key === 'End') next = current - (current % 7) + 6
-  if (next < 0 || next >= buttons.length) return
+  else if (event.key === 'PageUp') pageDelta = event.shiftKey ? -12 : -1
+  else if (event.key === 'PageDown') pageDelta = event.shiftKey ? 12 : 1
+  if (next === null && pageDelta === 0) return
   event.preventDefault()
+  if (pageDelta !== 0) {
+    shiftMonth(pageDelta)
+    focusDay(current)
+    return
+  }
+  if (next === null) return
+  if (next < 0 || next >= buttons.length) {
+    shiftMonth(next < 0 ? -1 : 1)
+    focusDay(current)
+    return
+  }
   buttons[next]!.focus()
+}
+
+/** Escape в панели закрывает её и возвращает фокус в поле; stopPropagation не даёт закрыться диалогу над полем */
+const onPanelKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') return
+  event.stopPropagation()
+  close(true)
 }
 
 /** При внешнем изменении даты черновик сбрасывается, открытая панель показывает месяц новой даты */
@@ -452,12 +530,14 @@ watch(() => props.modelValue, (value) => {
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  document.addEventListener('focusin', handleFocusIn)
   window.addEventListener('resize', handleReposition)
   document.addEventListener('scroll', handleReposition, true)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('focusin', handleFocusIn)
   window.removeEventListener('resize', handleReposition)
   document.removeEventListener('scroll', handleReposition, true)
 })
@@ -488,7 +568,7 @@ const focusInput = () => {
 </script>
 
 <template>
-  <span ref="rootRef" :class="resolved.root.class" :style="resolved.root.style" @focusout="handleFieldFocusOut">
+  <span ref="rootRef" :class="resolved.root.class" :style="resolved.root.style">
     <span :class="resolved.wrapper.class" :style="resolved.wrapper.style">
       <span ref="fieldRef" :class="resolved.field.class" :style="resolved.field.style">
         <input
@@ -502,7 +582,7 @@ const focusInput = () => {
           :aria-labelledby="$slots.default || label ? labelId : undefined"
           :class="resolved.input.class"
           :style="resolved.input.style"
-          @click="openCalendar"
+          @click="openCalendar()"
           @input="onInput"
           @paste="onPaste"
           @blur="onFieldBlur"
@@ -535,6 +615,7 @@ const focusInput = () => {
           ref="panelRef"
           :class="resolved.panel.class"
           :style="[{ ...panelStyle }, resolved.panel.style]"
+          @keydown="onPanelKeydown"
         >
           <div :class="skin.nav">
             <button
@@ -582,12 +663,13 @@ const focusInput = () => {
             </div>
           </div>
 
-          <div :class="skin.grid" @keydown="onGridKeydown">
+          <div ref="gridRef" :class="skin.grid" @keydown="onGridKeydown">
             <button
               v-for="(day, i) in calendarDays"
               :key="day.date"
               type="button"
               :tabindex="dayTabIndex(i)"
+              :aria-label="dayLabel(day.date)"
               :class="dayResolved(day).class"
               :style="dayResolved(day).style"
               @click="selectDate(day.date)"

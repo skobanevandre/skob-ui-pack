@@ -37,7 +37,30 @@ pnpm add skob-ui
 yarn add skob-ui
 ```
 
-Hooking it up is a single line in nuxt.config:
+Hooking it up is the module in nuxt.config. If Tailwind is not in the
+project yet (a clean Nuxt 4), add the compiler next to it — without it the
+page silently stays without styles: the button renders, but there are no
+rules for its classes in the css:
+
+```ts
+// nuxt.config.ts
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineNuxtConfig({
+  modules: ['skob-ui'],
+  css: ['~/assets/css/main.css'],
+  vite: { plugins: [tailwindcss()] },
+})
+```
+
+```css
+/* app/assets/css/main.css */
+@import "tailwindcss";
+```
+
+If Tailwind already works — Nuxt 4 with the compiler configured, or Tailwind
+3 with @nuxtjs/tailwindcss — the single line is enough. For Tailwind 3 keep
+`skob-ui` in `modules` above `@nuxtjs/tailwindcss`:
 
 ```ts
 export default defineNuxtConfig({
@@ -45,8 +68,9 @@ export default defineNuxtConfig({
 })
 ```
 
-The module registers the components with the `Sk` prefix and hands them the
-active skin. To check the install, drop a button into any template:
+The module registers the components with the `Sk` prefix, hands them the
+active skin, and adds the `@source` for the library sources itself. To check
+the install, drop a button into any template:
 
 ```vue
 <template>
