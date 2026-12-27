@@ -13,7 +13,7 @@ import { resolveLabelPt } from '../utils/passThrough'
 defineOptions({ inheritAttrs: false })
 
 interface Props {
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkLabelPt
 }
 

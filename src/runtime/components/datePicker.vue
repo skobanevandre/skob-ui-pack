@@ -44,7 +44,7 @@ interface Props {
   labelPosition?: SkLabelPosition
   /** Поле и строка растягиваются на всю ширину обрамляющего блока */
   stretch?: boolean
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkDatePickerPt
 }
 
@@ -397,6 +397,51 @@ const handleClickOutside = (event: MouseEvent) => {
   close()
 }
 
+/** Фокус ушёл в элемент вне поля и панели — календарь закрывается. Клик по дню фокус не двигает (relatedTarget пуст) — панель остаётся открытой */
+const handleFieldFocusOut = (event: FocusEvent) => {
+  const next = event.relatedTarget as Node | null
+  if (!next) return
+  if (rootRef.value?.contains(next)) return
+  if (panelRef.value?.contains(next)) return
+  close()
+}
+
+/* ── Клавиатура сетки дней ── */
+
+/** Клетка-якорь для Tab-входа: выбранная дата, иначе сегодня, иначе первое видимое число */
+const anchorIndex = computed(() => {
+  const iso = props.modelValue ?? formatIso(new Date())
+  const exact = calendarDays.value.findIndex((d) => d.date === iso)
+  return exact !== -1 ? exact : calendarDays.value.findIndex((d) => !d.muted)
+})
+
+/** Куда встал фокус стрелками; -1 — фокус вне сетки, якорь держит tabindex */
+const focusedDayIndex = ref(-1)
+watch(currentMonth, () => {
+  focusedDayIndex.value = -1
+})
+
+/** Roving tabindex: tabindex="0" у якоря или у клетки под фокусом */
+const dayTabIndex = (index: number) =>
+  (focusedDayIndex.value === -1 ? index === anchorIndex.value : index === focusedDayIndex.value) ? 0 : -1
+
+/** Стрелки ходят по 42 клеткам (вверх/вниз — на ряд), Home/End — края недели; выбор — нативный Enter/Space кнопки */
+const onGridKeydown = (event: KeyboardEvent) => {
+  const buttons = (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('button')
+  const current = Array.prototype.indexOf.call(buttons, document.activeElement)
+  if (current === -1) return
+  let next = -1
+  if (event.key === 'ArrowLeft') next = current - 1
+  else if (event.key === 'ArrowRight') next = current + 1
+  else if (event.key === 'ArrowUp') next = current - 7
+  else if (event.key === 'ArrowDown') next = current + 7
+  else if (event.key === 'Home') next = current - (current % 7)
+  else if (event.key === 'End') next = current - (current % 7) + 6
+  if (next < 0 || next >= buttons.length) return
+  event.preventDefault()
+  buttons[next]!.focus()
+}
+
 /** При внешнем изменении даты черновик сбрасывается, открытая панель показывает месяц новой даты */
 watch(() => props.modelValue, (value) => {
   draftDigits.value = null
@@ -443,7 +488,7 @@ const focusInput = () => {
 </script>
 
 <template>
-  <span ref="rootRef" :class="resolved.root.class" :style="resolved.root.style">
+  <span ref="rootRef" :class="resolved.root.class" :style="resolved.root.style" @focusout="handleFieldFocusOut">
     <span :class="resolved.wrapper.class" :style="resolved.wrapper.style">
       <span ref="fieldRef" :class="resolved.field.class" :style="resolved.field.style">
         <input
@@ -537,16 +582,19 @@ const focusInput = () => {
             </div>
           </div>
 
-          <div :class="skin.grid">
-            <div
-              v-for="day in calendarDays"
+          <div :class="skin.grid" @keydown="onGridKeydown">
+            <button
+              v-for="(day, i) in calendarDays"
               :key="day.date"
+              type="button"
+              :tabindex="dayTabIndex(i)"
               :class="dayResolved(day).class"
               :style="dayResolved(day).style"
               @click="selectDate(day.date)"
+              @focus="focusedDayIndex = i"
             >
               {{ day.day }}
-            </div>
+            </button>
           </div>
         </div>
       </Transition>

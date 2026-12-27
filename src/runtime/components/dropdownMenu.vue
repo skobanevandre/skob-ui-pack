@@ -43,7 +43,7 @@ interface Props {
   disabled?: boolean
   /** Сколько пунктов видно в панели без прокрутки; разделитель считается строкой наравне с пунктами */
   visibleItems?: number
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkDropdownMenuPt
 }
 
@@ -112,7 +112,7 @@ const updatePosition = () => {
     top: `${openUp ? rect.top - panelHeight - 4 : rect.bottom + 4}px`,
     left: `${left}px`,
     // Потолок высоты — инлайном на панели: панель телепортируется в body, а
-    // секция pt panel заменяет классы пресета целиком, инлайн-стиль доходит
+    // секция pt panel дополняет классы пресета, инлайн-стиль доходит
     // при любом pt; overflow даёт скролл внутри панели (в пресете его нет)
     ...(maxHeight === null ? {} : { maxHeight: `${maxHeight}px`, overflowY: 'auto' }),
   }

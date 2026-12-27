@@ -23,7 +23,7 @@ interface Props {
   labelPosition?: SkLabelPosition
   /** Строка растягивается на всю ширину обрамляющего блока */
   stretch?: boolean
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkColorPickerPt
 }
 

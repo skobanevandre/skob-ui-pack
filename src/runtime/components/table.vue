@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { SkTableColumn, SkTablePt, SkTableSortDirection } from '../utils/passThrough'
 import { resolveTablePt } from '../utils/passThrough'
+import { skTableSort } from '../utils/skTableSort'
 import { useSkLocale } from '../composables/useSkLocale'
 // Локальный импорт: внутренняя композиция не зависит от опции prefix модуля
 import SkIcon from './icon.vue'
@@ -76,16 +77,7 @@ const sortDirection = ref<SkTableSortDirection>('')
 
 const sortedRows = computed(() => {
   if (!sortKey.value || !sortDirection.value) return props.rows
-  const key = sortKey.value
-  const dir = sortDirection.value === 'asc' ? 1 : -1
-  return [...props.rows].sort((a, b) => {
-    const av = a[key]
-    const bv = b[key]
-    if (av == null) return 1 * dir
-    if (bv == null) return -1 * dir
-    if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir
-    return String(av).localeCompare(String(bv), locale.value) * dir
-  })
+  return skTableSort(props.rows, sortKey.value, sortDirection.value, locale.value)
 })
 
 const toggleSort = (column: SkTableColumn) => {

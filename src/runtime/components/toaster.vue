@@ -22,7 +22,7 @@ import { useSkToast } from '../composables/useSkToast'
 interface Props {
   /** Угол экрана, в котором живёт стек */
   position?: SkToastPosition
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkToasterPt
 }
 

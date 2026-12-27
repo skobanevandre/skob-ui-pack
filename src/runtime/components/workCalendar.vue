@@ -26,7 +26,7 @@ interface Props {
   selectedDate?: Date | null
   /** Заголовок над календарём */
   title?: string
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkWorkCalendarPt
 }
 

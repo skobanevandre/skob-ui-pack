@@ -39,7 +39,7 @@ interface Props {
   showClose?: boolean
   /** Класс ширины панели (Tailwind): подставляется в секцию panel после пресета */
   maxWidth?: string
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkDialogPt
 }
 
@@ -86,10 +86,23 @@ const focusables = (): HTMLElement[] =>
       )
     : []
 
+/** Обёртка контента — scope начального фокуса: крестик шапки в него не попадает */
+const contentRef = ref<HTMLElement | null>(null)
+
+/** Фокусируемые внутри контента (крестик шапки не кандидат) */
+const contentFocusables = (): HTMLElement[] =>
+  contentRef.value
+    ? Array.from(
+        contentRef.value.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly]), [tabindex]:not([tabindex="-1"])',
+        ),
+      )
+    : []
+
 /** Фокус в первый фокусируемый элемент контента; если таких нет — в панель */
 const focusFirstElement = () => {
   nextTick(() => {
-    const first = focusables()[0]
+    const first = contentFocusables()[0]
     if (first) {
       first.focus()
     } else {
@@ -228,7 +241,7 @@ onUnmounted(unregister)
           >
             <SkIcon name="close" />
           </button>
-          <div :class="resolved.content.class" :style="resolved.content.style">
+          <div ref="contentRef" :class="resolved.content.class" :style="resolved.content.style">
             <slot />
           </div>
         </div>

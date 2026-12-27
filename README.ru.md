@@ -19,6 +19,14 @@ Tailwind CSS 3 и 4.
 > Anchor, AnchorPanel, DropdownMenu, ContextMenu, CommandPalette,
 > SkipLink, Fieldset, Rating.
 
+## MCP-сервер для ИИ-ассистентов
+
+Дока пака торчит наружу как MCP-сервер (Model Context Protocol): шесть
+инструментов — список компонентов, карточка компонента с примерами и
+ловушками, поиск, обзор шкурки, значения ролей и подключение. Endpoint —
+`https://ui.skobanev.ru/mcp`, настройки клиентов и проверка — на странице
+[ui.skobanev.ru/mcp-server](https://ui.skobanev.ru/mcp-server).
+
 ## Установка
 
 ```bash

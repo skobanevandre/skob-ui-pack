@@ -19,6 +19,14 @@ Documentation and live examples — [ui.skobanev.ru](https://ui.skobanev.ru).
 > Anchor, AnchorPanel, DropdownMenu, ContextMenu, CommandPalette,
 > SkipLink, Fieldset, Rating.
 
+## MCP server for AI assistants
+
+The pack documentation is exposed as an MCP server (Model Context Protocol):
+six tools — the component list, a component card with examples and pitfalls,
+search, the skin overview, role values, and setup. Endpoint —
+`https://ui.skobanev.ru/mcp`; client configuration and verification live at
+[ui.skobanev.ru/mcp-server](https://ui.skobanev.ru/mcp-server).
+
 ## Installation
 
 ```bash

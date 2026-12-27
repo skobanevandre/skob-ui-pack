@@ -32,7 +32,7 @@ interface Props {
   hotkey?: boolean
   /** Подсказка поля поиска; по умолчанию — словарь локали */
   placeholder?: string
-  /** Секции { class, style } поверх шкурки; секция заменяет строку по умолчанию целиком */
+  /** Секции { class, style } поверх шкурки; секция дополняет строку по умолчанию, конфликты классов разрешает tailwind-merge */
   pt?: SkCommandPalettePt
 }
 
