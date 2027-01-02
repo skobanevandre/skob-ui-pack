@@ -178,6 +178,150 @@ export function resolveInputPt(
   }
 }
 
+/* ─────────────── SkTextarea ─────────────── */
+
+/**
+ * PassThrough-секции многострочного поля: набор секций свой (textarea вместо input,
+ * без icon и clear), а пресет классов общий с SkInput — внешний вид берётся из
+ * секции шкурки input, своя секция textarea в defaultSkin не заводится.
+ */
+export interface SkTextareaPt {
+  /** Внешний корень: держит позицию подписи и растяжение */
+  root?: SkPtSection
+  /** Обёртка ширины поля */
+  wrapper?: SkPtSection
+  /** Рамка поля вокруг textarea */
+  field?: SkPtSection
+  /** Само многострочное поле textarea */
+  textarea?: SkPtSection
+  /** Подпись поля */
+  label?: SkPtSection
+}
+/**
+ * Многострочное поле: сборка классов переиспользует resolveInputPt (пресет input
+ * активной шкурки), а поверх него — минимальная многострочная дельта и pt инстанса.
+ * Дельта: items-start у рамки и у корня при боковой подписи (подпись и поле
+ * выравниваются по верху, а не по центру строки), resize-y без autosize и
+ * resize-none overflow-hidden при autosize. Порядок skTwMerge: пресет input →
+ * многострочная дельта → pt инстанса (pt может перекрыть и дельту).
+ */
+export function resolveTextareaPt(
+  state: { error?: boolean; disabled?: boolean; labelPosition?: SkLabelPosition; stretch?: boolean; hasLabel?: boolean; autosize?: boolean } = {},
+  pt?: SkTextareaPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  wrapper: { class: string; style?: Record<string, string> }
+  field: { class: string; style?: Record<string, string> }
+  textarea: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
+} {
+  warnPtShape('SkTextarea', pt)
+  const base = resolveInputPt({
+    error: state.error,
+    disabled: state.disabled,
+    labelPosition: state.labelPosition,
+    stretch: state.stretch,
+    hasLabel: state.hasLabel,
+  })
+  const position = state.labelPosition ?? 'right'
+  const sideLabel = position === 'left' || position === 'right'
+  return {
+    root: {
+      class: skTwMerge(base.root.class, sideLabel ? 'items-start' : '', pt?.root?.class),
+      style: pt?.root?.style,
+    },
+    wrapper: {
+      class: skTwMerge(base.wrapper.class, pt?.wrapper?.class),
+      style: pt?.wrapper?.style,
+    },
+    field: {
+      class: skTwMerge(base.field.class, 'items-start', pt?.field?.class),
+      style: pt?.field?.style,
+    },
+    textarea: {
+      class: skTwMerge(base.input.class, state.autosize ? 'resize-none overflow-hidden' : 'resize-y', pt?.textarea?.class),
+      style: pt?.textarea?.style,
+    },
+    label: {
+      class: skTwMerge(base.label.class, pt?.label?.class),
+      style: pt?.label?.style,
+    },
+  }
+}
+
+/* ─────────────── SkFileUpload ─────────────── */
+
+/** PassThrough-секции плитки выбора файлов (шкурка fileUpload). */
+export interface SkFileUploadPt {
+  /** Внешняя обёртка плитки и скрытого input */
+  root?: SkPtSection
+  /** Кнопка-плитка с пунктирной рамкой */
+  tile?: SkPtSection
+  /** Иконка по умолчанию (когда не uploading и слот пуст) */
+  icon?: SkPtSection
+  /** Спиннер загрузки (когда uploading и слот пуст) */
+  spinner?: SkPtSection
+  /** Основная подпись плитки */
+  label?: SkPtSection
+  /** Строка подсказки под подписью */
+  hint?: SkPtSection
+  /** Скрытый нативный input type="file" */
+  input?: SkPtSection
+}
+/**
+ * Плитка выбора файлов: пресет fileUpload шкурки + состояние (dragging перекрывает
+ * idle, disabled приглушает, uploading блокирует курсор без приглушения) + pt.
+ */
+export function resolveFileUploadPt(
+  state: { dragging?: boolean; disabled?: boolean; uploading?: boolean } = {},
+  pt?: SkFileUploadPt,
+): {
+  root: { class: string; style?: Record<string, string> }
+  tile: { class: string; style?: Record<string, string> }
+  icon: { class: string; style?: Record<string, string> }
+  spinner: { class: string; style?: Record<string, string> }
+  label: { class: string; style?: Record<string, string> }
+  hint: { class: string; style?: Record<string, string> }
+  input: { class: string; style?: Record<string, string> }
+} {
+  warnPtShape('SkFileUpload', pt)
+  const preset = useSkSkin().fileUpload
+  return {
+    root: {
+      class: skTwMerge(preset.root, pt?.root?.class),
+      style: pt?.root?.style,
+    },
+    tile: {
+      class: skTwMerge([
+        preset.tile,
+        state.disabled ? preset.disabled : state.dragging ? preset.dragging : preset.idle,
+        state.uploading && !state.disabled ? 'cursor-not-allowed' : '',
+      ].filter(Boolean).join(' '), pt?.tile?.class),
+      style: pt?.tile?.style,
+    },
+    icon: {
+      class: skTwMerge(preset.icon, pt?.icon?.class),
+      style: pt?.icon?.style,
+    },
+    spinner: {
+      class: skTwMerge(preset.spinner, pt?.spinner?.class),
+      style: pt?.spinner?.style,
+    },
+    label: {
+      class: skTwMerge(preset.label, pt?.label?.class),
+      style: pt?.label?.style,
+    },
+    hint: {
+      class: skTwMerge(preset.hint, pt?.hint?.class),
+      style: pt?.hint?.style,
+    },
+    input: {
+      class: skTwMerge(preset.input, pt?.input?.class),
+      style: pt?.input?.style,
+    },
+  }
+}
+
 /* ─────────────── SkCheckbox ─────────────── */
 
 export interface SkCheckboxPt {

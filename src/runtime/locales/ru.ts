@@ -86,6 +86,11 @@ export const skLocaleRu: SkLocaleDictionary = {
   input: {
     clear: 'Очистить',
   },
+  fileUpload: {
+    label: 'Выберите файлы',
+    hint: 'Перетащите файлы сюда или нажмите для выбора',
+    uploading: 'Загрузка…',
+  },
   dropdownMenu: {
     aria: 'Меню',
   },

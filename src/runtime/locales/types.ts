@@ -126,6 +126,14 @@ export interface SkLocaleDictionary {
     /** aria-крестик очистки значения. */
     clear: string
   }
+  fileUpload: {
+    /** Подпись плитки, если проп label не задан. */
+    label: string
+    /** Подсказка под подписью, если проп hint не задан. */
+    hint: string
+    /** Текст подписи на время загрузки (проп uploading). */
+    uploading: string
+  }
   dropdownMenu: {
     /** aria-метка встроенной икон-кнопки-триггера. */
     aria: string

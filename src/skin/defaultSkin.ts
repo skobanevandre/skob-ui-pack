@@ -168,6 +168,18 @@ export const defaultSkin = {
         bottom: 'flex-col items-center',
       },
     },
+    fileUpload: {
+      root: 'w-full',
+      tile: 'flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-1.5 radius-m border border-dashed bg-surface-sunken p-4 text-center transition-colors duration-200 focus-visible:outline-[2px] focus-visible:outline-offset-[2px] focus-visible:outline-focus-ring',
+      idle: 'border-subtle hover:border-accent hover:bg-hover-overlay',
+      dragging: 'border-accent bg-hover-overlay',
+      disabled: 'opacity-45 cursor-not-allowed',
+      icon: 'text-xl text-muted',
+      spinner: 'h-5 w-5 animate-spin rounded-full border-2 border-text-muted border-t-transparent',
+      label: 'text-size-body font-medium text-primary',
+      hint: 'text-size-caption leading-snug text-muted',
+      input: 'hidden',
+    },
     label: {
       root: 'block text-size-caption font-medium text-muted mb-1.5',
     },

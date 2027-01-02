@@ -76,6 +76,11 @@ export const skLocaleEn: SkLocaleDictionary = {
   input: {
     clear: 'Clear',
   },
+  fileUpload: {
+    label: 'Choose files',
+    hint: 'Drag files here or click to browse',
+    uploading: 'Uploading…',
+  },
   dropdownMenu: {
     aria: 'Menu',
   },

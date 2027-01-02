@@ -140,4 +140,5 @@ export const skSkinComponents = [
   'autocomplete',
   'suggestInput',
   'otpInput',
+  'fileUpload',
 ] as const
