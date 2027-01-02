@@ -27,6 +27,10 @@ export function skNumberDecimals(decimals?: number): number {
  * после разделителя — не более decimals знаков. Минус, плюс, пробелы, буквы,
  * «e», валюту и второй разделитель отбрасывает; цифры после второго
  * разделителя остаются частью дробной части (в пределах лимита decimals).
+ * Необязательный maxIntegerDigits — предел цифр целой части (0 или отрицательное —
+ * без ограничения; SkNumberInput этот параметр не передаёт и работает как прежде,
+ * а денежный фильтр skFilterCurrencyInput ограничивает целую часть 13 знаками,
+ * чтобы сумма в копейках не выходила за Number.MAX_SAFE_INTEGER).
  * Каретка: selectionStart/selectionEnd — позиции в исходной строке raw
  * (после действия браузера; при вставке сюда передают диапазон вставленного
  * куска [start, start + pasted.length]). Новая позиция каретки — после
@@ -39,8 +43,10 @@ export function skFilterNumberInput(
   selectionStart: number | null = null,
   selectionEnd: number | null = null,
   decimals = 0,
+  maxIntegerDigits = 0,
 ): SkNumberFilterResult {
   const maxDecimals = skNumberDecimals(decimals)
+  const maxInt = skNumberDecimals(maxIntegerDigits)
   const fallbackStart = typeof selectionStart === 'number' && Number.isFinite(selectionStart)
     ? selectionStart
     : raw.length
@@ -52,6 +58,7 @@ export function skFilterNumberInput(
   let value = ''
   let caret = 0
   let seenSeparator = false
+  let integerDigits = 0
   let fractionDigits = 0
 
   for (let i = 0; i < raw.length; i++) {
@@ -60,7 +67,10 @@ export function skFilterNumberInput(
     let keep = false
     if (isDigit) {
       if (!seenSeparator) {
-        keep = true
+        if (maxInt === 0 || integerDigits < maxInt) {
+          integerDigits++
+          keep = true
+        }
       } else if (fractionDigits < maxDecimals) {
         fractionDigits++
         keep = true
