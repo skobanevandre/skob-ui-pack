@@ -27,8 +27,9 @@ import SkInput from './input.vue'
  * Настоящий тип поля — tel: по спецификации HTML у него есть selection API,
  * и телефонная клавиатура на мобильных сохраняется.
  * Подпись (label/labelPosition/stretch) и нативные атрибуты
- * (name, id, maxlength…) и остальные события (press-enter, clear)
- * пробрасываются на SkInput.
+ * (name, id, maxlength…) передаются на SkInput. События press-enter и clear
+ * объявлены явно и пробрасываются с внутреннего SkInput ровно один раз
+ * (остальные слушатели уходят через $attrs).
  */
 defineOptions({ inheritAttrs: false })
 
@@ -80,8 +81,12 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   /** Обновление v-model — с разделителями или без них, как задано normalized */
   (e: 'update:modelValue', value: string): void
+  /** Значение очищено крестиком */
+  (e: 'clear'): void
   /** Нативная потеря фокуса */
   (e: 'blur', event: FocusEvent): void
+  /** Нажат Enter в поле */
+  (e: 'press-enter', event: KeyboardEvent): void
 }>()
 
 if (import.meta.dev && !props.mask.includes('#')) {
@@ -193,6 +198,8 @@ watch(
     :pt="pt"
     @update:model-value="handleInput"
     @blur="handleBlur"
+    @press-enter="emit('press-enter', $event)"
+    @clear="emit('clear')"
     @keydown="handleKeydown"
   ><slot /></SkInput>
 </template>

@@ -456,6 +456,7 @@ export const defaultSkin = {
       title: 'pr-10 mb-4 text-lg font-semibold text-primary',
       close: 'absolute top-4 right-4 flex h-6 w-6 cursor-pointer items-center justify-center text-muted transition-colors duration-200 hover:text-text-primary',
       content: 'min-h-0 flex-1 overflow-y-auto overflow-x-clip',
+      footer: 'mt-4 flex shrink-0 items-center justify-end gap-2 border-t border-subtle pt-4',
       transition: {
         backdrop: {
           enterActive: 'transition-opacity duration-200 ease-out',

@@ -244,6 +244,17 @@ describe('каскад: pt дополняет секцию шкурки (tailwin
     expect(resolved.panel.class).toContain('rounded-[14px]')
   })
 
+  it('диалог: секция footer склеивает строку шкурки с pt.footer', () => {
+    const base = resolveDialogPt()
+    expect(base.footer.class).toContain('justify-end')
+    expect(base.footer.class).toContain('gap-2')
+    const resolved = resolveDialogPt({ footer: { class: 'my-footer justify-between', style: { marginTop: '2px' } } })
+    expect(resolved.footer.class).toContain('my-footer')
+    expect(resolved.footer.class).toContain('justify-between')
+    expect(resolved.footer.class).not.toContain('justify-end')
+    expect(resolved.footer.style).toEqual({ marginTop: '2px' })
+  })
+
   it('опция autocomplete: option дополняет composed, активная секция побеждает option', () => {
     const pt = { option: { class: 'py-3' }, optionActive: { class: 'py-1 bg-[#123456]' } }
     const idle = resolveAutocompleteOption({ active: false }, pt)

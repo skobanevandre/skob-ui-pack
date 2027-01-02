@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { SkToastPosition, SkToastType } from '../composables/useSkToast'
 import type { SkToasterPt } from '../utils/passThrough'
 import { resolveToastIcon, resolveToasterPt } from '../utils/passThrough'
@@ -14,7 +14,10 @@ import { useSkToast } from '../composables/useSkToast'
  * и шорткаты success, error, warn, info. Автозакрытие тоже считает
  * composable (duration, autoClose), компонент только рисует очередь.
  * Карточки телепортируются в body и выезжают от стороны угла (проп
- * position). Тип уведомления красит только иконку, карточка единая для
+ * position). Телепорт включается только после клиентского монтирования:
+ * в SSR стек не пишется в teleports.body, обёртка ClientOnly не нужна —
+ * очередь из useState сериализуется и отрисовывается после гидратации.
+ * Тип уведомления красит только иконку, карточка единая для
  * всех типов. Контейнер — живая область aria-live="polite": она существует
  * до появления тостов, поэтому скринридер объявляет каждый новый. Крестик
  * закрывает раньше таймера.
@@ -32,6 +35,12 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { toasts, remove } = useSkToast()
+
+/** На сервере и первом кадре гидратации телепорта нет — порядок teleports.body не расходится */
+const mounted = ref(false)
+onMounted(() => {
+  mounted.value = true
+})
 
 /** Классы стека и анимации — от угла экрана */
 const resolved = computed(() => resolveToasterPt({ position: props.position }, props.pt))
@@ -52,7 +61,7 @@ const iconFor = (type: SkToastType) => resolveToastIcon({ type }, props.pt)
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport v-if="mounted" to="body">
     <div :class="resolved.root.class" :style="resolved.root.style" aria-live="polite">
       <TransitionGroup
         :enter-active-class="resolved.transition.enterActive"

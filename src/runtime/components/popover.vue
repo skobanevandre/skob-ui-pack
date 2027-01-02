@@ -14,7 +14,10 @@ import { resolvePopoverPt } from '../utils/passThrough'
  * клик вне триггера и панели — тоже закрывает. Анимация только transform
  * (translate + scale), фон панели сплошной. Панель — role="dialog",
  * триггер ссылается на неё через aria-expanded/aria-controls. Слой z-[9985]:
- * выше тултипа (9980), ниже тостера (9990).
+ * выше тултипа (9980), ниже тостера (9990). Программное управление — через
+ * ref на компонент, exposed-методы open(), close() и toggle(): открытие
+ * уважает disabled и наличие слота content, close() закрывает панель и
+ * снимает слушатели так же, как клик мимо или Escape.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -133,6 +136,9 @@ const toggle = () => {
     openNow()
   }
 }
+
+/** Наружу (ref на компонент): open/close/toggle через внутренние обработчики */
+defineExpose({ open: openNow, close, toggle })
 
 /** Клавиатура: Escape закрывает открытую панель (слушатель на window) */
 const onKeydown = (event: KeyboardEvent) => {

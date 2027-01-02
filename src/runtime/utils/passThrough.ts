@@ -1029,6 +1029,8 @@ export interface SkDialogPt {
   close?: SkPtSection
   /** Область содержимого — скроллится, если контент выше вьюпорта */
   content?: SkPtSection
+  /** Подвал диалога (слот footer) — закреплён под скролл-областью */
+  footer?: SkPtSection
 }
 /**
  * Диалог: пресет + ширина из пропа maxWidth + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
@@ -1044,6 +1046,7 @@ export function resolveDialogPt(pt?: SkDialogPt, maxWidth = 'max-w-2xl'): {
   title: { class: string; style?: Record<string, string> }
   close: { class: string; style?: Record<string, string> }
   content: { class: string; style?: Record<string, string> }
+  footer: { class: string; style?: Record<string, string> }
   transition: {
     backdrop: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
     panel: { enterActive: string; enterFrom: string; enterTo: string; leaveActive: string; leaveFrom: string; leaveTo: string }
@@ -1074,6 +1077,10 @@ export function resolveDialogPt(pt?: SkDialogPt, maxWidth = 'max-w-2xl'): {
     content: {
       class: skTwMerge(preset.content, pt?.content?.class),
       style: pt?.content?.style,
+    },
+    footer: {
+      class: skTwMerge(preset.footer, pt?.footer?.class),
+      style: pt?.footer?.style,
     },
     transition: preset.transition,
   }

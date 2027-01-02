@@ -15,8 +15,9 @@ import SkInput from './input.vue'
  * спецификации HTML нет selection API, и каретку нельзя поставить в
  * середину строки. Почтовая клавиатура на мобильных сохраняется.
  * Подпись (label/labelPosition/stretch) и нативные атрибуты
- * (name, id, maxlength…) и остальные события (press-enter, clear)
- * пробрасываются на SkInput.
+ * (name, id, maxlength…) передаются на SkInput. События press-enter и clear
+ * объявлены явно и пробрасываются с внутреннего SkInput ровно один раз
+ * (остальные слушатели уходят через $attrs).
  */
 defineOptions({ inheritAttrs: false })
 
@@ -62,8 +63,12 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   /** Обновление v-model — значение в нижнем регистре */
   (e: 'update:modelValue', value: string): void
+  /** Значение очищено крестиком */
+  (e: 'clear'): void
   /** Нативная потеря фокуса */
   (e: 'blur', event: FocusEvent): void
+  /** Нажат Enter в поле */
+  (e: 'press-enter', event: KeyboardEvent): void
 }>()
 
 /** Ссылка на SkInput — его exposed нативный input правит DOM синхронно */
@@ -134,5 +139,7 @@ watch(
     :pt="pt"
     @update:model-value="handleInput"
     @blur="handleBlur"
+    @press-enter="emit('press-enter', $event)"
+    @clear="emit('clear')"
   ><slot /></SkInput>
 </template>
