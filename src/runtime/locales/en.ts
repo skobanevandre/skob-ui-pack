@@ -51,6 +51,10 @@ export const skLocaleEn: SkLocaleDictionary = {
     confirm: 'Confirm',
     cancel: 'Cancel',
   },
+  colorPicker: {
+    aria: 'Color picker',
+    save: 'Save',
+  },
   select: {
     empty: '—',
     remove: 'Remove',

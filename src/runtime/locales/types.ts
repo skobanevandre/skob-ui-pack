@@ -88,6 +88,12 @@ export interface SkLocaleDictionary {
     confirm: string
     cancel: string
   }
+  colorPicker: {
+    /** Дефолтный aria-label кубика-триггера и панели палитры свотчей (если потребитель не передал свой aria-label). */
+    aria: string
+    /** Кнопка подвала палитры, оставляющая выбранный цвет («Отмена» переиспользует confirmDialog.cancel). */
+    save: string
+  }
   select: {
     /** Текст триггера без выбора и без placeholder. */
     empty: string

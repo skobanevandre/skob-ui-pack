@@ -1339,18 +1339,30 @@ export function resolveLabelPt(pt?: SkLabelPt): {
 export interface SkColorPickerPt {
   /** Внешний корень: держит позицию подписи и растяжение */
   root?: SkPtSection
-  /** Строка: свотч + значение */
+  /** Строка: свотч + значение (обычный режим без непустого swatches) */
   wrapper?: SkPtSection
-  /** Нативный input[type=color] (свотч) */
+  /** Нативный input[type=color] (свотч в обычном режиме) */
   swatch?: SkPtSection
-  /** Текст hex-значения справа */
+  /** Текст hex-значения справа (обычный режим без непустого swatches) */
   value?: SkPtSection
+  /** Панель поповера палитры (режим swatches; передаётся в pt.panel внутреннего SkPopover — ширина и отступы панели) */
+  panel?: SkPtSection
+  /** Кнопка-кубик текущего цвета, открывающая палитру (режим swatches) */
+  trigger?: SkPtSection
+  /** Сетка свотчей внутри панели палитры (режим swatches) */
+  swatches?: SkPtSection
+  /** Кнопка одного свотча в палитре (режим swatches) */
+  option?: SkPtSection
+  /** Выбранный свотч поверх option: кольцо-обводка (режим swatches) */
+  optionActive?: SkPtSection
+  /** Подвал панели палитры с кнопками «Отмена» и «Сохранить» (режим swatches) */
+  footer?: SkPtSection
   /** Подпись поля */
   label?: SkPtSection
 }
 /**
  * Поле выбора цвета: композиция пресета + pt-секции — секция дополняет строку по умолчанию (конфликты классов решает skTwMerge в пользу pt).
- * Состояний нет — секции собираются одинаково при каждом вызове.
+ * Секции режима swatches (panel, trigger, swatches, footer) собираются всегда, но рисуются только в режиме палитры; кнопку свотча собирает resolveColorPickerOptionPt.
  */
 export function resolveColorPickerPt(
   state: { labelPosition?: SkLabelPosition; stretch?: boolean } = {},
@@ -1360,6 +1372,10 @@ export function resolveColorPickerPt(
   wrapper: { class: string; style?: Record<string, string> }
   swatch: { class: string; style?: Record<string, string> }
   value: { class: string; style?: Record<string, string> }
+  panel: { class: string; style?: Record<string, string> }
+  trigger: { class: string; style?: Record<string, string> }
+  swatches: { class: string; style?: Record<string, string> }
+  footer: { class: string; style?: Record<string, string> }
   label: { class: string; style?: Record<string, string> }
 } {
   warnPtShape('SkColorPicker', pt)
@@ -1382,10 +1398,45 @@ export function resolveColorPickerPt(
       class: skTwMerge(preset.value, pt?.value?.class),
       style: pt?.value?.style,
     },
+    panel: {
+      class: skTwMerge(preset.panel, pt?.panel?.class),
+      style: pt?.panel?.style,
+    },
+    trigger: {
+      class: skTwMerge(preset.trigger, pt?.trigger?.class),
+      style: pt?.trigger?.style,
+    },
+    swatches: {
+      class: skTwMerge(preset.swatches, pt?.swatches?.class),
+      style: pt?.swatches?.style,
+    },
+    footer: {
+      class: skTwMerge(preset.footer, pt?.footer?.class),
+      style: pt?.footer?.style,
+    },
     label: {
       class: skTwMerge(preset.label, pt?.label?.class),
       style: pt?.label?.style,
     },
+  }
+}
+
+/**
+ * Один свотч палитры (режим swatches): строка option + при selected строка optionActive,
+ * сверху секции pt.option и pt.optionActive; конфликты классов разрешает skTwMerge в пользу pt.
+ */
+export function resolveColorPickerOptionPt(
+  state: { selected?: boolean } = {},
+  pt?: SkColorPickerPt,
+): { class: string; style?: Record<string, string> } {
+  const preset = useSkSkin().colorPicker
+  return {
+    class: skTwMerge(
+      [preset.option, state.selected ? preset.optionActive : ''].filter(Boolean).join(' '),
+      pt?.option?.class,
+      state.selected ? pt?.optionActive?.class : undefined,
+    ),
+    style: state.selected ? { ...pt?.option?.style, ...pt?.optionActive?.style } : pt?.option?.style,
   }
 }
 

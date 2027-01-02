@@ -188,6 +188,12 @@ export const defaultSkin = {
       wrapper: 'flex items-center gap-2',
       swatch: 'h-9 w-16 radius-m border border-subtle bg-surface-sunken p-1 cursor-pointer',
       value: 'min-w-0 font-mono text-size-caption text-muted',
+      panel: 'w-80 max-w-[calc(100vw-2rem)] p-3',
+      trigger: 'h-9 w-16 radius-m border border-subtle cursor-pointer transition-shadow duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+      swatches: 'grid w-full grid-cols-8 gap-2',
+      option: 'h-7 w-full radius-xs border border-subtle cursor-pointer transition-shadow duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
+      optionActive: 'ring-2 ring-focus-ring',
+      footer: 'mt-3 flex items-center justify-end gap-3',
       label: 'text-size-body text-primary',
       stretchRoot: 'w-full',
       positions: {

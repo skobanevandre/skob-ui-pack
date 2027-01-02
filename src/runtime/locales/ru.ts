@@ -61,6 +61,10 @@ export const skLocaleRu: SkLocaleDictionary = {
     confirm: 'Подтвердить',
     cancel: 'Отмена',
   },
+  colorPicker: {
+    aria: 'Выбор цвета',
+    save: 'Сохранить',
+  },
   select: {
     empty: '—',
     remove: 'Убрать',
